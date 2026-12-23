@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Featured Case popup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.pp-card{animation:ppIn .3s ease-out both}
+@keyframes ppIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.pv{transform-box:fill-box;transform-origin:center;animation:pv 1.6s steps(12) infinite alternate}
+@keyframes pv{from{transform:scale(.3)}to{transform:scale(1)}}
+.pv2{animation:pv2 1.6s steps(12) infinite alternate}
+@keyframes pv2{from{opacity:.15}to{opacity:1}}
+.pp-btn{transition:filter .15s ease, transform .15s ease}
+.pp-btn:hover{filter:brightness(1.08)}
+.pp-btn:active{transform:scale(.98)}
+@media (prefers-reduced-motion: reduce){.pv,.pv2,.pp-card{animation:none}}
+</style>
+</helmet>
+<section class="pp-card" role="dialog" aria-modal="true" aria-labelledby="pp-title" style="width: {{width}}px; border-radius: 22px; overflow: hidden; background: #150b28; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 24px 70px rgba(0,0,0,.6); font-family: Inter, system-ui, sans-serif; color: #fff">
+  <div style="position: relative; height: {{artH}}px; background: radial-gradient(80% 90% at 50% 50%, #241240 0%, #000 75%); display: flex; align-items: center; justify-content: center">
+    <svg width="{{artSize}}" height="{{artSize}}" viewBox="0 0 400 400" aria-hidden="true">
+      <ellipse cx="200" cy="205" rx="150" ry="112" fill="#d0d0d0"></ellipse>
+      <ellipse cx="200" cy="205" rx="140" ry="102" fill="#6e6e6e"></ellipse>
+      <ellipse class="pv" cx="138" cy="190" rx="50" ry="68" fill="#141414"></ellipse>
+      <ellipse class="pv" cx="262" cy="190" rx="50" ry="68" fill="#141414"></ellipse>
+      <circle class="pv2" cx="118" cy="150" r="13" fill="#bdbdbd"></circle>
+      <ellipse cx="214" cy="212" rx="40" ry="34" fill="#e2e2e2"></ellipse>
+      <circle cx="200" cy="290" r="22" fill="#f7f7f7"></circle>
+    </svg>
+    <span style="position: absolute; left: 14px; top: 12px; font: 600 11px ui-monospace, Menlo, monospace; color: #d8c8f5; opacity: .8">{{artLabel}}</span>
+    <span style="position: absolute; right: 14px; top: 12px; font: 600 11px ui-monospace, Menlo, monospace; color: #d8c8f5; opacity: .8">Im 42/120</span>
+  </div>
+  <div style="padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{isFeature}}" hint-placeholder-val="{{ true }}">
+      <span style="font: 700 12px Inter, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #c9b2f5">New on Radiordle</span>
+      <h2 id="pp-title" style="margin: 0; font: 800 30px/1.05 'Baloo 2', sans-serif">Radiopaedia Featured Case</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #d9cff0">Each week we feature a full, real-world case from Radiopaedia. Scroll through the imaging, read the clinical clues, and make your diagnosis in six guesses.</p>
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #a995cc">It runs alongside the daily puzzle with its own stats, so your daily streak isn’t affected.</p>
+    </sc-if>
+    <sc-if value="{{isReminder}}" hint-placeholder-val="{{ false }}">
+      <h2 id="pp-title" style="margin: 0; font: 800 30px/1.05 'Baloo 2', sans-serif">This week’s Featured Case is here</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #d9cff0">Case #{{caseNo}} includes {{modalities}}. You’re on a {{streak}} weekly streak.</p>
+    </sc-if>
+    <a class="pp-btn" href="{{playHref}}" style="margin-top: 4px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #1a0d30; font: 800 17px 'Baloo 2', sans-serif; background: #c3a6f5">{{playLabel}}</a>
+    <div style="display: flex; justify-content: {{footJustify}}; align-items: center">
+      <button type="button" onClick="{{close}}" style="border: 0; background: none; font: 500 14px Inter, sans-serif; color: #b9a8d9; padding: 8px 4px; cursor: pointer">Not now</button>
+      <sc-if value="{{isReminder}}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{toggleRemind}}" aria-pressed="{{remindOff}}" style="border: 0; background: none; font: 500 12px Inter, sans-serif; color: #8c7aac; padding: 8px 0; text-decoration: underline; cursor: pointer">{{remindLabel}}</button>
+      </sc-if>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["feature","reminder"],"default":"feature"},"width":{"editor":"int","default":340,"min":280,"max":460},"caseNo":{"editor":"int","default":12},"modalities":{"editor":"string","default":"a chest X-ray and two CT series"},"streak":{"editor":"string","default":"3-week"},"playHref":{"editor":"string","default":"Challenge.dc.html"},"onClose":{"editor":null},"$preview":{"width":340,"height":520}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { remindOff: false };
+  }
+  renderVals() {
+    const feature = (this.props.variant ?? 'feature') === 'feature';
+    const w = Number(this.props.width ?? 340);
+    return {
+      width: w,
+      artH: feature ? 200 : 170, artSize: feature ? 170 : 140,
+      artLabel: 'CT chest',
+      isFeature: feature, isReminder: !feature,
+      caseNo: this.props.caseNo ?? 12,
+      modalities: this.props.modalities || 'a chest X-ray and two CT series',
+      streak: this.props.streak || '3-week',
+      playHref: this.props.playHref || 'Challenge.dc.html',
+      playLabel: feature ? 'Play Featured Case #' + (this.props.caseNo ?? 12) : 'Play Case #' + (this.props.caseNo ?? 12),
+      footJustify: feature ? 'center' : 'space-between',
+      remindOff: this.state.remindOff,
+      remindLabel: this.state.remindOff ? 'Weekly reminders off · Undo' : 'Turn off weekly reminders',
+      toggleRemind: () => this.setState({ remindOff: !this.state.remindOff }),
+      close: () => { if (this.props.onClose) this.props.onClose(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

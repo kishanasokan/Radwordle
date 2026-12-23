@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stack viewer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.rv-range{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin:0;background:transparent;cursor:pointer}
+.rv-range:focus{outline:none}
+.rv-range::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,#c9b2f5 var(--p),rgba(255,255,255,.25) var(--p))}
+.rv-range::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:6px;background:#fff;box-shadow:0 0 0 3px rgba(177,140,240,.35);transition:transform .12s ease}
+.rv-range:active::-webkit-slider-thumb{transform:scale(1.25)}
+.rv-range::-moz-range-track{height:3px;border-radius:2px;background:rgba(255,255,255,.25)}
+.rv-range::-moz-range-progress{height:3px;border-radius:2px;background:#c9b2f5}
+.rv-range::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:6px;background:#fff}
+.rv-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #fff}
+.rv-ic{transition:background-color .15s ease, transform .12s ease}
+.rv-ic:hover{background:rgba(255,255,255,.22)}
+.rv-ic:active{transform:scale(.92)}
+.rv-bar{transition:opacity .25s ease}
+</style>
+</helmet>
+<div onWheel="{{onWheel}}" onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{cancel}}" style="position: relative; width: {{size}}px; height: {{size}}px; box-sizing: border-box; background: #000; border-radius: {{radius}}px; overflow: hidden; border: {{borderW}}px solid {{ring}}; touch-action: none; user-select: none; font-family: Inter, system-ui, sans-serif; cursor: {{cursor}}; transition: border-color .3s ease">
+  <div style="width: 100%; height: 100%; transform: translate({{panX}}px, {{panY}}px) scale({{zoom}}); transform-origin: center; transition: {{zoomTrans}}; will-change: transform">
+  <svg viewBox="0 0 400 400" width="100%" height="100%" role="img" aria-label="{{aria}}" style="display: block">
+    <rect x="0" y="0" width="400" height="400" fill="#000"></rect>
+    <ellipse cx="200" cy="205" rx="{{bodyRx}}" ry="{{bodyRy}}" fill="{{bodyFill}}"></ellipse>
+    <ellipse cx="200" cy="205" rx="{{fatRx}}" ry="{{fatRy}}" fill="{{fatFill}}"></ellipse>
+    <ellipse cx="138" cy="190" rx="{{lungRx}}" ry="{{lungRy}}" fill="{{lungFill}}"></ellipse>
+    <ellipse cx="262" cy="190" rx="{{lungRx}}" ry="{{lungRy}}" fill="{{lungFill}}"></ellipse>
+    <ellipse cx="214" cy="212" rx="{{heartRx}}" ry="{{heartRy}}" fill="{{heartFill}}"></ellipse>
+    <circle cx="200" cy="290" r="{{spineR}}" fill="{{boneFill}}"></circle>
+    <circle cx="200" cy="290" r="{{canalR}}" fill="{{canalFill}}"></circle>
+    <path d="M70 140 Q200 110 330 140 M66 175 Q200 145 334 175 M66 210 Q200 180 334 210 M70 245 Q200 215 330 245" stroke="#ffffff" stroke-opacity="{{ribOpacity}}" stroke-width="5" fill="none"></path>
+    <ellipse cx="200" cy="200" rx="{{skullRx}}" ry="{{skullRy}}" fill="{{skullFill}}"></ellipse>
+    <ellipse cx="200" cy="200" rx="{{brainRx}}" ry="{{brainRy}}" fill="{{brainFill}}"></ellipse>
+    <ellipse cx="180" cy="195" rx="{{ventRx}}" ry="{{ventRy}}" fill="{{csfFill}}"></ellipse>
+    <ellipse cx="220" cy="195" rx="{{ventRx}}" ry="{{ventRy}}" fill="{{csfFill}}"></ellipse>
+    <circle cx="{{lesionX}}" cy="{{lesionY}}" r="{{lesionR}}" fill="{{lesionFill}}"></circle>
+    <circle cx="{{vesselX}}" cy="215" r="{{vesselR}}" fill="#ffffff"></circle>
+    <g opacity="{{pathOp}}">
+      <rect x="0" y="0" width="400" height="400" fill="#f4d3e2"></rect>
+      <path d="M0 60 Q120 20 220 70 T400 50 V0 H0Z M0 330 Q140 300 240 350 T400 320 V400 H0Z" fill="#e9a9c6"></path>
+      <circle cx="140" cy="175" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="222" cy="265" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="66" cy="54" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="225" cy="301" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="50" cy="133" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="161" cy="108" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="154" cy="129" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="348" cy="153" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="119" cy="104" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="168" cy="341" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="64" cy="330" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="363" cy="218" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="111" cy="146" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="163" cy="65" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="23" cy="169" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="280" cy="119" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="236" cy="326" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="240" cy="251" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="139" cy="176" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="42" cy="61" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="256" cy="340" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="285" cy="293" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="378" cy="195" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="364" cy="120" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="231" cy="123" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="161" cy="114" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="243" cy="321" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="344" cy="305" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="185" cy="71" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="137" cy="162" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="82" cy="189" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="168" cy="255" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="41" cy="202" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="166" cy="365" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="29" cy="185" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="184" cy="98" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="337" cy="368" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="170" cy="336" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="247" cy="169" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="148" cy="215" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="189" cy="313" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="206" cy="42" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="106" cy="206" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="168" cy="312" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="244" cy="126" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="126" cy="78" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="51" cy="48" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="324" cy="366" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="330" cy="40" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="318" cy="147" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="38" cy="82" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="229" cy="353" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="264" cy="123" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="244" cy="230" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="38" cy="132" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="247" cy="147" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="130" cy="275" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="36" cy="38" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="149" cy="144" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="138" cy="233" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="92" cy="186" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="181" cy="309" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="311" cy="226" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="273" cy="218" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="240" cy="127" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="192" cy="171" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="348" cy="181" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="290" cy="130" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="193" cy="220" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="58" cy="163" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="42" cy="222" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="157" cy="361" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="105" cy="372" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="311" cy="261" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="219" cy="131" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="128" cy="100" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="332" cy="151" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="222" cy="215" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="301" cy="47" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="102" cy="363" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="307" cy="261" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="33" cy="60" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="376" cy="324" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="270" cy="307" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="331" cy="91" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="205" cy="60" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="172" cy="197" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="63" cy="298" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="215" cy="125" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="218" cy="139" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="224" cy="68" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="78" cy="337" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="282" cy="242" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="247" cy="54" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="346" cy="174" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="236" cy="80" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="210" cy="103" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="96" cy="187" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="193" cy="152" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="106" cy="22" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="81" cy="299" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="269" cy="327" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="289" cy="58" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="230" cy="170" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="137" cy="112" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="366" cy="47" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="298" cy="259" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="279" cy="245" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="220" cy="92" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="325" cy="205" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="88" cy="241" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="330" cy="93" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="166" cy="210" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="314" cy="199" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="59" cy="226" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="188" cy="354" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="187" cy="109" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="31" cy="329" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="288" cy="65" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="70" cy="101" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="319" cy="273" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="79" cy="108" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="365" cy="133" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="372" cy="227" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="270" cy="380" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="178" cy="208" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="187" cy="295" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="224" cy="279" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="180" cy="165" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="230" cy="321" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="148" cy="114" r="5" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="374" cy="307" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="226" cy="218" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="99" cy="281" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="254" cy="342" r="4" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="329" cy="179" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="152" cy="267" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="347" cy="264" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="96" cy="142" r="3" fill="#4b2a7a" fill-opacity=".8"></circle><circle cx="173" cy="87" r="3" fill="#4b2a7a" fill-opacity=".8"></circle>
+      <circle cx="200" cy="190" r="95" fill="#e48fb6" fill-opacity=".55"></circle>
+      <circle cx="200" cy="190" r="48" fill="#f3e0c8"></circle>
+      <circle cx="200" cy="190" r="36" fill="#f7ead9"></circle>
+      <circle cx="270" cy="190" r="6" fill="#3d1f6b"></circle><circle cx="260" cy="219" r="6" fill="#3d1f6b"></circle><circle cx="235" cy="241" r="6" fill="#3d1f6b"></circle><circle cx="200" cy="249" r="6" fill="#3d1f6b"></circle><circle cx="166" cy="241" r="6" fill="#3d1f6b"></circle><circle cx="140" cy="220" r="6" fill="#3d1f6b"></circle><circle cx="131" cy="190" r="6" fill="#3d1f6b"></circle><circle cx="140" cy="161" r="6" fill="#3d1f6b"></circle><circle cx="165" cy="139" r="6" fill="#3d1f6b"></circle><circle cx="200" cy="131" r="6" fill="#3d1f6b"></circle><circle cx="234" cy="139" r="6" fill="#3d1f6b"></circle><circle cx="260" cy="160" r="6" fill="#3d1f6b"></circle>
+      <ellipse cx="262" cy="150" rx="16" ry="10" fill="#7a3fa8" fill-opacity=".85"></ellipse>
+    </g>
+  </svg>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 44px; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none"></div>
+  <div style="display: {{labelDisplay}}; position: absolute; left: 11px; top: 9px; color: #e4d8fa; font: 600 11px/1.4 ui-monospace, Menlo, monospace; pointer-events: none">{{label}}</div>
+  <sc-if value="{{expandable}}" hint-placeholder-val="{{ true }}">
+    <button type="button" class="rv-ic" onPointerDown="{{stop}}" onClick="{{expand}}" aria-label="{{expandLabel}}" style="position: absolute; right: 8px; top: 7px; width: 30px; height: 30px; border-radius: 9px; border: 0; background: rgba(255,255,255,.12); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{expandPath}}"></path></svg>
+    </button>
+  </sc-if>
+  <sc-if value="{{hasVBar}}" hint-placeholder-val="{{ false }}">
+    <div onPointerDown="{{vdown}}" onPointerMove="{{vmove}}" onPointerUp="{{vup}}" onPointerCancel="{{vup}}" role="slider" aria-orientation="vertical" aria-label="Slice" aria-valuemin="1" aria-valuemax="{{count}}" aria-valuenow="{{slice}}" tabindex="0" onKeyDown="{{vkey}}" style="position: absolute; right: 2px; top: 46px; bottom: 46px; width: 28px; cursor: ns-resize; touch-action: none">
+      <div style="position: absolute; left: 12px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: rgba(255,255,255,.22)"></div>
+      <div style="position: absolute; left: 12px; top: 0; width: 3px; height: {{pct}}%; border-radius: 2px; background: #c9b2f5"></div>
+      <div style="position: absolute; left: 7.5px; top: calc({{pct}}% - 6px); width: 12px; height: 12px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 3px rgba(177,140,240,.35)"></div>
+    </div>
+    <div onPointerDown="{{stop}}" style="position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.6)); pointer-events: none">
+      <button type="button" class="rv-ic" onClick="{{toggleCine}}" aria-label="{{cineLabel}}" style="pointer-events: auto; width: 28px; height: 28px; border-radius: 14px; border: 0; background: rgba(255,255,255,.14); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+        <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="{{cinePath}}" fill="#fff"></path></svg>
+      </button>
+      <span style="color: #e4d8fa; font: 600 11px ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; opacity: {{countOp}}; transition: opacity .25s ease">{{slice}}/{{count}}</span>
+    </div>
+  </sc-if>
+  <sc-if value="{{hasHBar}}" hint-placeholder-val="{{ true }}">
+    <div class="rv-bar" onPointerDown="{{stop}}" onWheel="{{stopWheel}}" style="position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 8px; display: flex; align-items: center; gap: 8px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.72) 55%); cursor: default">
+      <button type="button" class="rv-ic" onClick="{{toggleCine}}" aria-label="{{cineLabel}}" style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 14px; border: 0; background: rgba(255,255,255,.14); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+        <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="{{cinePath}}" fill="#fff"></path></svg>
+      </button>
+      <label style="flex: 1; display: flex; align-items: center">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Slice</span>
+        <input class="rv-range" type="range" min="1" max="{{count}}" value="{{slice}}" onInput="{{onRange}}" onChange="{{onRange}}" style="--p: {{pct}}%">
+      </label>
+      <span style="min-width: 54px; text-align: right; color: #e4d8fa; font: 600 11px ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; opacity: {{countOp}}; transition: opacity .25s ease">{{slice}}/{{count}}</span>
+    </div>
+  </sc-if>
+  <sc-if value="{{zoomed}}" hint-placeholder-val="{{ false }}">
+    <button type="button" class="rv-ic" onPointerDown="{{stop}}" onClick="{{resetZoom}}" aria-label="Reset zoom" style="position: absolute; left: 50%; top: 9px; transform: translateX(-50%); height: 28px; padding: 0 12px; border-radius: 14px; border: 0; background: rgba(0,0,0,.6); color: #fff; font: 600 12px Inter, sans-serif; cursor: pointer; white-space: nowrap">{{zoomText}} · Reset</button>
+  </sc-if>
+  <sc-if value="{{showHint}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 7px 12px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font: 600 12px Inter, sans-serif; pointer-events: none; white-space: nowrap; opacity: .9">{{hintText}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"series":{"editor":"enum","options":["xr","ct","cta","mri","t1","t2","flair","dwi","path"],"default":"ct"},"size":{"editor":"int","default":320,"min":160,"max":700},"ringColor":{"editor":"color","default":"#5b4a86"},"label":{"editor":null},"expandable":{"editor":"boolean","default":false},"vertical":{"editor":"boolean","default":false},"expanded":{"editor":"boolean","default":false},"onExpand":{"editor":null},"noLabel":{"editor":"boolean","default":false},"$preview":{"width":320,"height":380}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { slices: {}, playing: false, touched: false, zoom: 1, panX: 0, panY: 0, anim: false };
+    this.pts = new Map();
+    this.lastTap = 0;
+    this.dragY = null;
+    this.timer = null;
+  }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); clearTimeout(this.countT); clearTimeout(this.hintT); }
+  meta(s) {
+    const m = {
+      xr: { count: 1, label: 'XR chest PA' },
+      ct: { count: 120, label: 'CT axial, lung' },
+      cta: { count: 90, label: 'CTA chest' },
+      mri: { count: 40, label: 'MRI T2 axial' },
+      t1: { count: 24, label: 'MRI T1 axial' },
+      t2: { count: 24, label: 'MRI T2 axial' },
+      flair: { count: 24, label: 'MRI FLAIR axial' },
+      dwi: { count: 24, label: 'MRI DWI b1000' },
+      path: { count: 1, label: 'Histology, H&E' }
+    };
+    return m[s] || m.ct;
+  }
+  cur(s) { const c = this.meta(s).count; return this.state.slices[s] || Math.ceil(c / 2); }
+  setSlice(s, v) {
+    this.setState({ slices: Object.assign({}, this.state.slices, { [s]: v }), countOn: true });
+    clearTimeout(this.countT);
+    this.countT = setTimeout(() => this.setState({ countOn: false }), 1000);
+  }
+  step(n) {
+    const s = this.props.series || 'ct';
+    const c = this.meta(s).count;
+    let next = this.cur(s) + n;
+    if (next < 1) next = 1;
+    if (next > c) next = c;
+    if (next !== this.cur(s)) this.setSlice(s, next);
+  }
+  vset(y) {
+    const s = this.props.series || 'ct';
+    const c = this.meta(s).count;
+    const r = this.vbox;
+    const f = Math.max(0, Math.min(1, (y - r.top) / r.height));
+    this.setSlice(s, Math.round(1 + f * (c - 1)));
+  }
+  setZoom(z, px, py, anim) {
+    const size = Number(this.props.size ?? 320);
+    const lim = ((z - 1) * size) / 2;
+    this.setState({ zoom: z, panX: Math.max(-lim, Math.min(lim, px)), panY: Math.max(-lim, Math.min(lim, py)), anim });
+  }
+  componentDidMount() {
+    if (!this.props.expanded) return;
+    const w = typeof window !== 'undefined' ? window : {};
+    if (w.__rvHintSeen) { this.hintDone = true; this.setState({ touched: true }); return; }
+    w.__rvHintSeen = true;
+    this.hintT = setTimeout(() => this.setState({ touched: true }), 2600);
+  }
+  componentDidUpdate(prev) {
+    if (prev.series !== this.props.series && this.state.zoom !== 1) this.setState({ zoom: 1, panX: 0, panY: 0 });
+  }
+  renderVals() {
+    const s = this.props.series || 'ct';
+    const size = Number(this.props.size ?? 320);
+    const m = this.meta(s);
+    const slice = Math.min(this.cur(s), m.count);
+    const t = m.count > 1 ? (slice - 1) / (m.count - 1) : 0.5;
+    const brain = ['t1', 't2', 'flair', 'dwi'].indexOf(s) >= 0;
+    const xr = s === 'xr';
+    const isPath = s === 'path';
+    const chest = !brain && !isPath;
+    const bump = Math.max(0, Math.sin(Math.PI * Math.min(Math.max((t - 0.08) / 0.84, 0), 1)));
+    const heart = Math.max(0, Math.sin(Math.PI * Math.min(Math.max((t - 0.35) / 0.4, 0), 1)));
+    const center = Math.round(m.count * 0.47);
+    const spread = Math.max(3, Math.round(m.count * 0.08));
+    const d = Math.abs(slice - center);
+    let lesionR = xr ? 15 : (d < spread ? Math.round((brain ? 22 : 16) * (1 - d / spread)) : 0);
+    if (s === 't1') lesionR = Math.round(lesionR * 0.6);
+    const pals = {
+      xr: { body: '#7d7d7d', fat: '#8a8a8a', lung: '#1c1c1c', heart: '#d8d8d8', bone: '#f2f2f2', canal: '#cfcfcf', lesion: '#c9c9c9' },
+      ct: { body: '#d0d0d0', fat: '#6e6e6e', lung: '#141414', heart: '#8c8c8c', bone: '#f7f7f7', canal: '#555', lesion: '#9a9a9a' },
+      cta: { body: '#cfcfcf', fat: '#6a6a6a', lung: '#161616', heart: '#e8e8e8', bone: '#f7f7f7', canal: '#555', lesion: '#2a2a2a' },
+      mri: { body: '#e6e6e6', fat: '#5a5a5a', lung: '#050505', heart: '#3a3a3a', bone: '#2a2a2a', canal: '#f5f5f5', lesion: '#ffffff' },
+      t1: { skull: '#e0e0e0', brain: '#8a8a8a', csf: '#262626', lesion: '#5c5c5c' },
+      t2: { skull: '#4a4a4a', brain: '#6c6c6c', csf: '#f0f0f0', lesion: '#e6e6e6' },
+      flair: { skull: '#5a5a5a', brain: '#7a7a7a', csf: '#1e1e1e', lesion: '#f5f5f5' },
+      dwi: { skull: '#1a1a1a', brain: '#4a4a4a', csf: '#151515', lesion: '#ffffff' }
+    };
+    const p = pals[s] || pals.ct;
+    const brainBump = Math.max(0.25, Math.sin(Math.PI * t));
+    return {
+      size,
+      ring: this.props.ringColor ?? '#5b4a86',
+      count: m.count, slice, label: this.props.label || m.label,
+      labelDisplay: this.props.noLabel ? 'none' : 'block',
+      hasStack: m.count > 1,
+      railOp: m.count > 1 ? '0.12' : '0',
+      railThumbOp: m.count > 1 ? '1' : '0',
+      thumbPct: Math.round(t * 88),
+      aria: (this.props.label || m.label) + ', image ' + slice + ' of ' + m.count,
+      gestureHint: m.count > 1 ? 'Scroll or drag to change slice' : 'Single radiograph',
+      bodyRx: chest ? (xr ? 165 : 150) : 0, bodyRy: chest ? (xr ? 150 : 112) : 0,
+      fatRx: chest ? (xr ? 160 : 140) : 0, fatRy: chest ? (xr ? 145 : 102) : 0,
+      bodyFill: p.body || '#000', fatFill: p.fat || '#000',
+      lungRx: chest ? (xr ? 62 : Math.round(8 + 46 * bump)) : 0, lungRy: chest ? (xr ? 105 : Math.round(10 + 62 * bump)) : 0,
+      lungFill: p.lung || '#000',
+      heartRx: chest ? (xr ? 46 : Math.round(48 * heart)) : 0, heartRy: chest ? (xr ? 52 : Math.round(40 * heart)) : 0,
+      heartFill: p.heart || '#000', boneFill: p.bone || '#000', canalFill: p.canal || '#000',
+      spineR: chest ? 22 : 0, canalR: chest ? 11 : 0,
+      ribOpacity: xr ? 0.18 : 0,
+      skullRx: brain ? Math.round(130 * brainBump + 20) : 0, skullRy: brain ? Math.round(160 * brainBump + 20) : 0,
+      brainRx: brain ? Math.round(118 * brainBump + 14) : 0, brainRy: brain ? Math.round(148 * brainBump + 14) : 0,
+      skullFill: p.skull || '#000', brainFill: p.brain || '#000', csfFill: p.csf || '#000',
+      ventRx: brain ? Math.round(10 + 8 * heart) : 0, ventRy: brain ? Math.round(18 + 22 * heart) : 0,
+      lesionX: 252, lesionY: brain ? 150 : 168,
+      lesionR, lesionFill: p.lesion,
+      vesselX: s === 'cta' ? 232 : -50, vesselR: s === 'cta' ? Math.round(16 + 6 * heart) : 0,
+      radius: this.props.expanded ? 0 : 14,
+      borderW: this.props.expanded ? 0 : 2,
+      cursor: this.state.zoom > 1 ? 'grab' : m.count > 1 ? 'ns-resize' : (this.props.expandable ? 'zoom-in' : 'default'),
+      pct: Math.round(t * 100),
+      expandable: !!this.props.expandable,
+      expandLabel: this.props.expanded ? 'Close full screen' : 'Open full screen',
+      expandPath: this.props.expanded ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+      showHint: !this.state.touched && !!this.props.expanded && !this.hintDone,
+      countOp: this.state.countOn || this.state.playing ? '1' : '0',
+      hintText: m.count > 1 ? 'Drag to scroll · pinch or double-tap to zoom' : 'Pinch or double-tap to zoom',
+      cinePath: this.state.playing ? 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z' : 'M4 2 L14 8 L4 14 Z',
+      cineLabel: this.state.playing ? 'Pause' : 'Play through the slices',
+      stop: (e) => e.stopPropagation(),
+      stopWheel: (e) => e.stopPropagation(),
+      expand: () => { if (this.props.onExpand) this.props.onExpand(); },
+      onRange: (e) => { this.setSlice(s, Number(e.target.value)); },
+      onWheel: (e) => { this.step(e.deltaY > 0 ? 1 : -1); },
+      down: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        this.box = r;
+        this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        if (this.pts.size === 2 && this.props.expanded) {
+          const [p1, p2] = Array.from(this.pts.values());
+          this.pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), z: this.state.zoom };
+          this.moved = true;
+          return;
+        }
+        this.dragY = e.clientY; this.lastX = e.clientX; this.downX = e.clientX; this.downY = e.clientY; this.downT = Date.now(); this.moved = false;
+      },
+      move: (e) => {
+        if (!this.pts.has(e.pointerId)) return;
+        this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const scale = this.box ? this.box.width / size : 1;
+        if (this.pinch && this.pts.size >= 2) {
+          const [p1, p2] = Array.from(this.pts.values());
+          const z = Math.max(1, Math.min(5, this.pinch.z * Math.hypot(p1.x - p2.x, p1.y - p2.y) / this.pinch.d));
+          this.setZoom(z, this.state.panX, this.state.panY, false);
+          return;
+        }
+        if (this.dragY === null) return;
+        if (Math.abs(e.clientY - this.downY) > 6 || Math.abs(e.clientX - this.downX) > 6) this.moved = true;
+        if (this.state.zoom > 1) {
+          const dx = (e.clientX - this.lastX) / scale; const dy = (e.clientY - this.dragY) / scale;
+          this.lastX = e.clientX; this.dragY = e.clientY;
+          this.setZoom(this.state.zoom, this.state.panX + dx, this.state.panY + dy, false);
+          return;
+        }
+        const n = Math.trunc((e.clientY - this.dragY) / 4);
+        if (n !== 0) { this.step(n); this.dragY += n * 4; if (!this.state.touched) this.setState({ touched: true }); }
+      },
+      up: (e) => {
+        this.pts.delete(e.pointerId);
+        if (this.pinch) { if (this.pts.size < 2) { this.pinch = null; this.dragY = null; if (!this.state.touched) this.setState({ touched: true }); } return; }
+        const tap = this.dragY !== null && !this.moved && Date.now() - this.downT < 350;
+        this.dragY = null;
+        if (!tap) return;
+        if (this.props.expanded) {
+          const now = Date.now();
+          if (now - this.lastTap < 320) {
+            this.lastTap = 0;
+            if (this.state.zoom > 1) { this.setZoom(1, 0, 0, true); return; }
+            const scale = this.box ? this.box.width / size : 1;
+            const px = (e.clientX - (this.box.left + this.box.width / 2)) / scale;
+            const py = (e.clientY - (this.box.top + this.box.height / 2)) / scale;
+            this.setZoom(2.5, -px * 1.5, -py * 1.5, true);
+            if (!this.state.touched) this.setState({ touched: true });
+          } else this.lastTap = now;
+          return;
+        }
+        if (this.props.expandable && this.props.onExpand) this.props.onExpand();
+      },
+      cancel: (e) => { this.pts.delete(e.pointerId); this.pinch = null; this.dragY = null; },
+      hasVBar: m.count > 1 && !!this.props.vertical,
+      hasHBar: m.count > 1 && !this.props.vertical,
+      vdown: (e) => { e.stopPropagation(); this.vbox = e.currentTarget.getBoundingClientRect(); this.vDrag = true; if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); this.vset(e.clientY); },
+      vmove: (e) => { if (this.vDrag) this.vset(e.clientY); },
+      vup: (e) => { e.stopPropagation(); this.vDrag = false; },
+      vkey: (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); this.step(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); this.step(-1); } },
+      pathOp: isPath ? '1' : '0',
+      zoomed: this.state.zoom > 1.01,
+      zoomText: this.state.zoom.toFixed(1).replace('.0', '') + '×',
+      zoom: this.state.zoom.toFixed(3), panX: Math.round(this.state.panX), panY: Math.round(this.state.panY),
+      zoomTrans: this.state.anim ? 'transform .25s ease' : 'none',
+      resetZoom: () => this.setZoom(1, 0, 0, true),
+      toggleCine: () => {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; this.setState({ playing: false }); return; }
+        this.timer = setInterval(() => {
+          const ss = this.props.series || 'ct';
+          const c = this.meta(ss).count;
+          const cur = this.cur(ss);
+          this.setSlice(ss, cur >= c ? 1 : cur + 1);
+        }, 80);
+        this.setState({ playing: true });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

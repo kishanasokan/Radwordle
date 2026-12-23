@@ -46,3 +46,11 @@ next-env.d.ts
 
 # MCP config (contains access tokens)
 .mcp.json
+
+# Featured Case: kept in a local folder outside the repo (see design-reference/FEATURED_PLAN.md §2.2)
+/cases/
+radiordle-data/
+puzzles.json
+pathology_sources.json
+radiopaedia_featured_catalog.csv
+upload.json

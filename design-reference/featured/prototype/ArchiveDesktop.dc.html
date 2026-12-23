@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Archive, desktop calendar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.ad-cell{transition:transform .12s ease, filter .12s ease, box-shadow .12s ease}
+.ad-cell:hover{filter:brightness(1.18);transform:translateY(-1px)}
+.ad-btn{transition:filter .15s ease, transform .15s ease}
+.ad-btn:hover{filter:brightness(1.12)}
+.ad-btn:active{transform:scale(.97)}
+.ad-card{animation:adIn .22s ease-out both}
+@keyframes adIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.ad-card{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #fff; background: #070c18; isolation: isolate">
+  <div aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; pointer-events: none"><dc-import name="PacsBg" w="1440" h="900" variant="plain" mobile="false" hint-size="1440px,900px"></dc-import></div>
+  <header style="flex-shrink: 0; height: 84px; display: flex; align-items: center; padding: 0 32px; background: rgba(255,255,255,.06); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid rgba(255,255,255,.14); box-shadow: 0 4px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16)">
+    <div style="flex: 1; display: flex">
+      <a class="ad-btn" href="DailyDesktop.dc.html" style="height: 44px; padding: 0 16px 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 8px; text-decoration: none; color: #fff; font: 700 15px 'Baloo 2', sans-serif; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Daily puzzle
+      </a>
+    </div>
+    <span style="display: flex; align-items: center; gap: 4px; color: #fff; text-decoration: none; font: 800 30px/1 'Baloo 2', sans-serif; letter-spacing: -0.4px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5))"><img src="radle_icon.svg" alt="" width="46" height="46" style="display: block; object-fit: contain">Radiordle</span>
+    <div style="flex: 1; display: flex; justify-content: flex-end">
+      <a class="ad-btn" href="ChallengeDesktop.dc.html" style="height: 46px; padding: 0 18px; border-radius: 12px; display: flex; align-items: center; gap: 8px; text-decoration: none; color: #fff; font: 800 16px 'Baloo 2', sans-serif; background: linear-gradient(#9a6ee6, #6a3fb0); box-shadow: 0 6px 20px rgba(106,63,176,.4)">Featured Case <span style="padding: 2px 7px; border-radius: 7px; background: rgba(255,255,255,.2); font: 700 11px Inter, sans-serif">#12</span></a>
+    </div>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex; gap: 28px; padding: 24px 32px">
+    <aside style="width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px">
+      <h1 style="margin: 0; font: 800 36px/1 'Baloo 2', sans-serif">Archive</h1>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+        <div style="padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1)">
+          <div style="font: 600 11px Inter, sans-serif; letter-spacing: .5px; text-transform: uppercase; color: #8fa3c8">Daily</div>
+          <div style="font: 800 28px/1.1 'Baloo 2', sans-serif">212<span style="font-size: 15px; color: #8fa3c8">/341</span></div>
+          <div style="font-size: 12px; color: #b8c2d8">84% won · streak 17</div>
+        </div>
+        <div style="padding: 12px 14px; border-radius: 14px; background: linear-gradient(160deg, rgba(122,76,196,.45), rgba(75,42,128,.35)); border: 1px solid rgba(201,178,245,.25)">
+          <div style="font: 600 11px Inter, sans-serif; letter-spacing: .5px; text-transform: uppercase; color: #c9b2f5">Featured Case</div>
+          <div style="font: 800 28px/1.1 'Baloo 2', sans-serif">10<span style="font-size: 15px; color: #c9b2f5">/12</span></div>
+          <div style="font-size: 12px; color: #d9cff0">8 solved · weekly streak 3</div>
+        </div>
+      </div>
+      <div role="tablist" aria-label="Show" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.06)">
+        <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+          <button type="button" role="tab" aria-selected="{{f.sel}}" onClick="{{f.pick}}" style="flex: 1; height: 34px; border-radius: 9px; border: 0; background: {{f.bg}}; color: {{f.color}}; font: 700 13px 'Baloo 2', sans-serif; cursor: pointer">{{f.label}}</button>
+        </sc-for>
+      </div>
+
+      <div aria-live="polite" style="display: flex; flex-direction: column">
+        <sc-for list="{{cards}}" as="cd" hint-placeholder-count="2">
+          <section aria-hidden="{{cd.hidden}}" style="max-height: {{cd.maxH}}px; opacity: {{cd.op}}; margin-bottom: {{cd.mb}}px; transform: translateY({{cd.ty}}px); overflow: hidden; transition: max-height .5s cubic-bezier(.4,0,.2,1), opacity .35s ease, margin .5s ease, transform .4s ease; border-radius: 16px">
+            <div style="padding: 14px 16px; border-radius: 16px; background: {{cd.bg}}; border: 1px solid {{cd.border}}; display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                <span style="font: 600 11px Inter, sans-serif; letter-spacing: .5px; text-transform: uppercase; color: {{cd.kicker}}">{{cd.kind}}</span>
+                <span style="padding: 3px 9px; border-radius: 8px; font: 700 11px Inter, sans-serif; background: {{cd.statusBg}}; color: {{cd.statusColor}}">{{cd.status}}</span>
+              </div>
+              <h2 style="margin: 0; font: 800 22px/1.1 'Baloo 2', sans-serif">{{cd.title}}</h2>
+              <span style="font-size: 13px; color: #b8c2d8">{{cd.date}}</span>
+              <span style="font-size: 12px; color: #d3dbea">{{cd.extra}}</span>
+              <a class="ad-btn" href="{{cd.href}}" tabindex="{{cd.tab}}" style="margin-top: 4px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; font: 800 16px 'Baloo 2', sans-serif; color: {{cd.btnColor}}; background: {{cd.btnBg}}">{{cd.cta}}</a>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+
+      <div style="margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px; color: #b8c2d8">
+        <span style="display: flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 4px; background: rgba(64,119,99,.9)"></span>Won</span>
+        <span style="display: flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 4px; background: rgba(158,74,74,.8)"></span>Lost or missed</span>
+        <span style="display: flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 4px; background: rgba(61,77,104,.9)"></span>Not played</span>
+        <span style="display: flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(#7a4cc4, #4b2a80)"></span>Featured Case</span>
+      </div>
+    </aside>
+
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <button type="button" class="ad-btn" onClick="{{prev}}" disabled="{{atStart}}" aria-label="Earlier months" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 700 18px Inter, sans-serif; cursor: pointer; opacity: {{prevOp}}">‹</button>
+        <button type="button" class="ad-btn" onClick="{{next}}" disabled="{{atEnd}}" aria-label="Later months" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 700 18px Inter, sans-serif; cursor: pointer; opacity: {{nextOp}}">›</button>
+        <span style="font: 700 20px 'Baloo 2', sans-serif; margin-right: auto">{{rangeLabel}}</span>
+        <div role="group" aria-label="Jump to month" style="display: flex; gap: 4px">
+          <sc-for list="{{jumps}}" as="j" hint-placeholder-count="13">
+            <button type="button" class="ad-btn" onClick="{{j.pick}}" aria-pressed="{{j.on}}" title="{{j.full}}" style="height: 32px; min-width: 38px; padding: 0 6px; border-radius: 8px; border: 1px solid {{j.border}}; background: {{j.bg}}; color: {{j.color}}; font: 600 12px Inter, sans-serif; cursor: pointer">{{j.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px">
+        <sc-for list="{{months}}" as="mo" hint-placeholder-count="2">
+          <section class="ad-card" style="padding: 18px; border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: baseline; justify-content: space-between">
+              <h2 style="margin: 0; font: 800 24px 'Baloo 2', sans-serif">{{mo.name}}</h2>
+              <span style="font-size: 12px; color: #b8c2d8">{{mo.summary}}</span>
+            </div>
+            <div style="display: grid; grid-template-columns: {{gridCols}}; gap: 6px; font: 600 11px Inter, sans-serif; color: #8f9bb6; text-align: center; padding-bottom: 2px; transition: grid-template-columns .55s cubic-bezier(.4,0,.2,1)">
+              <sc-for list="{{heads}}" as="hd" hint-placeholder-count="8">
+                <span style="opacity: {{hd.op}}; color: {{hd.color}}; transition: opacity .35s ease; white-space: nowrap; overflow: hidden">{{hd.t}}</span>
+              </sc-for>
+            </div>
+            <div style="display: grid; grid-template-columns: {{gridCols}}; gap: 6px; transition: grid-template-columns .55s cubic-bezier(.4,0,.2,1)">
+              <sc-for list="{{mo.cells}}" as="c" hint-placeholder-count="40">
+                <button type="button" class="ad-cell" onClick="{{c.pick}}" disabled="{{c.disabled}}" aria-label="{{c.aria}}" style="height: 58px; min-width: 0; overflow: hidden; border-radius: 11px; border: 2px solid {{c.border}}; background: {{c.bg}}; color: #fff; opacity: {{c.op}}; visibility: {{c.vis}}; display: flex; flex-direction: column; align-items: {{c.align}}; justify-content: center; gap: 1px; cursor: {{c.cursor}}; box-shadow: {{c.shadow}}; padding: 0 {{c.padX}}px; transition: opacity .4s ease, padding .5s ease">
+                  <span style="display: flex; align-items: baseline; gap: 8px; white-space: nowrap; max-width: 100%">
+                    <span style="font: {{c.weight}} {{c.size}}px 'Baloo 2', sans-serif; opacity: {{c.textOp}}; transition: opacity .3s ease">{{c.date}}</span>
+                    <span style="font: 600 12px Inter, sans-serif; color: #dbe4f5; max-width: {{c.detailMax}}px; opacity: {{c.detailOp}}; overflow: hidden; text-overflow: ellipsis; transition: max-width .55s cubic-bezier(.4,0,.2,1), opacity .4s ease .15s">{{c.detail1}}</span>
+                  </span>
+                  <span style="display: flex; align-items: baseline; gap: 8px; white-space: nowrap; max-width: 100%">
+                    <span style="font: 700 10px Inter, sans-serif; color: {{c.markColor}}; opacity: {{c.textOp}}; transition: opacity .3s ease">{{c.mark}}</span>
+                    <span style="font: 500 11px Inter, sans-serif; color: #c9b8ea; max-width: {{c.detailMax}}px; opacity: {{c.detailOp}}; overflow: hidden; text-overflow: ellipsis; transition: max-width .55s cubic-bezier(.4,0,.2,1), opacity .4s ease .15s">{{c.detail2}}</span>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { right: 12, filter: 'all', selDay: 340 };
+  }
+  renderVals() {
+    const today = 340;
+    const epoch = Date.UTC(2025, 11, 29);
+    const D = 864e5;
+    const dayOf = (y, m, d) => Math.round((Date.UTC(y, m, d) - epoch) / D);
+    const dateOf = (day) => new Date(epoch + day * D);
+    const fmt = (day, o) => dateOf(day).toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o));
+    const pattern = ['won', 'won', 'lost', 'won', 'none', 'won', 'won', 'lost', 'won', 'won', 'none', 'won'];
+    const dstat = (day) => pattern[(day * 5) % pattern.length];
+    const caseSt = { 12: null, 11: 3, 10: 'missed', 9: 2, 8: 5, 7: 4, 6: 'unplayed', 5: 1, 4: 3, 3: 6, 2: 'missed', 1: 2 };
+    const caseMods = { 12: 'XR, CT, CT C+', 11: 'MRI: T1, T2, FLAIR, DWI', 10: 'XR, CT', 9: 'US, CT', 8: 'XR, MRI', 7: 'CT, CTA', 6: 'MRI, MRA', 5: 'XR', 4: 'CT, MRI', 3: 'XR, CT', 2: 'US, MRI', 1: 'XR, CT' };
+    const caseOf = (sunday) => (sunday >= 258 && sunday <= today && (sunday - 258) % 7 === 0 ? (sunday - 258) / 7 + 1 : 0);
+    const caseStatus = (n) => { const s = caseSt[n]; return s === null || s === 'unplayed' ? 'Play' : s === 'missed' ? 'Missed' : s + '/6'; };
+    const filter = this.state.filter;
+    const selDay = this.state.selDay;
+    const selSunday = selDay - ((selDay + 1) % 7);
+    // month index: 0 = Dec 2025, 1 = Jan 2026 ... 12 = Dec 2026
+    const ym = (i) => (i === 0 ? [2025, 11] : [2026, i - 1]);
+    const buildMonth = (i) => {
+      const [y, m] = ym(i);
+      const first = dayOf(y, m, 1);
+      const len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      const wd = new Date(Date.UTC(y, m, 1)).getUTCDay();
+      const rows = [];
+      let played = 0; let won = 0; let avail = 0; let cs = 0; let ct = 0;
+      for (let r = 0; r < 6; r++) {
+        const sunday = first - wd + r * 7;
+        if (sunday > first + len - 1) break;
+        const cells = [];
+        for (let w = 0; w < 7; w++) {
+          const day = sunday + w;
+          const inMonth = day >= first && day < first + len;
+          const valid = inMonth && day >= 0;
+          const future = day > today;
+          const s = valid && !future ? dstat(day) : 'future';
+          if (valid && !future) { avail++; if (s !== 'none') played++; if (s === 'won') won++; }
+          const isSel = selDay === day && filter !== 'challenge';
+          const dim = false;
+          cells.push({
+            weight: 700, size: 16, markColor: '#fff', cursor: 'pointer',
+            align: 'center', padX: 0, textOp: filter === 'challenge' ? '0' : '1', detail1: '', detail2: '', detailMax: 0, detailOp: '0',
+            date: inMonth ? String(day - first + 1) : '',
+            mark: !valid || future ? '' : day === today ? 'TODAY' : s === 'won' ? '✓' : s === 'lost' ? '✕' : '',
+            bg: !valid || future ? 'rgba(255,255,255,.03)' : s === 'won' ? 'rgba(64,119,99,.9)' : s === 'lost' ? 'rgba(158,74,74,.8)' : 'rgba(61,77,104,.9)',
+            border: isSel ? '#ffffff' : day === today && valid ? '#f6d656' : 'transparent',
+            shadow: isSel ? '0 0 0 3px rgba(255,255,255,.18)' : 'none',
+            op: !valid ? '0' : future ? '.35' : filter === 'challenge' ? '.55' : '1',
+            vis: inMonth ? 'visible' : 'hidden',
+            disabled: !valid || future,
+            aria: valid ? 'Day ' + (day + 1) + ', ' + fmt(day, { month: 'long', day: 'numeric' }) + (future ? ', not released' : ', ' + (s === 'none' ? 'not played' : s)) : '',
+            pick: () => this.setState({ selDay: day })
+          });
+        }
+        const n = caseOf(sunday);
+        if (n && sunday >= first && sunday < first + len) { ct++; if (typeof caseSt[n] === 'number') cs++; }
+        const st = n ? caseStatus(n) : '';
+        const isSel = n && sunday === selSunday && filter !== 'daily';
+        rows.push(cells);
+        rows.push([{
+          date: n ? '#' + n : '', mark: st, disabled: !n, weight: 800, size: filter === 'challenge' ? 20 : 15, vis: 'visible',
+          align: filter === 'challenge' ? 'flex-start' : 'center', padX: filter === 'challenge' ? 14 : 0, textOp: '1',
+          detail1: n ? fmt(sunday, { month: 'short', day: 'numeric' }) + ' – ' + fmt(sunday + 6, { month: 'short', day: 'numeric' }) : '',
+          detail2: n ? caseMods[n] : '',
+          detailMax: filter === 'challenge' ? 240 : 0, detailOp: filter === 'challenge' ? '1' : '0',
+          markColor: st === 'Play' ? '#f6d656' : st === 'Missed' ? '#ffb4a8' : '#a8e6cf',
+          bg: n ? 'linear-gradient(#7a4cc4, #4b2a80)' : 'rgba(255,255,255,.02)',
+          border: isSel ? '#ffffff' : n ? 'rgba(201,178,245,.35)' : 'transparent',
+          shadow: isSel ? '0 0 0 3px rgba(201,178,245,.3)' : 'none',
+          op: filter === 'daily' ? '0' : '1',
+          cursor: n ? 'pointer' : 'default',
+          aria: n ? 'Radiopaedia Featured Case #' + n + ', ' + st : 'No case this week',
+          pick: () => { if (n) this.setState({ selDay: Math.min(sunday + 6, today) }); }
+        }]);
+      }
+      const name = new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const summary = avail ? 'Daily ' + played + '/' + avail + (ct ? ' · Cases ' + cs + '/' + ct : '') : '';
+      return { name, cells: [].concat.apply([], rows), summary };
+    };
+    const right = this.state.right;
+    const left = Math.max(right - 1, 0);
+    const months = [buildMonth(left), buildMonth(left + 1)];
+    const cards = [];
+    {
+      const day = selDay;
+      const st = dstat(day);
+      const done = st === 'won' || st === 'lost';
+      const show = filter !== 'challenge';
+      cards.push({
+        kind: 'Daily puzzle', title: 'Day ' + (day + 1),
+        date: fmt(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+        status: done ? 'Completed' : day === today ? 'Today' : 'Not played',
+        statusBg: done ? '#407763' : day === today ? '#f6d656' : '#3d4d68', statusColor: !done && day === today ? '#1a1a1a' : '#fff',
+        extra: st === 'won' ? 'Solved in ' + (1 + (day % 4)) + ((day % 4) ? ' guesses' : ' guess') : st === 'lost' ? 'Not solved' : '',
+        href: 'DailyDesktop.dc.html', cta: done ? 'Review Day ' + (day + 1) : 'Play Day ' + (day + 1),
+        bg: 'rgba(255,255,255,.06)', border: 'rgba(255,255,255,.12)', kicker: '#8fa3c8',
+        btnBg: done ? 'rgba(255,255,255,.1)' : 'linear-gradient(90deg, #f59e0b, #fbbf24)', btnColor: done ? '#fff' : '#000',
+        show
+      });
+    }
+    {
+      const n = caseOf(selSunday);
+      const sunday = selSunday;
+      const st = n ? caseSt[n] : null;
+      const done = n && (typeof st === 'number' || st === 'missed');
+      cards.push({
+        kind: 'Radiopaedia Featured Case', title: n ? 'Case #' + n : 'No case this week',
+        date: n ? fmt(sunday, { month: 'short', day: 'numeric' }) + ' – ' + fmt(sunday + 6, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Featured Cases started September 13, 2026',
+        status: !n ? '' : done ? 'Completed' : 'Not played',
+        statusBg: !n ? 'transparent' : done ? '#407763' : '#f6d656', statusColor: done ? '#fff' : '#1a1a1a',
+        extra: !n ? '' : (typeof st === 'number' ? 'Solved in ' + st + '/6 · ' : st === 'missed' ? 'Not solved · ' : '') + caseMods[n],
+        href: 'ChallengeDesktop.dc.html', cta: !n ? 'Open this week’s case' : done ? 'Review Case #' + n : 'Play Case #' + n,
+        bg: 'linear-gradient(160deg, rgba(122,76,196,.35), rgba(75,42,128,.25))', border: 'rgba(201,178,245,.3)', kicker: '#c9b2f5',
+        btnBg: done ? 'rgba(255,255,255,.1)' : 'linear-gradient(90deg, #8a5ad8, #b18cf0)', btnColor: done ? '#fff' : '#1a0d30',
+        show: filter !== 'daily'
+      });
+    }
+    cards.forEach((c) => Object.assign(c, { maxH: c.show ? 260 : 0, op: c.show ? '1' : '0', mb: c.show ? 12 : 0, ty: c.show ? 0 : -8, hidden: c.show ? 'false' : 'true', tab: c.show ? '0' : '-1' }));
+    const fdefs = [{ k: 'all', l: 'All' }, { k: 'daily', l: 'Daily' }, { k: 'challenge', l: 'Featured Case' }];
+    const jumps = [];
+    for (let i = 0; i <= 12; i++) {
+      const [y, m] = ym(i);
+      const on = i === left || i === left + 1;
+      jumps.push({
+        label: i === 0 ? "Dec '25" : new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+        full: new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+        on, bg: on ? 'rgba(255,255,255,.16)' : 'transparent', border: on ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.08)', color: on ? '#fff' : '#8f9bb6',
+        pick: () => this.setState({ right: Math.max(1, i === 0 ? 1 : i) })
+      });
+    }
+    const gridCols = filter === 'challenge' ? 'repeat(7, minmax(0, .18fr)) minmax(0, 5.5fr)' : filter === 'daily' ? 'repeat(7, minmax(0, 1fr)) minmax(0, 0fr)' : 'repeat(7, minmax(0, 1fr)) minmax(0, 1.3fr)';
+    const heads = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((t) => ({ t, op: filter === 'challenge' ? '0' : '1', color: '#8f9bb6' }))
+      .concat([{ t: filter === 'challenge' ? 'Featured' : 'Case', op: filter === 'daily' ? '0' : '1', color: '#c9b2f5' }]);
+    return {
+      months, cards, jumps, gridCols, heads,
+      rangeLabel: months[0].name.split(' ')[0] + ' – ' + months[1].name,
+      atStart: right <= 1, atEnd: right >= 12,
+      prevOp: right <= 1 ? '.35' : '1', nextOp: right >= 12 ? '.35' : '1',
+      prev: () => this.setState({ right: Math.max(1, right - 1) }),
+      next: () => this.setState({ right: Math.min(12, right + 1) }),
+      filters: fdefs.map((f) => ({
+        label: f.l, sel: filter === f.k,
+        bg: filter === f.k ? (f.k === 'challenge' ? 'linear-gradient(#8f63dc, #6a3fb0)' : 'rgba(255,255,255,.16)') : 'transparent',
+        color: filter === f.k ? '#fff' : '#b8c2d8',
+        pick: () => this.setState({ filter: f.k })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>
