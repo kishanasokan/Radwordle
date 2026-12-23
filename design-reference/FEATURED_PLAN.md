@@ -220,7 +220,7 @@ The 69 finalized puzzles are in one file, `puzzles.json`, in Kishan's local fold
       upload.json                    written by the upload command; keep it
 ```
 
-**Folder matching.** The case is matched on `c037` only, and the picture on its leading number only. The week prefix and labels are for people, so reordering weeks or a typo in a label breaks nothing. Two folders matching the same case or number is an error. Always show the label from puzzles.json. Seven labels were corrected after the folders were made (weeks 1, 26, 33, 36, 48, 51 and 59), so a label can differ from its folder name. That is not an error or a warning.
+**Folder matching.** The case is matched on `c037` only, and the picture on its leading number only. The week prefix and labels are for people, so reordering weeks or a typo in a label breaks nothing. Two folders matching the same case or number is an error. Always show the label from puzzles.json. Eight labels were corrected after the folders were made (weeks 1, 26, 33, 36, 48, 51, 59 and 65), so a label can differ from its folder name. That is not an error or a warning.
 
 **Fields** (one object per puzzle) and where they go:
 
@@ -231,7 +231,7 @@ The 69 finalized puzzles are in one file, `puzzles.json`, in Kishan's local fold
 | `answer` | `answer` |
 | `conditions_name` | the exact existing guess-list row, or null if the name must be added |
 | `clue.which`, `clue.origin`, `vignettes` | `clue_vignette`, `clue_origin`, `vignette_broad`, `vignette_narrow`. `clue.text` must equal the chosen vignette |
-| `series[]` | `picture_no`, `label`, `kind`, `stage` → `stage_order`, `study_id`, `start_slice` (1-based as counted on Radiopaedia; convert, see §5). `slices` is the number of files in the folder. `skip_slices` lists `[from, to]` ranges to leave out (blank, table only, planning image or exact repeat), counted from 1 in natural filename order, both ends included. `slices_kept` is what remains. `skip_slices` is used only by the upload and isn't stored in the database |
+| `series[]` | `picture_no`, `label`, `kind`, `stage` → `stage_order`, `study_id`, `start_slice` (1-based as counted on Radiopaedia; convert, see §5). `slices` is the number of files in the folder. `skip_slices` lists `[from, to]` ranges to leave out (blank, table only, planning image, exact repeat, or a pass Kishan chose to leave out), counted from 1 in natural filename order, both ends included. `slices_kept` is what remains. `skip_slices` is used only by the upload and isn't stored in the database |
 | `captions[]` | `caption`, `stage` → `caption_stage_order`, `origin`, on the series with that `picture_no`. At most one per picture |
 | `hint_options[]` | all 10 rows of `featured_hints`; `stage` null = unused. `hints[]` is the used subset and must agree |
 | `labs[]` | `panel` → `name`, `stage`, `values[]`. Ranges arrive as text: a number → `ref_low`/`ref_high`; anything else, such as `< 10`, → `ref_text`. Empty text → null |
@@ -449,7 +449,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** high.
 - **Read:** §2.2, §4.3.
 - **Build:** `scripts/featured/puzzleSchema.ts` (zod), `loadPuzzles.ts` (joins the three files, matches folders, maps to the `featured_save_case` payload), `pnpm featured:check`. Tests use invented puzzles and cover each check in §4.3, `;`-separated study ids, a `< 10` range, a name with a trailing space, duplicate labels, a caption on a later stage, an empty stage, a `skip_slices` range outside the folder, overlapping ranges, a wrong `slices_kept`, and a label that differs from its folder name.
-- **Done when:** run locally against the real data folder, `featured:check all` reads all 69 puzzles, reports 226 pictures and 22 series with skipped slices, 706 images in total, and lists only missing images; a broken copy of the file gives a clear message for each rule.
+- **Done when:** run locally against the real data folder, `featured:check all` reads all 69 puzzles, reports 226 pictures and 23 series with skipped slices, 734 images in total, and lists only missing images; a broken copy of the file gives a clear message for each rule.
 
 ### C04 Upload and scheduling
 - **Effort:** high.
@@ -575,7 +575,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** high. **Needs:** A01, C14, D07.
 - **Read:** §10, §6.11.
 - **Build:** the button, the chips with progress, and Another random puzzle on the archive results card.
-- **Done when:** tests cover random picks (never today, never finished, a puzzle finished on its other day, within the chosen system, none left), one random game adds 1 to archive stats and leaves the daily stats identical, and no system name appears on or in the page source of an unsolved puzzle in the normal archive.
+- **Done when:** tests cover random picks (never today, never finished, within the chosen system, none left), one random game adds 1 to archive stats and leaves the daily stats identical, and no system name appears on or in the page source of an unsolved puzzle in the normal archive.
 
 ### D01 to D08 Site redesign
 See §11.9.
@@ -654,7 +654,7 @@ All rules live in one pure, tested file, `lib/sync/combine.ts`. The server store
 
 **Totals**
 - Played, won and guess distribution = the sum of all starting points, plus every game finished after them.
-- **Same day finished on two devices:** counted once, keeping the better result (a win over a loss, then fewer guesses). This applies only when both records are known to be the same mode. Older day records don't say whether they were played as the daily or from the archive. When connecting, compare with the player's own `game_results`: played on that day (Eastern) means daily, later means archive, no match means unknown. Match on puzzle number **and** date, never on puzzle number alone, because a puzzle can be the daily on several days (1 to 16 already were). If a result could belong to more than one day, treat it as unknown. Unknown games are never deducted, so any error favours the player.
+- **Same day finished on two devices:** counted once, keeping the better result (a win over a loss, then fewer guesses). This applies only when both records are known to be the same mode. Older day records don't say whether they were played as the daily or from the archive. When connecting, compare with the player's own `game_results`: played on that day (Eastern) means daily, later means archive, no match means unknown. Each day is its own game, even when a puzzle ran on two days (1 to 16 did), so match on puzzle number and date. If it isn't clear which day a result belongs to, treat it as unknown. Unknown games are never deducted, so any error favours the player.
 - Average guess time adds each device's latest totals, using the larger value if a device ever reports less.
 
 **Daily streak**
@@ -770,7 +770,7 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 - It picks evenly among past days (never today) that the player hasn't finished, then opens the normal `/archive/[day]` page. It saves and counts exactly like any archive puzzle: archive stats go up, the daily streak doesn't change.
 - With an organ system chosen it picks from that system and reads "Random GI puzzle".
 - The results card for an archive game gets **Another random puzzle**, which keeps the chosen system.
-- Some puzzles were the daily on more than one day. Skip a day whose puzzle the player already finished on another day, unless only those are left.
+- Each day counts as its own puzzle. If a puzzle ran on two days, the player can get both (Kishan, December 23).
 - When none are left: "You’ve finished every puzzle here", and the button is disabled.
 - When connected, games finished on other devices count as finished.
 
