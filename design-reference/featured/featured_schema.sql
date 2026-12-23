@@ -1,4 +1,5 @@
--- Create-only, plus new rows in conditions (inserts only). No existing table, view or row is altered.
+-- Create-only: six tables, two views and three functions, all named featured_*, and all empty.
+-- No existing table, view, function, access rule or row is touched.
 
 create table featured_cases (
   id uuid primary key default gen_random_uuid(),
@@ -143,7 +144,8 @@ create table featured_results (
 );
 create unique index featured_results_one_per_player
   on featured_results (case_id, player_hash) where player_hash is not null;
--- Stats views, mirroring game_stats_by_puzzle and the guess distribution view
+-- Stats views, mirroring game_stats_by_puzzle and the guess distribution view. They run with the owner's
+-- rights on purpose: players can't read featured_results, only these counts.
 create view featured_stats_by_case as
   select case_number, count(*) as times_played, count(*) filter (where won) as wins,
          round(100.0 * count(*) filter (where won) / nullif(count(*), 0), 1) as win_rate
@@ -152,6 +154,11 @@ create view featured_stats_by_case as
 create view featured_guess_distribution_by_case as
   select case_number, guess_count, count(*) as wins
   from featured_results where won group by case_number, guess_count;
+
+comment on view featured_stats_by_case is
+  'Not security_invoker on purpose: players may see these counts but never the rows in featured_results.';
+comment on view featured_guess_distribution_by_case is
+  'Not security_invoker on purpose: players may see these counts but never the rows in featured_results.';
 
 -- Today on the daily game's Eastern day clock (day 0 = Mon Dec 29 2025)
 create function featured_today() returns int language sql stable as $$
@@ -258,12 +265,15 @@ begin
   return v_id;
 end $$;
 
--- Access. Supabase stopped exposing new tables to its API automatically (existing projects: Oct 30, 2026),
--- so every grant is written out. Row-level security above still decides which rows are visible.
+-- Access. The live project still gives anon, authenticated and service_role every right on each new
+-- table (checked Dec 23, 2026), while newer projects give none. So take everything away first, then
+-- write out every grant. Row-level security above still decides which rows are visible.
+revoke all on featured_cases, featured_hints, featured_series, featured_lab_panels, featured_lab_values,
+  featured_results, featured_stats_by_case, featured_guess_distribution_by_case
+  from anon, authenticated, service_role;
 grant select on featured_cases, featured_hints, featured_series, featured_lab_panels, featured_lab_values
   to anon, authenticated;
 grant select on featured_stats_by_case, featured_guess_distribution_by_case to anon, authenticated;
-revoke all on featured_results from anon, authenticated;
 grant insert on featured_results to anon, authenticated;
 grant select, insert, update, delete on featured_cases, featured_hints, featured_series,
   featured_lab_panels, featured_lab_values to service_role;

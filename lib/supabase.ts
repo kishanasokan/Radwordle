@@ -145,18 +145,28 @@ export function getHintsFromPuzzle(puzzle: Puzzle): Hint[] {
   return hints;
 }
 
+// Supabase returns at most 1,000 rows per request and leaves out the rest without an error.
+const CONDITIONS_PAGE_SIZE = 1000;
+
 export async function getAllConditions(): Promise<Condition[]> {
-  const { data, error } = await supabase
-    .from('conditions')
-    .select('*')
-    .order('name', { ascending: true });
+  const conditions: Condition[] = [];
 
-  if (error) {
-    console.error('Error getting conditions:', error);
-    throw error;
+  for (;;) {
+    const { data, error } = await supabase
+      .from('conditions')
+      .select('*')
+      .order('name', { ascending: true })
+      .range(conditions.length, conditions.length + CONDITIONS_PAGE_SIZE - 1);
+
+    if (error) {
+      console.error('Error getting conditions:', error);
+      throw error;
+    }
+
+    const page = data || [];
+    conditions.push(...page);
+    if (page.length < CONDITIONS_PAGE_SIZE) return conditions;
   }
-
-  return data || [];
 }
 
 // ============================================

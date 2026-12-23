@@ -214,3 +214,52 @@ export function checkAnswer(guess: string, correctAnswer: string): 'correct' | '
 
   return 'incorrect';
 }
+
+// ============================================
+// Featured Case: the weekly clock
+// ============================================
+
+const DAYS_PER_WEEK = 7;
+
+/** The Sunday that starts the week of this day. Day 0 is a Monday, so Sundays are days 6, 13, 20… */
+export function weekStart(day: number): number {
+  return day - ((day + 1) % DAYS_PER_WEEK);
+}
+
+/** Whether a case released on `releaseDay` is still this week's case. */
+export function isFeaturedLive(releaseDay: number, today: number): boolean {
+  return releaseDay <= today && today - releaseDay < DAYS_PER_WEEK;
+}
+
+/** The first Sunday after today. On a Sunday that is the next one. */
+export function nextSundayDay(today: number): number {
+  return weekStart(today) + DAYS_PER_WEEK;
+}
+
+/** The time on a New York clock at this moment, written as if it were UTC. */
+function easternClock(time: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+  }).formatToParts(time);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+}
+
+/** Milliseconds until the next Sunday at midnight US Eastern, whatever the device's own time zone. */
+export function msUntilNextSundayEastern(now: Date): number {
+  const time = Math.floor(now.getTime() / 1000) * 1000;
+  const clock = new Date(easternClock(time));
+  const sunday = Date.UTC(clock.getUTCFullYear(), clock.getUTCMonth(), clock.getUTCDate() + 7 - clock.getUTCDay());
+
+  // Clocks change at 2 AM on a Sunday, so next Sunday can have another UTC offset than now.
+  const estimate = sunday + time - clock.getTime();
+  const midnight = estimate + sunday - easternClock(estimate);
+  return midnight - now.getTime();
+}
