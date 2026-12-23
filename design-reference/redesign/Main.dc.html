@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily puzzle, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0b1328}
+a{color:#fbbf24}a:hover{color:#fcd34d}
+.b{cursor:pointer;transition:transform 80ms,box-shadow 80ms;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.e{box-shadow:0 4px 0 var(--e)}.e:active{transform:translateY(4px);box-shadow:0 0 0 var(--e)}
+.f:hover{background:#22315a!important}.f:active{transform:translateY(1px)}
+.b:focus-visible,input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.o:hover{background:#2a3b69!important}
+@keyframes nudge{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes fill{from{opacity:0;transform:scale(.96)}}
+@keyframes pop{0%{transform:scale(.95)}55%{transform:scale(1.025)}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes flip{from{transform:rotateX(90deg)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fade{from{opacity:0}}
+.nudge{animation:nudge .28s ease}.fill{animation:fill .22s cubic-bezier(.3,1.4,.5,1)}.pop{animation:pop .32s cubic-bezier(.3,1.4,.5,1)}
+.up{animation:up .26s cubic-bezier(.2,.9,.3,1.1)}.fade{animation:fade .14s ease-out}.flip{animation:flip .26s ease-out backwards}.grow{animation:grow .45s cubic-bezier(.2,.8,.2,1) backwards;transform-origin:left}
+@media (prefers-reduced-motion:reduce){.nudge,.fill,.pop,.up,.flip,.grow{animation:none}}
+@media (max-width:1180px){.lbl{display:none}}
+@media (max-width:900px){.root{height:auto!important}.cols{grid-template-columns:minmax(0,1fr)!important}header{grid-template-columns:auto 1fr!important;height:auto!important;padding:10px 14px!important}}
+</style>
+</helmet>
+<div class="root" style="position: relative; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #0b1328; color: #fff; font-family: Inter, system-ui, sans-serif; height: 100vh; min-height: 620px">
+<header style="flex-shrink: 0; height: 72px; padding: 0 28px; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; background: #111b38; border-bottom: 2px solid #22305a">
+<div style="display: flex; gap: 8px"><button type="button" class="b f" aria-label="Archive" style="height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px 'Baloo 2', sans-serif; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box; color: #fbbf24"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10h14V9M10 13h4"></path></svg><span class="lbl">Archive</span></button><button type="button" class="b f" aria-label="Stats" style="height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px 'Baloo 2', sans-serif; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"></path></svg><span class="lbl">Stats</span></button><button type="button" class="b f" aria-label="Save progress" style="height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px 'Baloo 2', sans-serif; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.5M12 20v-8M9 14.5l3-3 3 3"></path></svg><span class="lbl">Save progress</span></button></div><span style="display: flex; align-items: center; gap: 6px; font: 800 28px/1 'Baloo 2', sans-serif; letter-spacing: -.4px"><img src="/_blob/def6ed292a9e48ae53ec0b3b832cf8f8" alt="" width="40" height="36">Radiordle</span>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px"><button type="button" class="b f" onClick="{{toggleSound}}" aria-label="{{soundLabel}}" title="{{soundLabel}}" style="width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><sc-if value="{{soundOn}}" hint-placeholder-val="{{true}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"></path></svg></sc-if><sc-if value="{{soundOff}}" hint-placeholder-val="{{false}}"><span style="display: flex; color: #8b9cc4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"></path></svg></span></sc-if></button><button type="button" class="b f" aria-label="About" style="height: 44px; width: 44px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px 'Baloo 2', sans-serif; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg></button><button type="button" class="b f" aria-label="Feedback" style="height: 44px; width: 44px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px 'Baloo 2', sans-serif; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></button><button type="button" class="b e" aria-label="Radiopaedia Featured Case" style="--e: #4a2a85; position: relative; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #7c4fd0; color: #fff; font: 700 15px 'Baloo 2', sans-serif">Featured Case<span style="position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: #f6d656; border: 2px solid #111b38"></span></button></div></header>
+<main class="cols" style="flex: 1; width: 100%; max-width: 1300px; margin: 0 auto; box-sizing: border-box; padding: 24px 28px; display: grid; grid-template-columns: min(51vw, 660px, 100vh - 136px) minmax(0, 540px); justify-content: center; gap: 40px; align-items: stretch; align-content: center">
+<div class="view" style="position: relative; flex-shrink: 0; width: 100%; aspect-ratio: 1; box-sizing: border-box; overflow: hidden; border-radius: 18px; border: 3px solid {{ring}}; background: #000"><img src="/_blob/9a611fe01145de512593ad5be3e58db5" alt="Axial CT of the abdomen" style="display: block; width: 100%; height: 100%; object-fit: contain">
+<button type="button" class="b f" onClick="{{toggleZoom}}" aria-label="Zoom image" style="position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4M11 8v6M8 11h6"></path></svg></button>
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}"><div style="position: absolute; z-index: 15; left: 16px; right: 16px; top: 16px; display: flex; justify-content: center; pointer-events: none"><span role="status" class="pop" style="padding: 10px 18px; border-radius: 12px; background: {{toastBg}}; color: {{toastFg}}; font: 700 18px/1.2 'Baloo 2', sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.4)">{{toast}}</span></div></sc-if></div>
+<section style="min-width: 0; display: flex; flex-direction: column; gap: 16px"><h1 style="margin: 0; font: 800 30px/1.1 'Baloo 2', sans-serif">What&#39;s the Diagnosis?</h1>
+<ol class="rows" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><li class="{{r.cls}}" aria-label="{{r.label}}" style="flex: 1 1 0; min-height: 58px; box-sizing: border-box; padding: 10px 16px; display: flex; align-items: center; gap: 14px; border-radius: 16px; background: {{r.bg}}; color: {{r.fg}}; border: {{r.border}}">
+<span style="flex-shrink: 0; width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 16px/1 'Baloo 2', sans-serif; background: {{r.numBg}}; color: {{r.numFg}}; border: 2px solid {{r.numBorder}}">{{r.num}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; line-height: 1.35">{{r.clue}}</span><sc-if value="{{r.done}}" hint-placeholder-val="{{false}}"><span style="font: 700 15px/1.3 'Baloo 2', sans-serif">You guessed {{r.guess}}</span></sc-if></span>
+<sc-if value="{{r.correct}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if><sc-if value="{{r.partial}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13c2.5-4 5.500-4 8-1s5.500 3 8-1"></path></svg></sc-if><sc-if value="{{r.wrong}}" hint-placeholder-val="{{false}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if></li></sc-for></ol>
+<sc-if value="{{playing}}" hint-placeholder-val="{{true}}"><div style="position: relative; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; color: #a9b8dc"><label for="dx">Guess {{guessNo}}/5</label><sc-if value="{{hasError}}" hint-placeholder-val="{{false}}"><span role="alert" style="color: #ffb4a8">{{error}}</span></sc-if></div>
+<div style="display: flex; gap: 8px; align-items: center; height: 60px; padding: 0 6px 0 20px; box-sizing: border-box; background: #f3f6fc; border-radius: 16px"><input id="dx" autocomplete="off" placeholder="Diagnosis..." value="{{text}}" onChange="{{onText}}" onKeyDown="{{onKey}}" style="flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #0b1328; font: 500 18px Inter, sans-serif">
+<button type="button" class="b e" onClick="{{submit}}" style="--e: #b45309; height: 44px; margin-bottom: 4px; padding: 0 24px; border: 0; border-radius: 11px; background: #fbbf24; color: #1a1a1a; font: 800 18px 'Baloo 2', sans-serif">Submit</button></div>
+<sc-if value="{{showList}}" hint-placeholder-val="{{false}}"><div style="position: absolute; z-index: 20; left: 0; right: 0; bottom: 68px; max-height: 300px; overflow-y: auto; padding: 6px; box-sizing: border-box; display: flex; flex-direction: column; background: #18244a; border: 2px solid #3a4d85; border-radius: 16px; box-shadow: 0 12px 28px rgba(0,0,0,.45)">
+<sc-for list="{{options}}" as="o" hint-placeholder-count="0"><button type="button" class="b o" onClick="{{o.pick}}" style="flex-shrink: 0; min-height: 44px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.fg}}; font: 500 16px Inter, sans-serif; text-align: left"><span>{{o.name}}</span><sc-if value="{{o.used}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px">Already guessed</span></sc-if></button></sc-for>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}"><span style="padding: 12px; color: #a9b8dc; font-size: 15px">No matching diagnosis</span></sc-if></div></sc-if></div></sc-if>
+<sc-if value="{{over}}" hint-placeholder-val="{{false}}"><div style="flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px"><span style="font-size: 15px; line-height: 1.4; color: #c3cfea">{{doneLine}}</span><button type="button" class="b e" onClick="{{openResults}}" style="--e: #b45309; flex-shrink: 0; height: 48px; padding: 0 22px; border: 0; border-radius: 13px; background: #fbbf24; color: #1a1a1a; font: 800 17px 'Baloo 2', sans-serif">View Results</button></div></sc-if></section></main>
+<sc-if value="{{showResults}}" hint-placeholder-val="{{false}}"><div class="fade" style="position: absolute; inset: 0; z-index: 50; box-sizing: border-box; padding: 16px; display: flex; overflow-y: auto; background: rgba(5,9,20,.8)"><section class="up" role="dialog" aria-label="Your result" style="position: relative; margin: auto; width: 100%; max-width: 460px; box-sizing: border-box; padding: 28px; display: flex; flex-direction: column; gap: 18px; background: #111b38; border: 2px solid #2d3e6e; border-radius: 22px">
+<button type="button" class="b f" onClick="{{closeResults}}" aria-label="Close" style="position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center"><h2 style="margin: 0; padding: 8px 44px 0; font: 800 28px/1.1 'Baloo 2', sans-serif">{{title}}</h2>
+<div style="display: flex; gap: 6px"><sc-for list="{{squares}}" as="q" hint-placeholder-count="5"><span class="flip" style="width: 30px; height: 30px; border-radius: 8px; background: {{q.bg}}; animation-delay: {{q.d}}"></span></sc-for></div>
+<span style="font-size: 14px; color: #a9b8dc">The correct answer was</span><span style="font: 800 25px/1.15 'Baloo 2', sans-serif; color: #fbbf24; text-wrap: balance">{{answer}}</span></div>
+<div style="display: flex; gap: 8px"><div style="flex: 1; padding: 10px 4px 8px; border-radius: 12px; background: #1b2850; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font: 800 24px/1 'Baloo 2', sans-serif">92</span><span style="font-size: 12px; color: #a9b8dc">Played</span></div><div style="flex: 1; padding: 10px 4px 8px; border-radius: 12px; background: #1b2850; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font: 800 24px/1 'Baloo 2', sans-serif">96%</span><span style="font-size: 12px; color: #a9b8dc">Won</span></div><div style="flex: 1; padding: 10px 4px 8px; border-radius: 12px; background: #1b2850; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font: 800 24px/1 'Baloo 2', sans-serif">17</span><span style="font-size: 12px; color: #a9b8dc">Streak</span></div><div style="flex: 1; padding: 10px 4px 8px; border-radius: 12px; background: #1b2850; display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="font: 800 24px/1 'Baloo 2', sans-serif">31</span><span style="font-size: 12px; color: #a9b8dc">Best</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{dist}}" as="d" hint-placeholder-count="5"><div style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600"><span style="width: 10px; color: #a9b8dc">{{d.k}}</span><span style="flex: 1; height: 22px; border-radius: 6px; background: #18244a; overflow: hidden"><span class="grow" style="display: block; width: {{d.w}}; height: 100%; border-radius: 6px; background: {{d.bg}}; animation-delay: {{d.d}}"></span></span><span style="width: 20px; text-align: right">{{d.c}}</span></div></sc-for></div>
+<div style="display: flex; gap: 10px"><button type="button" class="b e" style="--e: #b45309; flex: 1; height: 46px; padding: 0 10px; border: 0; border-radius: 12px; background: #fbbf24; color: #1a1a1a; font: 700 16px 'Baloo 2', sans-serif">Share</button><button type="button" class="b e" style="--e: #18244a; flex: 1; height: 46px; padding: 0 10px; border: 0; border-radius: 12px; background: #2a3b69; color: #fff; font: 700 16px 'Baloo 2', sans-serif">Copy</button></div>
+<div style="display: flex; gap: 10px"><button type="button" class="b e" style="--e: #4a2a85; flex: 1; height: 46px; padding: 0 10px; border: 0; border-radius: 12px; background: #7c4fd0; color: #fff; font: 700 16px 'Baloo 2', sans-serif">Featured Case</button><button type="button" class="b e" style="--e: #18244a; flex: 1; height: 46px; padding: 0 10px; border: 0; border-radius: 12px; background: #2a3b69; color: #fbbf24; font: 700 16px 'Baloo 2', sans-serif">Archive</button></div>
+<button type="button" class="b" onClick="{{restart}}" style="align-self: center; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #a9b8dc; font: 600 14px Inter, sans-serif; text-decoration: underline">Restart this demo</button></section></div></sc-if><sc-if value="{{zoom}}" hint-placeholder-val="{{false}}"><div class="fade" style="position: absolute; inset: 0; z-index: 60; display: flex; background: #000"><img src="/_blob/9a611fe01145de512593ad5be3e58db5" alt="Axial CT of the abdomen, enlarged" style="width: 100%; height: 100%; object-fit: contain"><button type="button" class="b f" onClick="{{toggleZoom}}" aria-label="Close zoom" style="position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: #18244a; color: #fff; border: 2px solid #2d3e6e; border-radius: 12px; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"preset": {"editor": null, "default": ""}, "results": {"editor": null, "default": "no"}, "$preview": {"width": 1440, "height": 900}}'>
+const ANSWER = 'Emphysematous pyelonephritis';
+const HINTS = ['58-year-old with poorly controlled type 2 diabetes', 'Four days of fever, vomiting and left flank pain', 'Urine culture grows E. coli', 'There is gas inside the left kidney'];
+const LIST = ['Acute appendicitis', 'Acute pancreatitis', 'Acute pyelonephritis', 'Adrenal adenoma', 'Angiomyolipoma', 'Autosomal dominant polycystic kidney disease', 'Colorectal carcinoma', 'Crohn disease', 'Diverticulitis', 'Emphysematous cholecystitis', 'Emphysematous cystitis', 'Emphysematous pyelonephritis', 'Horseshoe kidney', 'Hydronephrosis', 'Ischemic colitis', 'Pneumatosis intestinalis', 'Renal abscess', 'Renal cell carcinoma', 'Renal infarction', 'Renal trauma', 'Renal vein thrombosis', 'Retroperitoneal fibrosis', 'Small bowel obstruction', 'Splenic infarct', 'Staghorn calculus', 'Transitional cell carcinoma', 'Ureteric calculus', 'Xanthogranulomatous pyelonephritis'];
+const COL = { correct: ['#407763', '#fff'], partial: ['#f6d656', '#1a1a1a'], incorrect: ['#9e4a4a', '#fff'] };
+const RING = { correct: '#5a9d86', partial: '#e6c84f', incorrect: '#c4736b' };
+const MSG = { correct: 'Correct!', partial: 'Close! You’re on the right track', incorrect: 'Not quite - try again' };
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const g = String(props.preset || '').split('|').filter(Boolean);
+    this.state = { guesses: g, text: '', open: false, active: 0, error: '', toast: '', toastKind: 'incorrect', fresh: -1, results: props.results === 'yes', muted: false, menu: false, zoom: false };
+    this.timers = [];
+  }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); if (this.ac) this.ac.close(); }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  judge(g) {
+    if (g === ANSWER) return 'correct';
+    const words = (s) => s.toLowerCase().split(' ').filter((w) => w.length > 4 && !['acute', 'disease'].includes(w));
+    return words(g).some((a) => words(ANSWER).some((b) => a.slice(0, 5) === b.slice(0, 5))) ? 'partial' : 'incorrect';
+  }
+  matches() { const q = this.state.text.trim().toLowerCase(); return q ? LIST.filter((c) => c.toLowerCase().includes(q)).slice(0, 8) : []; }
+  choose(name) { if (this.state.guesses.includes(name)) return; this.play('tap'); this.setState({ text: name, open: false, error: '' }); }
+  submit() {
+    const t = this.state.text.trim().toLowerCase(); if (!t) return;
+    const hit = LIST.find((c) => c.toLowerCase() === t);
+    if (!hit) return this.setState({ error: 'Please choose a diagnosis from the list', open: false });
+    if (this.state.guesses.includes(hit)) return this.setState({ error: 'You’ve already guessed that' });
+    const guesses = [...this.state.guesses, hit], r = this.judge(hit), won = r === 'correct', over = won || guesses.length === 5;
+    this.play(won ? 'correct' : over ? 'lose' : r === 'partial' ? 'close' : 'wrong');
+    this.setState({ guesses, text: '', open: false, error: '', toast: MSG[r], toastKind: r, fresh: guesses.length - 1 });
+    this.timers.forEach(clearTimeout); this.timers = [];
+    if (!over) this.later(() => this.play('hint'), 200);
+    this.later(() => this.setState({ toast: '' }), 2000);
+    if (over) this.later(() => { this.setState({ results: true, toast: '' }); this.play('results'); }, 900);
+  }
+
+  audio() {
+    if (!this.ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; this.ac = new A(); this.out = this.ac.createGain(); this.out.gain.value = 0.5; this.out.connect(this.ac.destination); }
+    if (this.ac.state === 'suspended') this.ac.resume();
+    return this.ac;
+  }
+  note(freq, at, len, vol, type, to) {
+    const ac = this.ac, t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + len + 0.02);
+  }
+  play(name) {
+    if (this.state.muted || !this.audio()) return;
+    const n = this.note.bind(this);
+    if (name === 'tap') n(620, 0, 0.05, 0.12, 'triangle');
+    if (name === 'wrong') { n(233, 0, 0.13, 0.32, 'sine'); n(175, 0.09, 0.2, 0.32, 'sine'); }
+    if (name === 'close') { n(392, 0, 0.12, 0.22, 'triangle'); n(494, 0.1, 0.2, 0.22, 'triangle'); }
+    if (name === 'hint') n(480, 0, 0.08, 0.16, 'sine', 860);
+    if (name === 'correct') [523, 659, 784, 1047].forEach((f, i) => n(f, i * 0.075, 0.34, 0.24, 'triangle'));
+    if (name === 'lose') { n(330, 0, 0.26, 0.22, 'triangle'); n(262, 0.2, 0.42, 0.22, 'triangle'); }
+    if (name === 'results') [0, 1, 2, 3, 4].forEach((i) => n(520 + i * 70, i * 0.07, 0.05, 0.1, 'triangle'));
+  }
+
+  renderVals() {
+    const s = this.state, n = s.guesses.length, res = s.guesses.map((g) => this.judge(g));
+    const won = res.includes('correct'), over = won || n === 5, m = this.matches();
+    const clues = ['Start with the picture', ...HINTS];
+    const rows = clues.map((clue, i) => {
+      const r = res[i], now = i === n && !over, shown = i <= n || over;
+      return {
+        num: i + 1, clue: shown ? clue : '', guess: s.guesses[i] || '', done: !!r, now,
+        locked: !shown, correct: r === 'correct', partial: r === 'partial', wrong: r === 'incorrect',
+        label: shown ? 'Guess ' + (i + 1) : 'Guess ' + (i + 1) + ', not reached yet',
+        bg: r ? COL[r][0] : shown ? '#1b2850' : 'transparent', fg: r ? COL[r][1] : '#fff',
+        border: r ? '2px solid ' + COL[r][0] : now ? '2px solid #fbbf24' : shown ? '2px solid #2d3e6e' : '2px dashed #2d3e6e',
+        numBg: r === 'partial' ? 'rgba(0,0,0,.14)' : r ? 'rgba(255,255,255,.2)' : now ? '#fbbf24' : 'transparent',
+        numFg: r ? COL[r][1] : now ? '#1a1a1a' : '#8b9cc4', numBorder: r || now ? 'transparent' : '#2d3e6e',
+        cls: s.fresh < 0 ? '' : i === s.fresh ? (r === 'correct' ? 'pop' : 'nudge') : i === s.fresh + 1 && shown ? 'fill' : ''
+      };
+    });
+    const last = s.toastKind;
+    const dist = [6, 21, 34, 19, 8].map((c, i) => ({ k: i + 1, c, w: Math.round(c / 34 * 100) + '%', bg: won && i === n - 1 ? '#407763' : '#33457a', d: 0.35 + i * 0.05 + 's' }));
+    return {
+      rows, playing: !over, over, guessNo: Math.min(n + 1, 5),
+      doneLine: won ? 'Solved in ' + n + '. Next puzzle at midnight Eastern.' : 'The answer was ' + ANSWER + '.',
+      ring: res[0] ? RING[res[0]] : '#2d3e6e', text: s.text, hasError: !!s.error, error: s.error,
+      onText: (e) => this.setState({ text: e.target.value, open: true, active: 0, error: '' }),
+      onKey: (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.setState({ active: Math.min(s.active + 1, m.length - 1) }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.setState({ active: Math.max(s.active - 1, 0) }); }
+        else if (e.key === 'Escape') this.setState({ open: false });
+        else if (e.key === 'Enter') { e.preventDefault(); if (s.open && m[s.active]) this.choose(m[s.active]); else this.submit(); }
+      },
+      submit: () => this.submit(), showList: s.open && !!s.text.trim(), noMatch: !m.length,
+      options: m.map((name, i) => { const used = s.guesses.includes(name); return { name, used, bg: i === s.active && !used ? '#2a3b69' : 'transparent', fg: used ? '#8b9cc4' : '#fff', pick: () => this.choose(name) }; }),
+      hasToast: !!s.toast, toast: s.toast, toastBg: COL[last][0], toastFg: COL[last][1],
+      soundOn: !s.muted, soundOff: s.muted, soundLabel: s.muted ? 'Turn sound on' : 'Turn sound off', soundWord: s.muted ? 'Sound off' : 'Sound on',
+      toggleSound: () => { const muted = !s.muted; this.setState({ muted }, () => this.play('tap')); },
+      menu: s.menu, toggleMenu: () => { this.play('tap'); this.setState({ menu: !s.menu }); },
+      zoom: s.zoom, toggleZoom: () => { this.play('tap'); this.setState({ zoom: !s.zoom }); },
+      showResults: s.results, title: won ? 'Congratulations!' : 'Game over', answer: ANSWER,
+      squares: [0, 1, 2, 3, 4].map((i) => ({ bg: res[i] ? COL[res[i]][0] : '#26355f', d: 0.08 + i * 0.07 + 's' })), dist,
+      openResults: () => { this.play('results'); this.setState({ results: true }); }, closeResults: () => { this.play('tap'); this.setState({ results: false }); },
+      restart: () => { this.play('tap'); this.setState({ guesses: [], text: '', results: false, fresh: -1, toast: '', error: '' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
