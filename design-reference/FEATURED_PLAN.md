@@ -363,7 +363,7 @@ Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 
 6. Stats: Played, Win %, Weekly streak, Best streak, in one row with thin dividers, no tiles.
 7. Guess distribution 1–6; this game's row is green.
 8. "You beat N% of players on this case" (from the view), or "N% of players solved this case" on a loss.
-9. **Share** (amber), **Copy** (quiet) and **Full case ↗** (lavender, opens `radiopaedia_url` in a new tab) in one row; on phones Full case has its own row below. Then two quiet text links under a divider: **Daily puzzle →** and **Archive →**.
+9. **Share** (amber), **Copy** (quiet) and **Full case ↗** (lavender, opens `radiopaedia_url` in a new tab). On desktop, Share is full width with Copy and Full case side by side below it. On phones, Share and Copy share a row and Full case is full width below. Then two quiet text links under a divider: **Daily puzzle →** and **Archive →**.
 10. Credits for every picture with `source_*` fields: its `source_credit` line, linked to `source_url`, with the license linked to `source_license_url`. Open licenses require this; never hide it.
 
 **Reveal animation:** squares flip in one by one (70 ms apart); the path draws left to right (0.5 s), starting 120 ms after the last square; the rest rises in, in order (0.36 s, 80–90 ms apart); stat numbers show at once and the distribution bars grow, using the times in §11.6. Reduced motion: everything appears at once with final numbers.
@@ -879,7 +879,7 @@ The changes this redesign makes to §2.3, §3.2, §6 and the C chunks are alread
 
 ### 11.9 Results cards (D07, C12)
 - 560 px wide on desktop, 358 px on phones, with 24 px (phones 22) between groups; the Featured card uses 20 and 18.
-- Daily order: title; squares; answer and citation; "About this condition", closed until tapped; four numbers in one row with thin dividers, no tiles; guess distribution; "You beat N%"; **Share, Copy, Learn More**; then the text links Featured Case → (C13) and Archive →. On phones Learn More has its own row.
+- Daily order: title; squares; answer and citation; "About this condition", closed until tapped; four numbers in one row with thin dividers, no tiles; guess distribution; "You beat N%"; the buttons **Share**, **Copy** and **Learn More**; then the text links Featured Case → (C13) and Archive →. On desktop, Share is full width with Copy and Learn More side by side below it (Kishan, Dec 23). On phones, Share and Copy share a row and Learn More is full width below.
 - **Learn More works exactly as it does today**, and How You Compare keeps all its content, even though the prototype draws only one line of it.
 
 ### 11.10 Chunks
