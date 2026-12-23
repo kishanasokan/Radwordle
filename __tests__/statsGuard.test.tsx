@@ -1,0 +1,314 @@
+// @vitest-environment jsdom
+/**
+ * The stats guard: no change may lose or alter what players already have.
+ *
+ * It runs the real pages and the real storage code on a long-time player's saved data, then compares
+ * every existing key byte for byte. Only the network is faked. e2e/tests/stats-guard.spec.ts does the
+ * same in a real browser. If this fails, the change is wrong, not the expected values: they are what
+ * the live site does today.
+ */
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import GamePage from '@/components/GamePage'
+import ArchiveBrowser from '@/components/ArchiveBrowser'
+import CookieConsent from '@/components/CookieConsent'
+import StatsRecoveryProvider from '@/components/StatsRecoveryProvider'
+import AboutPage from '@/app/about/page'
+import InstallPage from '@/app/install/page'
+import type { Puzzle } from '@/lib/supabase'
+import { getHintsFromPuzzle } from '@/lib/supabase'
+import {
+  ARCHIVE_LOST_DAY,
+  ARCHIVE_UNFINISHED_DAY,
+  ARCHIVE_WON_DAY,
+  PLAYER_HASH,
+  UNREADABLE_DAY,
+  dayKey,
+  longTimePlayer,
+  readPlayerData,
+  savePlayerData,
+  type PlayerData,
+} from './fixtures/playerData'
+
+const { mockSubmitGameResult } = vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co'
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
+  return { mockSubmitGameResult: vi.fn() }
+})
+
+vi.mock('@/lib/supabase', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/supabase')>()),
+  submitGameResult: mockSubmitGameResult,
+  getGlobalStats: vi.fn().mockResolvedValue(null),
+  getPuzzleGuessDistribution: vi.fn().mockResolvedValue(null),
+}))
+
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
+    <a href={href} {...props}>{children}</a>
+  ),
+}))
+
+vi.mock('next/image', () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
+}))
+
+const TODAY = 359
+const NOW = new Date('2026-12-23T15:00:00-05:00') // day 359
+
+const puzzle: Puzzle = {
+  id: 'puzzle-1',
+  puzzle_number: 360,
+  image_url: '/invented.png',
+  answer: 'Invented answer ',
+  difficulty: 'Easy',
+  is_active: true,
+  status: 'active',
+  last_shown_day: TODAY,
+  hint_1: 'Hint 1',
+  hint_2: 'Hint 2',
+  hint_3: 'Hint 3',
+  hint_4: 'Hint 4',
+}
+
+const conditions = ['Invented answer ', 'Fracture', 'Hernia', 'Edema', 'Abscess', 'Stenosis'].map((name, i) => ({
+  id: String(i),
+  name,
+  category: '',
+  aliases: null,
+}))
+
+const fetchMock = vi.fn()
+let seeded: PlayerData
+
+beforeEach(async () => {
+  // Only the clock is fixed, so timers and user-event run normally.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  localStorage.clear()
+  sessionStorage.clear()
+  indexedDB = new IDBFactory()
+  mockSubmitGameResult.mockReset().mockResolvedValue({ isFirstSolver: false })
+  fetchMock.mockReset().mockResolvedValue(new Response('{"success":true}'))
+  vi.stubGlobal('fetch', fetchMock)
+  vi.spyOn(console, 'error').mockImplementation(() => {}) // the unreadable day is reported on every read
+
+  seeded = longTimePlayer(TODAY)
+  await savePlayerData(seeded)
+  expect(await readPlayerData()).toEqual(seeded)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+/** Shows a page inside the parts that every page has, and waits for them to finish loading. */
+async function visit(page: ReactElement) {
+  cleanup()
+  render(
+    <>
+      {page}
+      <StatsRecoveryProvider />
+      <CookieConsent />
+    </>
+  )
+  // Covers the cookie banner's 100 ms delay and the reads of the identity database.
+  await new Promise((resolve) => setTimeout(resolve, 150))
+}
+
+const daily = (day = TODAY) => (
+  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={false} />
+)
+const archive = (day: number) => (
+  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={true} />
+)
+
+/** Makes one guess, `seconds` after the previous one. */
+async function guess(name: string, seconds: number) {
+  const user = userEvent.setup()
+  vi.setSystemTime(Date.now() + seconds * 1000)
+  await user.type(screen.getAllByPlaceholderText('Diagnosis...')[0], name)
+  await user.keyboard('{Escape}{Enter}')
+}
+
+/** Every key that differs between two copies of the player's data, with its new value. */
+function changes(before: PlayerData, after: PlayerData) {
+  const { localStorage: oldValues, ...oldRest } = before
+  const { localStorage: newValues, ...newRest } = after
+  expect(newRest).toEqual(oldRest)
+  expect(Object.keys(oldValues).filter((key) => !(key in newValues))).toEqual([])
+  return Object.fromEntries(Object.entries(newValues).filter(([key, value]) => oldValues[key] !== value))
+}
+
+describe('stats guard', () => {
+  it('opening every page and popup changes nothing', async () => {
+    const user = userEvent.setup()
+    const openAndClose = async (open: HTMLElement, title: RegExp | string, close: string | RegExp) => {
+      await user.click(open)
+      const dialog = await screen.findByRole('dialog', { name: title })
+      await user.click(within(dialog).getByRole('button', { name: close }))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: title })).toBeNull())
+    }
+
+    await visit(daily())
+    await openAndClose(screen.getAllByRole('button', { name: 'Stats' })[0], 'Your statistics', 'Close')
+    await openAndClose(screen.getAllByRole('button', { name: 'Feedback' })[0], 'Send feedback', 'Cancel')
+    await openAndClose(screen.getByRole('button', { name: 'Click to zoom image' }), 'Zoomed image view', 'Close')
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+
+    await visit(archive(ARCHIVE_UNFINISHED_DAY))
+    for (const finished of [archive(ARCHIVE_WON_DAY), archive(ARCHIVE_LOST_DAY), daily(TODAY - 1)]) {
+      await visit(finished)
+      await user.click(within(screen.getByRole('dialog', { name: 'Game results' })).getByRole('button', { name: 'Close' }))
+      await openAndClose(screen.getAllByRole('button', { name: 'View Results' })[0], 'Game results', 'Close')
+    }
+    await visit(archive(UNREADABLE_DAY))
+    await visit(<ArchiveBrowser />)
+
+    await visit(<AboutPage />)
+    await openAndClose(screen.getByRole('button', { name: 'Send Feedback' }), 'Send feedback', 'Cancel')
+    for (const name of [/Privacy Policy/, /Terms of Service/]) {
+      await user.click(screen.getByRole('button', { name }))
+      await user.click(screen.getByRole('button', { name: '×' }))
+    }
+    await visit(<InstallPage />)
+
+    expect(await readPlayerData()).toEqual(seeded)
+    expect(mockSubmitGameResult).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled() // stats recovery must stay idle when there are stats
+  })
+
+  it('a daily win changes only the daily stats and that day', async () => {
+    await visit(daily())
+    await guess('Fracture', 12.5)
+    await guess('Hernia', 3)
+    await guess('Invented answer', 4.25)
+    await screen.findByRole('dialog', { name: 'Game results' })
+    await waitFor(() => expect(localStorage.getItem(dayKey(TODAY))).toContain('isFirstSolver'))
+
+    const afterWin = await readPlayerData()
+    expect(changes(seeded, afterWin)).toEqual({
+      radiordle_statistics:
+        '{"gamesPlayed":41,"gamesWon":40,"currentStreak":18,"maxStreak":22,' +
+        '"guessDistribution":{"1":10,"2":9,"3":11,"4":5,"5":5},' +
+        '"lastPlayedDay":359,"totalGuessTime":3147.232,"totalGuessCount":120}',
+      [dayKey(TODAY)]:
+        '{"dayNumber":359,"guesses":["Fracture","Hernia","Invented answer "],' +
+        '"guessResults":["incorrect","incorrect","correct"],"revealedHints":2,"isComplete":true,"isWon":true,' +
+        '"hasPartialMatch":false,"isFirstSolver":false}',
+    })
+    expect(mockSubmitGameResult.mock.calls).toEqual([
+      [
+        {
+          puzzle_number: 360,
+          won: true,
+          guess_count: 3,
+          hints_used: 2,
+          guesses: ['Fracture', 'Hernia', 'Invented answer '],
+          player_hash: PLAYER_HASH,
+          solve_time_seconds: 19.75,
+        },
+      ],
+    ])
+
+    await visit(daily())
+    await visit(<ArchiveBrowser />)
+    expect(await readPlayerData()).toEqual(afterWin)
+    expect(mockSubmitGameResult).toHaveBeenCalledTimes(1)
+  })
+
+  it('a daily loss resets the streak, keeps the best streak and changes nothing else', async () => {
+    await visit(daily())
+    for (const name of ['Fracture', 'Hernia', 'Edema', 'Abscess', 'Stenosis']) await guess(name, 2)
+    await screen.findByRole('dialog', { name: 'Game results' })
+
+    const afterLoss = await readPlayerData()
+    expect(changes(seeded, afterLoss)).toEqual({
+      radiordle_statistics:
+        '{"gamesPlayed":41,"gamesWon":39,"currentStreak":0,"maxStreak":22,' +
+        '"guessDistribution":{"1":10,"2":9,"3":10,"4":5,"5":5},' +
+        '"lastPlayedDay":359,"totalGuessTime":3137.482,"totalGuessCount":122}',
+      [dayKey(TODAY)]:
+        '{"dayNumber":359,"guesses":["Fracture","Hernia","Edema","Abscess","Stenosis"],' +
+        '"guessResults":["incorrect","incorrect","incorrect","incorrect","incorrect"],"revealedHints":4,' +
+        '"isComplete":true,"isWon":false,"hasPartialMatch":false}',
+    })
+    expect(mockSubmitGameResult.mock.calls).toEqual([
+      [
+        {
+          puzzle_number: 360,
+          won: false,
+          guess_count: 5,
+          hints_used: 4,
+          guesses: ['Fracture', 'Hernia', 'Edema', 'Abscess', 'Stenosis'],
+          player_hash: PLAYER_HASH,
+        },
+      ],
+    ])
+
+    await visit(daily())
+    expect(await readPlayerData()).toEqual(afterLoss)
+  })
+
+  it('an unfinished daily is saved after each guess and picked up after a reload', async () => {
+    await visit(daily())
+    await guess('Fracture', 6)
+    const midGame = await readPlayerData()
+    expect(changes(seeded, midGame)).toEqual({
+      // Only the guess time moves until the game is finished.
+      radiordle_statistics: seeded.localStorage.radiordle_statistics
+        .replace('3127.482', '3133.482')
+        .replace('"totalGuessCount":117', '"totalGuessCount":118'),
+      [dayKey(TODAY)]:
+        '{"dayNumber":359,"guesses":["Fracture"],"guessResults":["incorrect"],"revealedHints":1,' +
+        '"isComplete":false,"isWon":false,"hasPartialMatch":false}',
+    })
+
+    await visit(daily())
+    expect(screen.getAllByText('Guess 2 / 5').length).toBeGreaterThan(0)
+    expect(await readPlayerData()).toEqual(midGame)
+  })
+
+  it('an archive win never touches the daily counts or streak', async () => {
+    const day = 9
+    await visit(archive(day))
+    await guess('Invented answer', 8)
+    await screen.findByRole('dialog', { name: 'Game results' })
+    await waitFor(() => expect(localStorage.getItem(dayKey(day))).toContain('isFirstSolver'))
+
+    expect(changes(seeded, await readPlayerData())).toEqual({
+      radiordle_archive_statistics: '{"gamesPlayed":3,"gamesWon":2,"guessDistribution":{"1":1,"2":1}}',
+      // The live site adds archive guesses to the average guess time. Nothing else here may move.
+      radiordle_statistics: seeded.localStorage.radiordle_statistics
+        .replace('3127.482', '3135.482')
+        .replace('"totalGuessCount":117', '"totalGuessCount":118'),
+      [dayKey(day)]:
+        '{"dayNumber":9,"guesses":["Invented answer "],"guessResults":["correct"],"revealedHints":0,' +
+        '"isComplete":true,"isWon":true,"hasPartialMatch":false,"isFirstSolver":false}',
+    })
+  })
+
+  it('finishing a half-played archive game keeps its earlier guesses', async () => {
+    await visit(archive(ARCHIVE_UNFINISHED_DAY))
+    for (const name of ['Fracture', 'Hernia', 'Edema']) await guess(name, 1)
+    await screen.findByRole('dialog', { name: 'Game results' })
+
+    expect(changes(seeded, await readPlayerData())).toEqual({
+      radiordle_archive_statistics: '{"gamesPlayed":3,"gamesWon":1,"guessDistribution":{"2":1}}',
+      radiordle_statistics: seeded.localStorage.radiordle_statistics
+        .replace('3127.482', '3130.482')
+        .replace('"totalGuessCount":117', '"totalGuessCount":120'),
+      [dayKey(ARCHIVE_UNFINISHED_DAY)]:
+        '{"dayNumber":7,"guesses":["Earlier guess 1","Earlier guess 2","Fracture","Hernia","Edema"],' +
+        '"guessResults":["incorrect","partial","incorrect","incorrect","incorrect"],"revealedHints":4,' +
+        '"isComplete":true,"isWon":false,"hasPartialMatch":true}',
+    })
+  })
+})

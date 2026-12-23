@@ -12,6 +12,7 @@ RadWordle is a medical diagnosis guessing game where players identify radiologic
 cd radwordle              # Main application directory
 pnpm install              # Install dependencies
 pnpm dev                  # Start development server (http://localhost:3000)
+pnpm dev:fake             # The same, on made-up data: no database, no keys, nothing saved
 pnpm build                # Production build
 pnpm lint                 # Run ESLint
 pnpm test                 # Run all tests (vitest)
@@ -250,10 +251,14 @@ Each guess is evaluated and returns one of three results:
 ```
 __tests__/
   setup.ts                              # Global setup (jest-dom matchers, scrollIntoView polyfill)
+  statsGuard.test.tsx                   # Players' existing data must not change (see below)
+  fixtures/
+    playerData.ts                       # A long-time player's saved data, for both stats guards
   unit/
     gameLogic.test.ts                   # checkAnswer, getDayNumber, dayNumberToDate
     supabase.pure.test.ts              # getHintsFromPuzzle, calculatePercentileBeat
     statsCalculation.test.ts           # calculateStatsFromResults (extracted from API route)
+    checkMigrations.test.ts            # scripts/check-migrations.mjs
   integration/
     localStorage.test.ts              # All localStorage functions
     api/
@@ -290,11 +295,15 @@ __tests__/
 - **jsdom lacks `scrollIntoView`** — polyfilled as a no-op in `setup.ts`
 - **`lib/statsCalculation.ts`** was extracted from `app/api/player-stats/route.ts` to enable unit testing of streak/distribution calculation
 
+### Stats Guard
+
+`__tests__/statsGuard.test.tsx` and `e2e/tests/stats-guard.spec.ts` seed a long-time player's data, use the whole site, and compare every existing key byte for byte. The expected values are what the live site does today. If a guard fails, fix the change, not the expected values.
+
 ### CI Pipeline
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every PR:
-- **Lint & Type Check** — `pnpm lint` + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (154 tests across 11 files)
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
+- **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
+- **Tests** — `pnpm test` (216 tests across 13 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -307,16 +316,19 @@ pnpm e2e:headed           # Run E2E tests with browser visible
 pnpm e2e:ui               # Open Playwright's interactive UI
 ```
 
-**Stack**: Playwright with Chromium, tests against running dev server.
+**Stack**: Playwright with Chromium, tests against a dev server on made-up data.
 
-**Config**: `playwright.config.ts` — auto-starts `pnpm dev`, runs on `http://localhost:3000`.
+**Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (55 tests across 10 files):
+**Test Structure** (57 tests across 11 files):
 ```
 e2e/
   fixtures/
     helpers.ts                        # Shared utilities, selectors, mocks
+    fakeSupabase.mjs                  # Stands in for Supabase with invented puzzles
+    globalTeardown.ts                 # Fails the run on a forbidden write or an outside address
   tests/
+    stats-guard.spec.ts              # Players' existing data must not change, desktop and phone
     first-time-user.spec.ts          # Cookie consent, full game flow, persistence
     losing-game.spec.ts              # 5 incorrect guesses, hints, game over
     archive-mode.spec.ts             # Archive browsing, separate stats, WON badge
@@ -333,8 +345,8 @@ e2e/
 - **Dual layout handling**: App renders desktop + mobile layouts simultaneously. Helpers use Playwright's `:visible` pseudo-class (e.g., `page.locator('input[placeholder="Diagnosis..."]:visible')`) to automatically select the correct layout for the active viewport.
 - **Answer extraction**: `extractCorrectAnswer()` parses the RSC flight data from `document.documentElement.innerHTML`. RSC uses escaped quotes (`\"answer\":\"...\"`) on initial page load.
 - **Archive page navigation**: Use `page.goto(href)` (full page load) instead of clicking archive links (client-side navigation) to ensure answer data is embedded in HTML.
-- **Supabase mocking**: `mockSupabaseClientCalls()` intercepts client-side REST calls to prevent real DB writes during tests.
-- **CI Workflow**: `.github/workflows/e2e.yml` — requires Supabase secrets, installs Chromium, uploads HTML report artifacts on failure.
+- **No real database**: `fakeSupabase.mjs` answers every Supabase call, from the server and the browser. `mockSupabaseClientCalls()` in the older specs doesn't intercept anything, because it looks for the Supabase address where Next.js doesn't put it.
+- **CI Workflow**: `.github/workflows/e2e.yml` — needs no secrets, installs Chromium, uploads HTML report artifacts on failure.
 
 ## Dev Testing
 
@@ -417,7 +429,7 @@ The limits below repeat plan §2.1 and §2.2. They apply to every chunk. Sync ha
 | Existing database tables and views | `game_results`, `puzzles`, `puzzle_schedule`, `hints` and every existing view: no schema change, and no insert, update or delete from featured code. `conditions` may only receive **new rows** |
 | Daily scheduling | Featured code never calls `getPuzzleForDay`, `getTodaysPuzzle`, `createScheduleEntry` or `updatePuzzleLastShown`. The first two write to `puzzle_schedule` and `puzzles` when a day has no entry |
 | Daily game code | `lib/gameLogic.ts` existing functions, `lib/localStorage.ts`, `lib/playerIdentity.ts`, `lib/statsRecovery.ts`, `lib/statsCalculation.ts` and the game loop in `components/GameClient.tsx` keep their behaviour. The only daily files that change are listed in plan §2.3 |
-| `main` and the live site | No push or PR to `main` except C19. Claude Code merges chunk PRs into `feature/featured-case` only, after Kishan approves that step (plan §2.4). **Claude never merges anything into `main`, by any command,** and never changes the live database or the live website's settings. C17 live steps and the C19 merge are Kishan's |
+| `main` and the live site | No push or PR to `main` except C19. Claude Code merges chunk PRs into `feature/featured-case` only, after Kishan approves that step (plan §2.4). **Claude never merges anything into `main`, by any command,** and never changes the live website's settings. The live database may only receive a create-only migration, after a fresh backup and Kishan's approval of that step (plan §4.4). C17 live steps and the C19 merge are Kishan's |
 | Cloudflare R2 | Write only new objects under `featured/`. Never list-and-delete, overwrite, rename or change settings of anything else in the bucket |
 
 ### 2.2 The repository is public

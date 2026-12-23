@@ -134,17 +134,17 @@ If you see the green "Supabase Connected" message, everything is working correct
 ### Unit & Integration Tests (Vitest)
 
 ```bash
-pnpm test                 # Run all 154 tests
+pnpm test                 # Run all 216 tests
 pnpm test:watch           # Run in watch mode (re-runs on file changes)
 pnpm test:coverage        # Run with coverage report
 ```
 
 ### End-to-End Tests (Playwright)
 
-E2E tests run against the real app in a Chromium browser. The dev server starts automatically.
+E2E tests run against the real app in a Chromium browser, on made-up data (no database or keys needed). The dev server starts automatically, so stop your own first.
 
 ```bash
-pnpm e2e                  # Run all 55 E2E tests (headless)
+pnpm e2e                  # Run all 57 E2E tests (headless)
 pnpm e2e:headed           # Run with browser visible (watch tests execute)
 pnpm e2e:ui               # Open Playwright's interactive test picker UI
 ```
@@ -168,7 +168,8 @@ pnpm e2e e2e/tests/mobile-responsive.spec.ts
 | `--grep "should simulate multi-day play"` | Wins today's game, then plays an archive game |
 | `--grep "should show WON badge"` | Wins an archive game, goes back to verify WON badge |
 
-**E2E test coverage (10 spec files):**
+**E2E test coverage (11 spec files):**
+- Stats guard (players' existing data never changes)
 - First-time user journey (cookie consent, win flow, persistence, stats)
 - Losing game flow (5 wrong guesses, hints, game over)
 - Archive mode (browsing, separate stats, WON badge)
