@@ -23,6 +23,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DAYS = Math.floor((Date.now() - EPOCH) / MS_PER_DAY) + 3;
 
 const IMAGES = ['/placeholder-xray.png', '/placeholder-ct.png', '/placeholder-scan.png'];
+// The site only accepts a full address here. "?annotated" tells it apart from the first picture.
+const ANNOTATED_IMAGE = 'http://localhost:3000/placeholder-ct.png?annotated';
 
 // Everyday terms, not the site's own list. The existing tests need matches for every entry in
 // SEARCH_TERMS (helpers.ts) and at least 40 names containing "a".
@@ -56,7 +58,7 @@ const puzzles = Array.from({ length: DAYS }, (_, day) => ({
   hint_4: 'Invented hint 4',
   citation: 'Invented puzzle for browser tests',
   learn_link: null,
-  annotated_image_url: null,
+  annotated_image_url: ANNOTATED_IMAGE,
   condition_description: null,
   created_at: '2026-01-01T00:00:00Z',
 }));
