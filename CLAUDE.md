@@ -403,3 +403,26 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 1. **Streaks not perfectly recoverable** - Server has game results but not original streak state
 2. **Archive stats not recovered** - Only daily statistics restored
 3. **`totalGuessTime` not recovered** - Server doesn't store per-guess timing
+
+## Featured Case (in progress)
+
+The weekly Radiopaedia Featured Case is being built in chunks (C00 to C19) on `feature/featured-case`. Before any work on it, read `design-reference/FEATURED_PLAN.md` in full, then `design-reference/featured/README.md`. The plan wins over any other note. Each chunk is a branch `fc/NN-slug` with a PR into `feature/featured-case`, never into `main`, and Kishan merges.
+
+The limits below repeat plan §2.1 and §2.2.
+
+### 2.1 Never touch
+| Area | Limit |
+|---|---|
+| Player data in the browser | Featured code never writes or deletes any existing `radiordle_*` key: `radiordle_statistics`, `radiordle_archive_statistics`, `radiordle_game_day_*`, `radiordle_player_hash`, `radiordle_cookie_consent`, `radiordle_feedback_cooldown`, `radiordle_recovery_attempted`, the `radiordle_pid` cookie and the `radiordle_identity` IndexedDB. It may read the hash through `getOrCreatePlayerHash()` and read the daily stats for the archive page |
+| Existing database tables and views | `game_results`, `puzzles`, `puzzle_schedule`, `hints` and every existing view: no schema change, and no insert, update or delete from featured code. `conditions` may only receive **new rows** |
+| Daily scheduling | Featured code never calls `getPuzzleForDay`, `getTodaysPuzzle`, `createScheduleEntry` or `updatePuzzleLastShown`. The first two write to `puzzle_schedule` and `puzzles` when a day has no entry |
+| Daily game code | `lib/gameLogic.ts` existing functions, `lib/localStorage.ts`, `lib/playerIdentity.ts`, `lib/statsRecovery.ts`, `lib/statsCalculation.ts` and the game loop in `components/GameClient.tsx` keep their behaviour. The only daily files that change are listed in plan §2.3 |
+| `main` and the live site | No push or PR to `main` except C19. Claude Code never merges any PR and never applies a migration to the live database |
+| Cloudflare R2 | Write only new objects under `featured/`. Never list-and-delete, overwrite, rename or change settings of anything else in the bucket |
+
+### 2.2 The repository is public
+Anyone can read every file, branch, commit message and PR on GitHub.
+- **Never commit** keys or `.env` files, the catalog CSV (it holds Radiopaedia's text), or case images.
+- Puzzle content (`puzzles.json`) lives next to the images in Kishan's local folder, where the commands read it, so it isn't needed in the repo. Kishan is fine with future answers being readable, so naming one in a test or PR is not a problem.
+- The local folder's path is `FEATURED_DATA_DIR` in `.env.local`.
+- Tests and demos use invented cases (`__tests__/fixtures/featured/`), so they don't break when a puzzle is edited.

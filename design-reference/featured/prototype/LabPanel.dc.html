@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab results card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section aria-label="Lab results" style="width: {{width}}px; box-sizing: border-box; padding: 12px 14px 10px; border-radius: 14px; background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1); font-family: Inter, system-ui, sans-serif; color: #fff; display: flex; flex-direction: column; gap: 10px">
+  <sc-for list="{{panels}}" as="p" hint-placeholder-count="2">
+    <div style="display: flex; flex-direction: column; gap: 9px">
+      <h3 style="margin: 0; font: 600 11px Inter, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #a996cf">{{p.name}}</h3>
+      <sc-for list="{{p.rows}}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 5px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+            <span style="font-size: 13px; font-weight: 600; color: #ece4fb">{{r.test}}</span>
+            <span style="display: flex; align-items: baseline; gap: 4px">
+              <span style="font: 700 17px Inter, sans-serif; color: {{r.color}}; font-variant-numeric: tabular-nums">{{r.shown}}</span>
+              <span style="font-size: 11px; color: #b9a8d9">{{r.unit}}</span>
+              <span style="width: 14px; font: 700 13px Inter, sans-serif; color: {{r.color}}" aria-label="{{r.flagLabel}}">{{r.arrow}}</span>
+            </span>
+          </div>
+          <sc-if value="{{r.numeric}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <div style="position: relative; flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.09)">
+                <div style="position: absolute; top: 0; bottom: 0; left: {{r.bandL}}%; width: {{r.bandW}}%; border-radius: 3px; background: rgba(143,211,185,.35)"></div>
+                <div style="position: absolute; top: -3px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 6px; left: calc({{r.pos}}% - 6px); background: {{r.color}}; border: 2px solid #1b0f33"></div>
+              </div>
+              <span style="width: 64px; text-align: right; font-size: 10px; color: #9584b8; font-variant-numeric: tabular-nums">{{r.ref}}</span>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"width":{"editor":"int","default":320,"min":240,"max":600},"set":{"editor":"enum","options":["infection","stroke"],"default":"infection"},"$preview":{"width":320,"height":420}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sets = {
+      infection: [
+        { name: 'Complete blood count', rows: [
+          { test: 'White cells', value: 9.6, unit: '×10⁹/L', lo: 4.0, hi: 11.0 },
+          { test: 'Hemoglobin', value: 11.2, unit: 'g/dL', lo: 13.5, hi: 17.5 },
+          { test: 'Platelets', value: 412, unit: '×10⁹/L', lo: 150, hi: 400 }
+        ] },
+        { name: 'Inflammatory markers and chemistry', rows: [
+          { test: 'CRP', value: 64, unit: 'mg/L', lo: 0, hi: 5, refText: '< 5' },
+          { test: 'ESR', value: 78, unit: 'mm/h', lo: 0, hi: 20, refText: '< 20' },
+          { test: 'Sodium', value: 131, unit: 'mmol/L', lo: 135, hi: 145 }
+        ] },
+        { name: 'Microbiology', rows: [
+          { test: 'Sputum culture', text: 'Pending' }
+        ] }
+      ],
+      stroke: [
+        { name: 'Coagulation', rows: [
+          { test: 'INR', value: 1.0, unit: '', lo: 0.8, hi: 1.2 },
+          { test: 'aPTT', value: 31, unit: 's', lo: 25, hi: 35 }
+        ] },
+        { name: 'Chemistry', rows: [
+          { test: 'Glucose', value: 8.4, unit: 'mmol/L', lo: 3.9, hi: 7.8 },
+          { test: 'Creatinine', value: 92, unit: 'µmol/L', lo: 60, hi: 110 },
+          { test: 'Platelets', value: 238, unit: '×10⁹/L', lo: 150, hi: 400 }
+        ] }
+      ]
+    };
+    const groups = sets[this.props.set] || sets.infection;
+    const panels = groups.map((g) => ({
+      name: g.name,
+      rows: g.rows.map((r) => {
+        if (r.text) return { test: r.test, shown: r.text, unit: '', arrow: '', flagLabel: '', color: '#ece4fb', numeric: false };
+        const span = r.hi - r.lo;
+        const min = r.lo - span * 0.8;
+        const max = r.hi + span * 0.8;
+        const pct = (v) => Math.max(2, Math.min(98, ((v - min) / (max - min)) * 100));
+        const high = r.value > r.hi;
+        const low = r.value < r.lo;
+        return {
+          test: r.test, shown: String(r.value), unit: r.unit, numeric: true,
+          arrow: high ? '↑' : low ? '↓' : '',
+          flagLabel: high ? 'High' : low ? 'Low' : 'Normal',
+          color: high ? '#ff9b8a' : low ? '#8fb8ff' : '#8fd3b9',
+          bandL: pct(r.lo).toFixed(1), bandW: (pct(r.hi) - pct(r.lo)).toFixed(1),
+          pos: pct(r.value).toFixed(1),
+          ref: r.refText || (r.lo + '–' + r.hi)
+        };
+      })
+    }));
+    return { panels, width: Number(this.props.width ?? 320) };
+  }
+}
+</script>
+</body>
+</html>

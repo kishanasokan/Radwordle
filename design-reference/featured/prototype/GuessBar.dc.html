@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guess bar with autocomplete</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.gb-in::placeholder{color:#94a3b8}
+.gb-in:focus{outline:none}.gb-pill:focus-within{box-shadow:0 8px 24px rgba(0,0,0,.42),0 0 0 3px rgba(177,140,240,.45)}.gb-sub{transition:transform .12s ease, filter .15s ease}.gb-sub:hover{filter:brightness(1.08)}.gb-sub:active{transform:scale(.95)}
+.gb-opt:hover{background:rgba(255,255,255,.08)}
+</style>
+</helmet>
+<div style="position: relative; width: {{width}}px; font-family: Inter, system-ui, sans-serif; color: #fff">
+  <sc-if value="{{showList}}" hint-placeholder-val="{{ false }}">
+    <ul role="listbox" aria-label="Diagnoses" style="position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-height: 232px; overflow-y: auto; border-radius: 14px; background: rgba(29,16,54,.96); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 -12px 40px rgba(0,0,0,.5); z-index: 5">
+      <sc-for list="{{options}}" as="o" hint-placeholder-count="4">
+        <li role="option" aria-selected="{{o.active}}" aria-disabled="{{o.used}}" class="gb-opt" onMouseDown="{{o.pick}}" style="padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; gap: 8px; cursor: {{o.cursor}}; background: {{o.bg}}; color: {{o.color}}; font-size: {{fontSize}}px">
+          <span>{{o.name}}</span>
+          <span style="font-size: 11px; color: #8a98b8">{{o.note}}</span>
+        </li>
+      </sc-for>
+      <sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}">
+        <li style="padding: 10px 12px; font-size: 13px; color: #8a98b8">No matching diagnosis</li>
+      </sc-if>
+    </ul>
+  </sc-if>
+  <div style="display: flex; flex-direction: column">
+    <span style="font: 600 {{labelSize}}px Inter, sans-serif; color: #b8c2d8; margin: 0 0 5px 6px">{{label}}</span>
+    <div class="gb-pill" style="display: flex; align-items: center; height: {{h}}px; box-sizing: border-box; padding: 4px; border-radius: 16px; border: 1px solid {{inputBorder}}; background: linear-gradient(rgba(255,255,255,.97), rgba(231,237,248,.95)); box-shadow: 0 8px 24px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.7); opacity: {{inputOp}}">
+      <label style="flex: 1; min-width: 0; display: flex">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Diagnosis</span>
+        <input class="gb-in" type="text" placeholder="{{placeholder}}" value="{{text}}" disabled="{{disabled}}" onChange="{{onText}}" onFocus="{{onFocus}}" onBlur="{{onBlur}}" onKeyDown="{{onKey}}" aria-autocomplete="list" style="flex: 1; min-width: 0; height: 100%; box-sizing: border-box; border: 0; background: transparent; color: #0f172a; padding: 0 12px; font: 500 {{fontSize}}px 'Baloo 2', Inter, sans-serif">
+      </label>
+      <span style="width: 1px; height: 60%; background: rgba(148,163,184,.4); flex-shrink: 0"></span>
+      <button type="button" class="gb-sub" onClick="{{submit}}" disabled="{{disabled}}" style="height: 100%; margin-left: 4px; padding: 0 {{padX}}px; border-radius: 12px; border: 0; background: {{submitBg}}; box-shadow: 0 4px 14px {{submitGlow}}, inset 0 1px 0 rgba(255,255,255,.35); color: {{submitFg}}; font: 800 {{btnSize}}px 'Baloo 2', sans-serif; cursor: pointer">Submit</button>
+    </div>
+  </div>
+  <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+    <p role="alert" style="margin: 6px 0 0 4px; font-size: 12px; color: #ff9b8a">{{error}}</p>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"width":{"editor":"int","default":342},"desktop":{"editor":"boolean","default":false},"guessNo":{"editor":"int","default":1},"maxGuesses":{"editor":"int","default":6},"disabled":{"editor":"boolean","default":false},"note":{"editor":"string","default":""},"used":{"editor":null},"conditions":{"editor":null},"onSubmit":{"editor":null},"$preview":{"width":342,"height":80}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { text: '', open: false, active: 0, error: '' };
+  }
+  matches() {
+    const list = this.props.conditions || ['Pulmonary tuberculosis', 'Sarcoidosis', 'Pneumonia', 'Lymphoma'];
+    const q = this.state.text.trim().toLowerCase();
+    if (!q) return [];
+    return list.filter((c) => c.toLowerCase().indexOf(q) >= 0).slice(0, 8);
+  }
+  choose(name) {
+    const used = (this.props.used || []).map((u) => u.toLowerCase());
+    if (used.indexOf(name.toLowerCase()) >= 0) return;
+    this.setState({ text: name, open: false, error: '' });
+  }
+  doSubmit() {
+    const list = this.props.conditions || [];
+    const t = this.state.text.trim();
+    const hit = list.find((c) => c.toLowerCase() === t.toLowerCase());
+    if (!t) return;
+    if (!hit) { this.setState({ error: 'Please choose a diagnosis from the list' }); return; }
+    const used = (this.props.used || []).map((u) => u.toLowerCase());
+    if (used.indexOf(hit.toLowerCase()) >= 0) { this.setState({ error: 'You’ve already guessed that' }); return; }
+    this.setState({ text: '', open: false, error: '', active: 0 });
+    if (this.props.onSubmit) this.props.onSubmit(hit);
+  }
+  renderVals() {
+    const desk = !!this.props.desktop;
+    const used = (this.props.used || []).map((u) => u.toLowerCase());
+    const m = this.matches();
+    const options = m.map((name, i) => {
+      const isUsed = used.indexOf(name.toLowerCase()) >= 0;
+      const active = i === this.state.active;
+      return {
+        name, used: isUsed, active,
+        note: isUsed ? 'Already guessed' : '',
+        cursor: isUsed ? 'not-allowed' : 'pointer',
+        bg: active && !isUsed ? 'rgba(177,140,240,.22)' : 'transparent',
+        color: isUsed ? '#7f6ea3' : '#fff',
+        pick: (e) => { e.preventDefault(); this.choose(name); }
+      };
+    });
+    const disabled = !!this.props.disabled;
+    return {
+      width: Number(this.props.width ?? 342),
+      submitBg: this.props.submitBg || 'linear-gradient(#a57ce8, #7446c4)', submitFg: this.props.submitFg || '#fff', submitGlow: this.props.submitGlow || 'rgba(116,70,196,.45)',
+      h: desk ? 54 : 46, fontSize: desk ? 16 : 15, labelSize: desk ? 12 : 11, btnSize: desk ? 18 : 16, padX: desk ? 22 : 16,
+      label: disabled ? 'Game over' : 'Guess ' + (this.props.guessNo ?? 1) + '/' + (this.props.maxGuesses ?? 6) + (this.props.note ? ' · ' + this.props.note : ''),
+      placeholder: disabled ? 'See your results' : 'Diagnosis...',
+      text: this.state.text, disabled,
+      inputOp: disabled ? '.5' : '1',
+      inputBorder: this.state.error ? 'rgba(196,115,107,.85)' : 'rgba(177,140,240,.5)',
+      options, showList: this.state.open && this.state.text.trim().length > 0 && !disabled,
+      noMatch: m.length === 0,
+      hasError: !!this.state.error, error: this.state.error,
+      onText: (e) => this.setState({ text: e.target.value, open: true, active: 0, error: '' }),
+      onFocus: () => this.setState({ open: true }),
+      onBlur: () => this.setState({ open: false }),
+      onKey: (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.setState({ active: Math.min(this.state.active + 1, Math.max(m.length - 1, 0)), open: true }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.setState({ active: Math.max(this.state.active - 1, 0) }); }
+        else if (e.key === 'Enter') {
+          e.preventDefault();
+          const exact = m.find((c) => c.toLowerCase() === this.state.text.trim().toLowerCase());
+          if (this.state.open && m[this.state.active] && !exact) this.choose(m[this.state.active]);
+          else this.doSubmit();
+        } else if (e.key === 'Escape') this.setState({ open: false });
+      },
+      submit: () => this.doSubmit()
+    };
+  }
+}
+</script>
+</body>
+</html>
