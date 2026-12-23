@@ -314,7 +314,7 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 
 **Read §11 with this section.** §11 decides surfaces: colour fills, borders, shadows, blur, background, button style, header size, motion and sound. This section decides Featured Case layout, content, order and wording. Where a value below or in the screenshots shows glass, blur, glow, gradients or a DICOM layer, use §11.2 instead. The lab card's own colours (§6.8) stay.
 
-Match `design-reference/featured/screens/*.png`; take exact values from the prototype source (file named in each chunk). Fonts stay **Baloo 2** (headings, buttons) and **Inter** (body).
+Match `design-reference/featured/screens/*.png` for content and order, and `design-reference/redesign/Featured.dc.html` and `FeaturedMobile.dc.html` for the look (Kishan approved them on Dec 23). Take exact values from the prototype source (file named in each chunk). **The redesign prototype is a simplified sample:** anything written in this section that it doesn't draw, such as the play button, full lab groups, image credits or the new-image dot, still gets built. Fonts stay **Baloo 2** (headings, buttons) and **Inter** (body).
 
 ### 6.1 Colour tokens (`[data-mode="featured"]`)
 | Token | Value |
@@ -328,42 +328,42 @@ Match `design-reference/featured/screens/*.png`; take exact values from the prot
 | Progress path | track `rgba(255,255,255,.12)` 2 px; fill `linear-gradient(90deg, #3f8a74, #5fc2a2)`; open dot `#5fc2a2`; current dot `#fbbf24` with `0 0 0 3px rgba(251,191,36,.35)`; desktop stubs `rgba(95,194,162,.6)`, current stub `#fbbf24` |
 | Submit button | `linear-gradient(#fbbf24, #f59e0b)`, text `#000`, glow `rgba(245,158,11,.45)` |
 | Desktop "Daily puzzle" button | same amber gradient, text `#000`, border `1px solid rgba(251,191,36,.6)` |
-| Mobile "Daily" button | quiet button (§11.2), white text |
+| Mobile "Daily" button | amber button (§11.2) |
 | "See results" button | `linear-gradient(90deg, #8a5ad8, #b18cf0)`, text `#1a0d30` |
 | Selected study box (desktop) | `linear-gradient(#8f63dc, #6a3fb0)`, border `#c4a6f5` |
 | Menu panel | `rgba(36,20,64,.92)` + blur; Archive and Install items `#fbbf24` |
 | Text muted | `#b9a8d9`, citation `#a995cc`, links `#c9b2f5` |
 
 ### 6.2 Header
-- **Mobile** (Featured page): 60 px solid bar: menu and sound buttons (left), wordmark centred (icon 34 px + "Radiordle" Baloo 800 23 px), quiet **Daily** button (right). Then a 30 px purple sub bar: Radiopaedia mark (16 px), "Radiopaedia Featured Case", "·", "#12" (Baloo 700 13 px).
+- **Mobile** (Featured page): 64 px solid bar: menu button (left), wordmark centred (icon 34 px + "Radiordle" Baloo 800 23 px), amber **Daily** button (right). The sound button is on the "What's the Diagnosis?" line (§11.3). Then a 30 px purple sub bar: Radiopaedia mark (16 px), "Radiopaedia Featured Case", "·", "#12" (Baloo 700 13 px).
 - **Desktop** (Featured page): 72 px solid bar with the same buttons as the daily (§11.3): left Archive (amber text), Stats, Save progress; wordmark centred (icon 46 px + 30 px text); right sound, About, Feedback, **Daily puzzle** amber button. Then a 34 px sub bar (15 px text).
 - Mobile menu items, in order: Archive (amber, with icon), Save progress, Install (amber), Stats, About, Feedback. Stats before the game ends shows the toast "Your stats will appear once you finish the case".
 
 ### 6.3 Mobile Featured page (file: `Challenge.dc.html`; screen `01`)
-Top to bottom, 24 px side padding, 342 px content width on a 390 px phone (fluid on other widths):
-1. **Picture path** (32 px tall): one step per **picture** series in data order (hints never appear here). Open steps: dot + label (600 10 px Inter). Locked steps: a 12 px lock icon and **no label**. Current step: amber dot 12 px, white label. The fill line runs to the last unlocked step (`transition: width .45s`). Tapping an open step shows that picture. For an all-open case the steps are the series names and all are open.
-2. **Viewer**, square, full content width (§6.6).
-3. **Clue list** (scrolls), **newest first**: the clue card, then hint cards, lab cards and captions in stage order, reversed so the newest stage is on top. Text 14 px / 1.4, padding 10 × 14.
+Top to bottom, 20 px side padding, 350 px content width on a 390 px phone (fluid on other widths):
+1. **Picture path** (32 px tall): one step per **picture** series in data order (hints never appear here). Open steps: dot + label (600 10 px Inter). Locked steps: a 16 px lock icon and **no label**; screen readers hear "Locked, unlocks after guess 2". Current step: amber dot 12 px, white label. The fill line runs to the last unlocked step (`transition: width .45s`). Tapping an open step shows that picture. For an all-open case the steps are the series names and all are open.
+2. **Viewer**, 5:4, full content width (§6.6), so the clues have room. Then the "What's the Diagnosis?" line with the sound button.
+3. **Clue bubbles** (scroll, no visible scrollbar), **newest first**, one per stage, numbered 1–6: that stage's clue, hint, labs and captions together, or "New image: CT chest" when it only adds a picture. Each guess shows inside the bubble it was made after ("You guessed …", result colour and icon), as on the daily (§11.4). No blank bubbles on phones. Text 15 px / 1.38.
 4. **Footer** (pinned, fades from transparent): guess bar (§6.7) while playing, or a "See results" button when over. **No credit, citation or source line appears while playing.** Once the game is over, the citation line (10 px) shows under the "See results" button: `Case courtesy of <author>, Radiopaedia.org, rID <rid>`, linked to the case. This matches the daily, which shows its citation only in the results card. The prototype shows the line during play; ignore that.
 - Toast: centred, 104 px above the bottom, 14 px bold, result colour.
 - Full screen: tapping expand opens a black overlay with a close (×) button top right, the viewer at full width, and chips for the open series below (only if more than one). The zoom hint "Drag to scroll · pinch or double-tap to zoom" shows **once per device**.
 
 ### 6.4 Desktop Featured page (file: `ChallengeDesktop.dc.html`; screens `02`–`04`)
-- Two columns, centred, 40 px gap. Left: viewer 650 px; under it the **study row**: a dot-and-stub path (18 px) above one box per picture series (58 px tall, radius 12, 10 px gap). Open box: label (Baloo 700 16) and a sub line (e.g. "120 images", "PA chest"); a small yellow dot `#f6d656` marks a newly unlocked box until it is opened. **Locked box: dashed 2 px border `rgba(255,255,255,.16)`, bg `rgba(255,255,255,.03)`, a lock icon only, no text.**
-- Right column (520 px): guess pills (one per guess, result colour, "1. Community-acquired pneumonia"), then clue and hint cards **oldest first** (16 px text), then lab cards, then captions. Stages not yet reached show as empty dashed bubbles under the clues, with only their number (§11.4 style). Then the guess bar. After the game only, the citation line with `CC BY-NC-SA 3.0` shows below it.
+- Two columns, centred, 40 px gap. Left: viewer 650 px; under it the **study row**: **a line that connects the boxes** (22 px tall: one 12 px dot above each box, a line through the dots, and a short stub down to each box), above one box per picture series (58 px tall, radius 14, 10 px gap). The line and dots are teal up to the last unlocked box, amber for the open one, and outlined after that; the fill grows over 0.45 s. Open box: label (Baloo 700 16) and a sub line (e.g. "120 images", "PA chest"); a small yellow dot `#f6d656` marks a newly unlocked box until it is opened. **Locked box: dashed 2 px border `rgba(255,255,255,.16)`, bg `rgba(255,255,255,.03)`, a lock icon and when it unlocks: "After guess 2".** The number is the picture's stage. It never names the picture, because that would be a hint (Kishan, Dec 23).
+- Right column (520 px): "What's the Diagnosis?", then **six bubbles, oldest first**, one per stage and numbered 1–6 (16 px text). Each holds its stage's clue, hint, labs and captions, or "New image: …" when it only adds a picture. Each guess shows inside the bubble it was made after, in its result colour, so there are no separate guess pills. Stages not yet reached are blank dashed bubbles with only their number. Then the guess bar. A bubble with text never shrinks below its text; only blank ones shrink, and the list scrolls if a long lab card doesn't fit. After the game only, the citation line with `CC BY-NC-SA 3.0` shows below the guess bar.
 - Toast at the top of the viewer column.
 
 ### 6.5 Featured results card (file: `ChallengeResults.dc.html`; screens `01`, `04`, `08`)
-Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 mobile, 440 desktop. Order:
+Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 mobile, 560 desktop. Order (spacing as in §11.9):
 1. Kicker "Radiopaedia Featured Case · #12"; title "Congratulations!" or "Game Over"; close (×).
 2. Six result squares (unused = `rgba(255,255,255,.1)`).
 3. **Path of stages seen**: one node per stage reached (labels from series labels, `Clue` for a stage with only a hint or caption, `Labs` for a labs-only stage; an empty stage gets no node). Teal line and outlined nodes; the last node is filled green `#5a9d86` (won) or `#c4736b` (lost).
-4. **Desktop only:** "Next case in" with DAYS / HRS / MIN / SEC tiles counting down to the next Sunday 00:00 Eastern, ticking every second (each digit flips when it changes).
+4. **Desktop only:** "Next case in" with days, hours, min and sec in one plain line, counting down to the next Sunday 00:00 Eastern, ticking every second.
 5. "The correct answer was", the answer (lavender, Baloo), the citation in italics.
-6. Stats: Played, Win %, Weekly streak, Best streak.
+6. Stats: Played, Win %, Weekly streak, Best streak, in one row with thin dividers, no tiles.
 7. Guess distribution 1–6; this game's row is green.
 8. "You beat N% of players on this case" (from the view), or "N% of players solved this case" on a loss.
-9. Share (purple gradient) and Copy; **Full case ↗** (lavender `linear-gradient(90deg, #d9c8fa, #c0a5f2)`, text `#1a0d30`, opens `radiopaedia_url` in a new tab); then two buttons: **Daily puzzle** and **Archive** (amber outline).
+9. **Share** (amber), **Copy** (quiet) and **Full case ↗** (lavender, opens `radiopaedia_url` in a new tab). On desktop, Share is full width with Copy and Full case side by side below it. On phones, Share and Copy share a row and Full case is full width below. Then two quiet text links under a divider: **Daily puzzle →** and **Archive →**.
 10. Credits for every picture with `source_*` fields: its `source_credit` line, linked to `source_url`, with the license linked to `source_license_url`. Open licenses require this; never hide it.
 
 **Reveal animation:** squares flip in one by one (70 ms apart); the path draws left to right (0.5 s), starting 120 ms after the last square; the rest rises in, in order (0.36 s, 80–90 ms apart); stat numbers show at once and the distribution bars grow, using the times in §11.6. Reduced motion: everything appears at once with final numbers.
@@ -400,10 +400,11 @@ Under `prefers-reduced-motion: reduce`: no wipe (navigate at once), no shake, fa
 - **Mobile header:** the right button becomes **Featured Case** (purple gradient, Baloo 700), with a 10 px yellow dot (`#f6d656`) while this week's case is unplayed. Archive moves into the menu as the first item (amber).
 - **Desktop header:** right: **Featured Case #12** purple button with the same dot.
 - Clicking Featured Case runs the purple wipe (§6.9).
-- **Daily results card:** keeps everything it has, gets the §11.6 reveal in D07, and in C13 gets two buttons at the bottom under a divider: **Radiopaedia Featured Case · #12 →** (purple) and **Play more in the Archive** (amber outline).
+- **Daily results card:** keeps everything it has, gets the §11.6 reveal in D07, and in C13 gets two text links at the bottom under a divider: **Featured Case →** (purple) and **Archive →** (amber).
 - Nothing about what the daily saves changes.
 
 ### 6.11 Archive (files: `Archive.dc.html`, `ArchiveDesktop.dc.html`; screens `05`, `07`)
+**This is the full archive redesign Kishan approved.** Its layout and content stay exactly as below. Only the surfaces change to the new look: flat fills, 2 px borders, pressed buttons, no blur or glow (§11.2), and the header from §11.3. The redesign prototype doesn't draw it.
 - **Mobile:** back button, "Archive" title, filter tabs **All / Daily / Featured Case**, the line "Daily 212/341 · Featured Case 10/12", weekday header Sun–Sat. Then one section per week, newest first: the date range ("Nov 29 – Dec 5"), a purple banner "Radiopaedia Featured Case · #12" with a status pill (Play / ✓ 3/6 / Missed), and a row of 7 day tiles (day number plus Won, Lost or Today; unreleased days are plain numbers). The Daily filter hides banners; the Featured Case filter hides day rows.
 - **Desktop:** header with "Daily puzzle" (back) left and "Featured Case #12" right. Left sidebar: "Archive", two stat tiles (Daily 212/341, "84% won · streak 17"; Featured Case 10/12, "8 solved · weekly streak 3"), the same three filters, a card for today's daily ("Review Day 341" / play) and a card for this week's case ("Play Case #12" or "Review Case #12"), and a legend (Won, Lost or missed, Not played, Featured Case). Main area: month navigation (‹ › and a row of month chips) and **two months side by side**, each a Sun–Sat calendar with an extra **Case** column holding that week's case tile (#10, Missed / 3/6 / Play). Weeks before the first case have an empty Case cell.
 - Daily days still open `/archive/[day]`; case tiles open `/featured/[n]`. Read-only: the archive writes nothing.
@@ -465,7 +466,7 @@ Never modify or delete existing stats keys or tables.
 
 ### C06 Featured theme and shell
 - **Effort:** high.
-- **Read:** §6.1, §6.2, `Challenge.dc.html` header, `ChallengeDesktop.dc.html` header, §11.2, §11.3, `design-reference/redesign/Featured.dc.html`.
+- **Read:** §6.1, §6.2, `Challenge.dc.html` header, `ChallengeDesktop.dc.html` header, §11.2, §11.3, `design-reference/redesign/Featured.dc.html`, `FeaturedMobile.dc.html`.
 - **Build:** the Featured theme from D02's `[data-mode="featured"]` tokens, with the plain background; `FeaturedHeader` (D04's header + purple sub bar) for mobile and desktop; the purple entry overlay.
 - **Done when:** a `/featured` shell page with the header and background matches the layout of screens `01` and `02` and the surfaces of `Featured.dc.html`; the daily page looks the same as before this chunk (Playwright screenshot comparison).
 
@@ -483,15 +484,15 @@ Never modify or delete existing stats keys or tables.
 
 ### C09 Featured page, mobile
 - **Effort:** high.
-- **Read:** §3, §6.3, §6.7, §6.9, `Challenge.dc.html`, screen `01`.
+- **Read:** §3, §6.3, §6.7, §6.9, `Challenge.dc.html`, screen `01`, `design-reference/redesign/FeaturedMobile.dc.html`.
 - **Build:** `/featured` in the sitemap; `app/featured/page.tsx` (live case, revalidate 60 s), `app/featured/[n]/page.tsx`, `components/featured/FeaturedGame.tsx` and children (`PicturePath`, `ClueList`, `GuessBar` styling via tokens, toasts, full-screen view). The game state can be in memory for now (C11 adds saving).
 - **Done when:** on a phone-sized viewport, a fixture case plays through every stage type (picture, picture + hint, hint only, labs, caption only, empty), the unlock sequence timings match §3.2, an all-open case works, the end state shows every stage, and no credit text or case link is on the page before the game ends. Playwright test covers a 6-guess loss and a 3-guess win.
 
 ### C10 Featured page, desktop
 - **Effort:** high.
-- **Read:** §6.4, `ChallengeDesktop.dc.html`, screens `02`–`04`.
-- **Build:** the desktop layout at ≥1024 px, the study row with locked boxes, guess pills, the empty bubbles for stages not yet reached.
-- **Done when:** the layout matches screens `02` and `03` (surfaces as in §11.2) at 1440 × 900 under the site's `html { zoom }` rules; pointer scrolling on the viewer works at every zoom level.
+- **Read:** §6.4, `ChallengeDesktop.dc.html`, screens `02`–`04`, `design-reference/redesign/Featured.dc.html`.
+- **Build:** the desktop layout at ≥1024 px, the study row with its connecting line and "After guess N" locks, the six bubbles with their guesses, and the blank bubbles for stages not yet reached.
+- **Done when:** the layout matches `Featured.dc.html` and §6.4 at 1440 × 900 under the site's `html { zoom }` rules; pointer scrolling on the viewer works at every zoom level.
 
 ### C11 Saving progress and results
 - **Effort:** extra high.
@@ -501,21 +502,22 @@ Never modify or delete existing stats keys or tables.
 
 ### C12 Featured results card
 - **Effort:** high.
-- **Read:** §6.5, `ChallengeResults.dc.html`, screens `04` and `08`.
+- **Read:** §6.5, §11.9, `ChallengeResults.dc.html`, screens `04` and `08`, `design-reference/redesign/Featured.dc.html`.
 - **Build:** `components/featured/FeaturedResultsModal.tsx` with the §11.6 reveal, desktop countdown (Eastern), share and copy, Full case link, image credits, "You beat N%" from the view.
-- **Done when:** the layout matches the screens; the countdown reads correctly at 23:59:59 Saturday Eastern from a device set to another time zone (unit test with a fixed clock).
+- **Done when:** the layout matches the redesign prototype and has every item in §6.5, including the path of stages; the countdown reads correctly at 23:59:59 Saturday Eastern from a device set to another time zone (unit test with a fixed clock).
 
 ### C13 Daily page changes
 - **Effort:** extra high.
 - **Read:** §6.9, §6.10, `DailyMobile.dc.html`, `DailyDesktop.dc.html`, `DailyResults.dc.html`, screens `05`, `06`, `08`.
-- **Build:** the Featured Case header button with the unplayed dot and the wipe; the two new buttons on the daily results card. Needs D04 (header) and D07 (results card).
+- **Build:** the Featured Case header button with the unplayed dot and the wipe; the two new links on the daily results card. Needs D04 (header) and D07 (results card).
 - **Done when:** stats guard green; daily e2e green; a Playwright test clicks Featured Case and lands on `/featured`.
 
 ### C14 Archive
 - **Effort:** high.
-- **Read:** §6.11, `Archive.dc.html`, `ArchiveDesktop.dc.html`, screens `05` and `07`, `components/ArchiveBrowser.tsx`.
+- **Needs:** D02 and D04.
+- **Read:** §6.11, §11.2, §11.3, `Archive.dc.html`, `ArchiveDesktop.dc.html`, screens `05` and `07`, `components/ArchiveBrowser.tsx`.
 - **Build:** rebuild the archive as specified, reading existing daily keys and the new featured keys (read-only).
-- **Done when:** both layouts match the screens; the stats guard confirms the archive writes nothing.
+- **Done when:** both layouts match the screens, with the surfaces from §11.2; the stats guard confirms the archive writes nothing.
 
 ### C15 Popups
 - **Effort:** high.
@@ -578,7 +580,7 @@ Never modify or delete existing stats keys or tables.
 - **Done when:** tests cover random picks (never today, never finished, within the chosen system, none left), one random game adds 1 to archive stats and leaves the daily stats identical, and no system name appears on or in the page source of an unsolved puzzle in the normal archive.
 
 ### D01 to D08 Site redesign
-See §11.9.
+See §11.10.
 
 ### C17 Cases loaded and scheduled (Kishan, with Claude Code helping)
 - **Effort:** extra high.
@@ -613,9 +615,9 @@ Open items for Kishan (the plan works with the defaults shown):
 5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
 6. **Organ systems.** Kishan reviews the 53 rows marked `check` in `organ_systems_draft.csv`. Needed before A01 loads data.
 7. **Privacy wording.** Kishan approves it in S06.
-8. **The new look.** Kishan approved the direction on December 23, with no blank bubbles on phones. The details are settled together before D02.
-9. **Sound on by default.** Default: yes, quiet, with a one-tap mute.
-10. **The Featured page differs from its approved screens:** same layout, but flat surfaces and no DICOM background, so that both games match. Default: yes.
+8. **The new look.** Approved by Kishan on December 23. Details in §11.
+9. **Sound on by default.** Decided December 23: yes, quiet, with a one-tap mute.
+10. **The Featured page differs from its approved screens:** flat surfaces, no DICOM background, guesses shown inside their clue bubbles, and a 5:4 picture on phones. Approved by Kishan on December 23. The archive keeps its approved redesign (§6.11).
 11. **Picture file names contain the diagnosis,** and anyone who opens the picture in a new tab can see it. Default: leave the existing files, and use neutral names for new ones. Not part of any chunk.
 
 ## 9. Progress sync
@@ -786,9 +788,9 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 
 ## 11. Site redesign (chunks D01–D08)
 
-Ships in the same release as the weekly Featured Case. **Kishan approved the direction on Dec 23. Go through the details with Kishan before D02 starts**; D01 doesn't depend on them.
+Ships in the same release as the weekly Featured Case. **Kishan approved the look on Dec 23**, after two rounds of changes, so D02 can start.
 
-- **Prototype:** the "Radiordle new look" canvas, https://claude.ai/artifact/NcmBGkEULRDc4nRKUiHniz. Source files are in `design-reference/redesign/`: `Main.dc.html` (daily, desktop, playable), `Mobile.dc.html` (daily, phone, playable), `Sounds.dc.html`, `Featured.dc.html` (Featured Case in this style). The other files are fixed states of the first two. In the source, `/_blob/def6…` is `logo.webp`. `/_blob/9a61…` is a sample case picture, which isn't in the repo because the repo is public (§2.2); use `public/placeholder-ct.png`.
+- **Prototype:** the "Radiordle new look" canvas, https://claude.ai/artifact/NcmBGkEULRDc4nRKUiHniz. Source files are in `design-reference/redesign/`: `Main.dc.html` (daily, desktop, playable), `Mobile.dc.html` (daily, phone, playable), `Featured.dc.html` and `FeaturedMobile.dc.html` (Featured Case, playable, with drawn stand-in pictures) and `Sounds.dc.html`. The other files are fixed states of these. In the source, `/_blob/def6…` is `logo.webp`. `/_blob/9a61…` is a sample case picture, which isn't in the repo because the repo is public (§2.2); use `public/placeholder-ct.png`.
 - **Where this section and §6 differ, this section wins on surfaces** (colour fills, borders, shadows, blur, background, button style, motion). §6 still wins on Featured Case layout, content, order and wording.
 
 ### 11.1 Direction
@@ -819,7 +821,7 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 | Purple button / its edge | `#7c4fd0` / `#4a2a85`, text `#fff` | same |
 | Results | `#407763`, `#f6d656` (dark text), `#9e4a4a` | same |
 
-- **Background:** the flat `--ground` colour. The DICOM text, rails, grain, vignette and glow go, on both the daily and the Featured page.
+- **Background:** the flat `--ground` colour. The grain, vignette and glow go everywhere. **Only the desktop daily page keeps a light scan layer**, so its sides don't look empty: a thin ruler down each side, small R and L letters, one short label in each corner, and one faint curve under the picture. It is a single still layer behind the game, `aria-hidden`, and hidden when the page is under 1330 px wide. The daily phone page, the Featured page and the archive have none.
 - **Shape:** radius 12 buttons, 16 bubbles and guess bar, 18 picture, 22 modals; 2 px borders. A soft shadow only on things that float (menu, dropdown, toast).
 - **Spacing:** steps of 4; 8 between buttons, 10 between bubbles, 16 between blocks, 40 between columns.
 - **Components in `components/ui/`:** `Button` (amber, purple, quiet; a solid 4 px bottom edge that it presses into), `IconButton` (44 × 44), `Panel`, `ModalShell` (same props as today), `Bubble`. `AccentButton` and `GlassIconButton` are replaced everywhere and deleted.
@@ -827,8 +829,8 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 
 ### 11.3 Header (D04)
 - **Desktop, 72 px:** left Archive (amber text), Stats, **Save progress** (built by §9); centre wordmark; right sound button, About, Feedback, Featured Case (purple, C13). Under 1180 px wide the left buttons show icons only.
-- **Phone, 60 px:** left menu and **sound button**, centre wordmark, right Featured. Menu order: Archive, Save progress, Install, Stats, About, Feedback. The prototype leaves out Install; keep it.
-- The sound button is always visible, so muting is one tap on every screen. The Featured header has the same buttons with "Daily puzzle" on the right.
+- **Phone, 64 px:** left menu, centre wordmark, right Featured. The **sound button** sits at the right of the "What's the Diagnosis?" line. Menu order: Archive, Save progress, Install, Stats, About, Feedback. The prototype leaves out Install; keep it.
+- The sound button is always visible, so muting is one tap on every game screen. The Featured header has the same buttons with "Daily puzzle" on the right.
 
 ### 11.4 Daily game, desktop (D05)
 From 1024 px wide, two columns, vertically centred, 40 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.
@@ -840,13 +842,15 @@ From 1024 px wide, two columns, vertically centred, 40 px gap. From 640 to 1023 
 **The five bubbles** are the five guesses, all on the page from the start:
 | Bubble | Before it's reached | Now | After its guess |
 |---|---|---|---|
-| 1 | — | "Start with the picture", amber border | Result colour, "You guessed …", result icon |
-| 2–5 | Empty, dashed, only its number | Hint 1–4, amber border | Result colour, hint, "You guessed …", result icon |
+| First (picture icon, no number) | — | "Make your first guess from the image", amber border | Result colour, "First guess, from the image", "You guessed …", result icon |
+| 1–4 | Empty, dashed, only its number | Hint 1–4, amber border | Result colour, hint, "You guessed …", result icon |
+
+The first bubble is only a label. There are still five guesses, hints keep the numbers 1–4 they have today, and puzzle numbers, guess counts, `hints_used`, the saved game and the submitted result don't change.
 
 This is today's colour rule made visible: a hint already takes the colour of the guess made after reading it. When the game ends, unused bubbles show their hints in the neutral style, as today. On desktop, space is reserved, so filling a bubble doesn't move the page. A long hint may grow its own bubble; it is never cut off. A puzzle with fewer than four hints shows the bubble with no hint text when it is reached. Screen readers hear the new hint through a polite live region.
 
 ### 11.5 Daily game, phone (D06)
-Same parts in one column: header, picture (4:3), title, bubbles, guess bar. **No blank bubbles on phones** (Kishan's decision): only the bubbles reached so far show, starting with "Start with the picture", and each new one is added below the last. When the game ends, the unused hints show as today. The bubbles scroll between the picture and the guess bar, and the current one scrolls into view after each guess and when the keyboard opens. The picture and the guess bar stay in place as they do now. Check at 390 × 664 (iPhone Safari with its bars) and 375 × 553, with the keyboard open and closed.
+Same parts in one column: header, picture (4:3), title, bubbles, guess bar. **No blank bubbles on phones** (Kishan's decision): only guesses already made and the current hint show, so before the first guess there is no bubble at all, and each new one is added below the last. Spacing: 20 px at the sides, 18 px between blocks, 15 px hint text. When the game ends, the unused hints show as today. The bubbles scroll between the picture and the guess bar, and the current one scrolls into view after each guess and when the keyboard opens. The picture and the guess bar stay in place as they do now. Check at 390 × 664 (iPhone Safari with its bars) and 375 × 553, with the keyboard open and closed.
 
 ### 11.6 Motion
 Only `transform` and `opacity` animate. Feedback starts in the same frame as the tap. Nothing loops.
@@ -863,7 +867,7 @@ Changes to §3.2 and §6.9: the Featured page uses this table for press, wrong, 
 
 ### 11.7 Sound (D03)
 - `lib/sound.ts`, generated in the browser with Web Audio. No audio files and no new dependency. Take the notes from `Sounds.dc.html`: tap, wrong, close, new hint, correct, out of guesses, results. The Featured game uses the same set.
-- **On by default, quiet**, muted with one tap. Nothing sounds before the player's first tap or key press, and nothing plays on page load, when a saved game is restored, or when synced progress arrives.
+- **On by default, quiet** (Kishan's decision), muted with one tap. Nothing sounds before the player's first tap or key press, and nothing plays on page load, when a saved game is restored, or when synced progress arrives.
 - The choice is saved on the device in one new key, `radiordle_sound` (`on` or `off`). It isn't player data: stats, recovery and sync ignore it.
 - If audio is missing or blocked, the game carries on silently. A sound never delays a guess.
 
@@ -873,7 +877,12 @@ The changes this redesign makes to §2.3, §3.2, §6 and the C chunks are alread
 - **Wording that players and tests rely on stays:** "What's the Diagnosis?", "Diagnosis...", "Submit", "View Results", and the toast texts.
 - When a game reloads with progress from another device (§9.6), it plays no sounds and no animations.
 
-### 11.9 Chunks
+### 11.9 Results cards (D07, C12)
+- 560 px wide on desktop, 358 px on phones, with 24 px (phones 22) between groups; the Featured card uses 20 and 18.
+- Daily order: title; squares; answer and citation; "About this condition", closed until tapped; four numbers in one row with thin dividers, no tiles; guess distribution; "You beat N%"; the buttons **Share**, **Copy** and **Learn More**; then the text links Featured Case → (C13) and Archive →. On desktop, Share is full width with Copy and Learn More side by side below it (Kishan, Dec 23). On phones, Share and Copy share a row and Learn More is full width below.
+- **Learn More works exactly as it does today**, and How You Compare keeps all its content, even though the prototype draws only one line of it.
+
+### 11.10 Chunks
 Effort, per Kishan: **extra high** for D05, D06 and D07, because they touch the files that hold the game; **high** for the rest.
 
 #### D01 Quick speed fixes (high)
@@ -896,7 +905,7 @@ Effort, per Kishan: **extra high** for D05, D06 and D07, because they touch the 
 - **Done when:** it matches the prototype at 1440, 1180, 1024 and 390 px with nothing overlapping at 360 px; every item works by keyboard; e2e specs that used the old Archive button are updated and listed in the PR.
 
 #### D05 Daily game, desktop (extra high)
-- **Read:** §11.4, §11.6, `Main.dc.html`, `GamePage.tsx`, `GameClient.tsx`, `DiagnosisAutocomplete.tsx`.
+- **Read:** §11.2 (scan layer), §11.4, §11.6, `Main.dc.html`, `GamePage.tsx`, `GameClient.tsx`, `DiagnosisAutocomplete.tsx`.
 - **Build:** the two columns, the bubbles, the guess bar, sound calls, and the 900 ms results timing. Archive days use the same page.
 - **Done when:** e2e covers a win on guess 1, a win on guess 3 with a close guess, a loss, and a refresh in the middle of a game and during the 900 ms wait (the result is already saved); filling a bubble causes no layout shift; it fits at 1280 × 720; portrait, square and wide pictures look right; the saved game, stats and submitted result are identical to `main` for the same guesses (stats guard).
 
@@ -905,8 +914,8 @@ Effort, per Kishan: **extra high** for D05, D06 and D07, because they touch the 
 - **Done when:** a full game works at both phone sizes in §11.5; no blank bubble ever shows; the picture and guess bar never leave the screen with the keyboard open; Kishan has tried it on a real iPhone and an Android phone.
 
 #### D07 Results, stats and the other pages (extra high)
-- **Build:** the results card, stats, feedback, cookie banner, recovery message, zoom view, About and Install in the new style. The results card keeps everything it has today, including the citation, About this condition, How You Compare and Learn More (the prototype shows a shorter card).
-- **Done when:** every modal and page is checked at 1440 and 390 px, and no old style is left.
+- **Build:** the results card, stats, feedback, cookie banner, recovery message, zoom view, About and Install in the new style. The results card keeps everything it has today, including the citation, About this condition, How You Compare and Learn More (layout in §11.9).
+- **Done when:** every modal and page is checked at 1440 and 390 px, and no old style is left; Learn More opens the same link as on `main`.
 
 #### D08 Speed and smoothness check (high, with C18)
 - **Done when,** compared with `main` on the same machine and puzzle: the first load downloads at least 150 KB less, not counting the Featured Case button; JavaScript on the daily page grows by no more than 15 KB compressed; layout shift during a full game on desktop is 0.02 or less, and on phones only the bubble list moves; a guess shows its result within 100 ms at 4× CPU slowdown; the mobile Lighthouse score is no lower.
