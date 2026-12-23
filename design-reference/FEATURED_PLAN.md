@@ -70,7 +70,7 @@ The Featured Case is a weekly puzzle beside the daily game. Every Sunday at midn
 | Existing database tables and views | `game_results`, `puzzles`, `puzzle_schedule`, `hints` and every existing view: no schema change, and no insert, update or delete from featured code. `conditions` may only receive **new rows** |
 | Daily scheduling | Featured code never calls `getPuzzleForDay`, `getTodaysPuzzle`, `createScheduleEntry` or `updatePuzzleLastShown`. The first two write to `puzzle_schedule` and `puzzles` when a day has no entry |
 | Daily game code | `lib/gameLogic.ts` existing functions, `lib/localStorage.ts`, `lib/playerIdentity.ts`, `lib/statsRecovery.ts`, `lib/statsCalculation.ts` and the game loop in `components/GameClient.tsx` keep their behaviour. The only daily files that change are listed in §2.3 |
-| `main` and the live site | No push or PR to `main` except C19. Claude Code never merges any PR and never applies a migration to the live database |
+| `main` and the live site | No push or PR to `main` except C19. Claude Code merges chunk PRs into `feature/featured-case` only, after Kishan approves that step (§2.4). It never merges anything into `main` and never changes the live database or the live website's settings. C17 live steps and the C19 merge are Kishan's |
 | Cloudflare R2 | Write only new objects under `featured/`. Never list-and-delete, overwrite, rename or change settings of anything else in the bucket |
 
 ### 2.2 The repository is public
@@ -91,7 +91,9 @@ Anyone can read every file, branch, commit message and PR on GitHub.
 If a chunk seems to need any other daily change, stop and ask Kishan.
 
 ### 2.4 Working rules
-1. **Branches.** Integration branch: `feature/featured-case` (off `main`). Each chunk: branch `fc/NN-slug` (`fc/s01-slug` and so on for the S, A and D chunks) off the latest `feature/featured-case`, and a PR **into `feature/featured-case`**. Kishan merges.
+1. **Branches.** Integration branch: `feature/featured-case` (off `main`). Each chunk: branch `fc/NN-slug` (`fc/s01-slug` and so on for the S, A and D chunks) off the latest `feature/featured-case`, and a PR **into `feature/featured-case`**.
+   **Approval for each step:** when the checks are green, Claude Code gives Kishan a short plain summary (what changed, what to try, anything that touches daily code or player data) and waits. Once Kishan approves that step, Claude Code squash-merges its PR. An approval covers one step only. If the PR changes after approval, other than resolving a conflict with no change in behaviour, ask again.
+   **Nothing built here may reach live players before C19.** Test runs and preview sites for this branch must use the test database, because a normal visit or a finished game writes to whichever database the site is connected to. Before C01 turns on the browser tests for this branch, point them at the test project with its own secrets. Until that project exists, run them locally with the database calls blocked.
 2. **Green before every PR:** `pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. From C01 on, the stats guard must pass. Daily tests may only change where C13 or C14 moves something, and that PR must say which.
 3. **Migrations.** Write them as files under `supabase/migrations/`. Do not run them against any remote database. Kishan applies them (§4.4).
 4. **Local work uses the test database**, never the live one (§4.4). Playwright must block every write to `game_results`, `puzzles`, `puzzle_schedule` and `featured_results` with `page.route('**/rest/v1/<table>*')`, and every `sync_*` database function, and fail if one gets through.
@@ -385,7 +387,7 @@ Read design-reference/FEATURED_PLAN.md (all of it) and design-reference/featured
 The repo is public: never commit keys, the catalog CSV or case images.
 Then do chunk <ID> only, following its Read / Build / Done when.
 Branch off feature/featured-case as fc/<ID>-<slug>. Run the dev server and show me.
-Wait for my OK before opening the PR into feature/featured-case. Never touch main.
+Open the PR into feature/featured-case, summarize it, and wait for my approval before you squash-merge it. Never touch main, the live database or the live site.
 Never modify or delete existing stats keys or tables.
 ```
 
@@ -397,7 +399,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** extra high.
 - **Read:** §2, `.github/workflows/*.yml`, `lib/localStorage.ts`, `lib/playerIdentity.ts`, existing e2e specs.
 - **Build:** `__tests__/statsGuard.test.ts` (Vitest) and `e2e/stats-guard.spec.ts` (Playwright). They seed every existing key with realistic sample data (a 40-day history, a streak, archive stats, player hash in all three stores), then run: daily play, archive play, open/close every modal, and visit `/featured`, `/featured/1`, `/archive` (these routes may 404 for now; the test must still pass). Afterwards they assert each seeded key is **byte-for-byte identical**. Exception: keys the daily itself legitimately updates when the test plays today's daily; snapshot those after the daily step and compare from then on. Add `scripts/check-migrations.mjs`, run in CI, which fails if any file in `supabase/migrations/` contains `ALTER`, `DROP`, `DELETE`, `UPDATE` or `TRUNCATE` on a table not created in that same file (case-insensitive; `alter table featured_*` and `enable row level security` on new tables are allowed).
-  Run the migration check in CI. **Both workflows only run for `main` today: add `feature/featured-case` to their `push` and `pull_request` branches**, or no chunk PR is ever tested.
+  Run the migration check in CI. **Both workflows only run for `main` today: add `feature/featured-case` to their `push` and `pull_request` branches**, or no chunk PR is ever tested. The browser tests on this branch must use the test database (§2.4, rule 1), never the live one.
 - **Done when:** the CI jobs run on the chunk's own PR; both tests pass; temporarily writing to `radiordle_statistics` in a scratch commit makes them fail (show this in the PR, then revert); the migration check catches a sample `UPDATE conditions`.
 
 ### C02 Database
@@ -564,7 +566,7 @@ Decided (do not re-ask): 6 guesses; Sunday 00:00 Eastern release; one hint per s
 Also decided: the repo is public, so keys, the catalog and images stay out of it (§2.2), while readable answers are fine; the 69 finalized puzzles in `puzzles.json` are the content; empty stages are allowed; pathology slides may come from any open-license source with a credit; images are saved with the downloader in Kishan's local folder, with Radiopaedia's permission; the logo is a PNG; all credits (Radiopaedia and outside images) appear only after the game, as on the daily.
 
 Open items for Kishan (the plan works with the defaults shown):
-1. **Test database.** Agreed; Kishan creates it before C02 (§4.4).
+1. **Test database.** Agreed; Kishan creates it before C01 turns on the browser tests for this branch, and before C02 at the latest (§4.4).
 2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed.
 3. **Logo.** `public/radiopaedia-mark.png`, needed before C06. It shows at 16 px, so 64 px or larger with a transparent background is best. If the background is white, put it on a small white rounded square.
 4. **Sync code style.** Default: the player picks the first part, the site makes the rest (§9.1).
