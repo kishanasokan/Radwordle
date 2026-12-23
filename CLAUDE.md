@@ -40,6 +40,7 @@ pnpm test:coverage        # Run tests with coverage report
 - `components/ArchiveBrowser.tsx` - Scrollable list of past puzzles with completion status
 - `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, shows toast on success
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
+- `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
 ### Puzzle Scheduling System
 

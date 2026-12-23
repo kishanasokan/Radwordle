@@ -28,7 +28,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] S03 Sync on the device
 - [ ] S04 Save progress page and sync codes
 - [ ] S05 Google sign-in
-- [ ] S06 Privacy page
+- [x] S06 Privacy page
 - [ ] A01 Organ system data
 - [ ] A02 Random puzzle and organ systems in the archive
 - [ ] D01 Quick speed fixes
@@ -734,6 +734,8 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 ### 9.8 Privacy
 The privacy policy says game data "never leaves your device unless you choose to share your results", while finished games are already sent with an anonymous ID. Correct that sentence, and add what sync stores, why, for how long (until the player deletes it, then 30 more days) and how to delete it. The policy is a popup today. Google needs a public address on the same site, so give it its own page, `/privacy`, and keep the popup link working. Kishan approves the wording.
+
+The text is in `components/PrivacyPolicyContent.tsx`, the one copy for the page and the popup. It describes only what the site does today. **Each chunk that changes what is saved, sent or shared updates it in its own PR,** and Kishan approves the new wording with that step: C11 (Featured Case results), D03 (the sound setting), S03 and S04 (sync, and how to delete it), S05 (Google sign-in). C19 sets the date at the top to the launch day.
 
 ### 9.9 Never losing progress
 Kishan's rule: **no player may lose progress, ever.** Kishan approved the exception in §9.2 on that condition. If any test below fails, sync doesn't ship: `NEXT_PUBLIC_SYNC_ENABLED` stays off, and the rest of the launch goes ahead without it.
