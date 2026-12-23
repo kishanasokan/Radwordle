@@ -8,7 +8,7 @@ Status checklist (each chunk PR ticks its own box):
 
 - [x] C00 Plan in repo
 - [x] C01 Stats guard
-- [ ] C02 Database
+- [x] C02 Database (code merged; the tables go into the live database as a separate step, §4.4)
 - [ ] C03 Puzzle file reader and checker
 - [ ] C04 Ingest, upload and scheduling
 - [ ] C05 Image viewer
@@ -175,7 +175,7 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
 ## 4. Data
 
 ### 4.1 Database (C02)
-The complete SQL is `design-reference/featured/featured_schema.sql`. Copy it unchanged into `supabase/migrations/<timestamp>_featured_case_tables.sql`. It has been run on Postgres 16 with all 69 real puzzles, and player, script and tamper access were each tested. New guess-list names are added by the upload command with the statement in `featured_conditions_template.sql`, not by a migration.
+The complete SQL is `design-reference/featured/featured_schema.sql`, and `supabase/migrations/20261223230000_featured_case_tables.sql` is the same file. It has been run on a scratch copy of the live setup (Supabase's own Postgres 17.6 image, the live version) with all 69 real puzzles, and player, script and tamper access were each tested. New guess-list names are added by the upload command with the statement in `featured_conditions_template.sql`, not by a migration.
 
 | Object | Purpose |
 |---|---|
@@ -189,7 +189,7 @@ The complete SQL is `design-reference/featured/featured_schema.sql`. Copy it unc
 | `featured_save_case(jsonb)` | Saves a whole case in one transaction. Service key only. Never changes status, release day, number or results |
 | `featured_player_results(hash)` | One player's own results, for stats recovery (C16) |
 
-Row-level security: players (anon key) can read a case and its parts only once `status in ('scheduled','retired')` and `release_day <= featured_today()`. Unused hints are never readable. A result can only be added for a released case, and can't be read back, changed or removed. Every `grant` is written out, because since October 30, 2026 Supabase no longer opens new tables to its API by itself.
+Row-level security: players (anon key) can read a case and its parts only once `status in ('scheduled','retired')` and `release_day <= featured_today()`. Unused hints are never readable. A result can only be added for a released case, and can't be read back, changed or removed. The live project still gives `anon`, `authenticated` and `service_role` every right on each new table (checked December 23, 2026), so **every migration first revokes everything on its new tables, then writes out each `grant`**. The two stats views run with their owner's rights on purpose, so players see counts but never the rows. Supabase's security check flags that; don't change it.
 
 Consequences for the code:
 - `featured_results` can't be selected. Insert without `.select()`, and treat error `23505` (already saved) as success. Work out first-solver from `wins` in `featured_stats_by_case` before inserting.
@@ -253,7 +253,7 @@ From `pathology_sources.json`, matched on `catalog_n` and the picture number (or
 Kishan decided on December 23 that the new tables go into the regular database, the one the live game uses, and not into a separate test project. They are all new, and nothing on the live site reads them before C19. That decision covers **adding** tables, views and functions. It doesn't cover changing or deleting anything that is already there, or adding rows to existing tables.
 
 **Applying a migration** (C02, S02 and A01, once each):
-1. Run the file on an empty local Postgres 16 first, after `design-reference/featured/local_database_setup.sql`, which builds the daily tables there. Test it there.
+1. Run the file on an empty local database first, after `design-reference/featured/local_database_setup.sql`, which builds the daily tables there. Test it there. Use the Docker image `supabase/postgres:17.6.1.063`: it is the live version and has the same roles and default rights, which plain Postgres doesn't.
 2. `scripts/check-migrations.mjs` passes in CI.
 3. Kishan confirms a fresh backup exists and approves applying that exact file.
 4. Apply it in one transaction. Compare the existing tables, views, access rules and grants before and after: nothing may differ.
@@ -443,7 +443,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** extra high.
 - **Read:** §4.1, `design-reference/featured/featured_schema.sql`, `lib/supabase.ts`, `types/index.ts`.
 - **Build:** the migration file; `getAllConditions()` paging (§2.3, with a test that a list under 1,000 gives the same result and one of 1,500 comes back whole); TypeScript types in `types/featured.ts`; `lib/featured.ts` with `getLiveCase(today)`, `getCaseByNumber(n, today)`, `getArchiveCases(today)` (numbers, release days, status only; no answers), `submitFeaturedResult(input)`, `getCaseStats(caseNumber)`. A fixture mode, `FEATURED_FIXTURES=1` (ignored when `NODE_ENV=production`), makes `lib/featured.ts` return invented cases, because pages load their case on the server where Playwright can't intercept it. Pure helpers from §3.1 in `lib/gameLogic.ts` with tests. Tests using a mocked Supabase client for: hidden before Sunday, unused hints never selected, duplicate result ignored, `played_live` passed through.
-- **Done when:** the migration passes the C01 check; unit tests pass; on a local Postgres 16, player, script and tamper access are each tested. Then the migration is applied to the live database as §4.4 says.
+- **Done when:** the migration passes the C01 check; unit tests pass; on a local copy of the live version, player, script and tamper access are each tested. Then the migration is applied to the live database as §4.4 says.
 
 ### C03 Puzzle file reader and checker
 - **Effort:** high.
@@ -539,7 +539,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** extra high. **Needs:** S01, C02.
 - **Read:** §9.9, §9.4, §9.5, `app/api/player-stats/route.ts`, `design-reference/featured/featured_schema.sql` (grants).
 - **Build:** the migration; routes under `app/api/sync/` to create, connect by code, fetch, send, rename or replace the code, remove a device, disconnect, download and delete; `lib/sync/server/keys.ts`.
-- **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local Postgres 16, the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. Then the migration is applied to the live database as §4.4 says.
+- **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local copy of the live version (§4.4), the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. Then the migration is applied to the live database as §4.4 says.
 
 ### S03 Sync on the device
 - **Effort:** extra high. **Needs:** S02, C13, C16, D05, D06, D07.

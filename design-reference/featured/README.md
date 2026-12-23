@@ -44,7 +44,7 @@ Port the look and behaviour into the app's React components and Tailwind/CSS. Do
 The live prototype (Kishan's account) is in Claude Design as "Radiordle Rounds mockups", page "Final prototype".
 
 ## featured_schema.sql
-The full database schema for the Featured Case, tested on Postgres 16 with all 69 puzzles. Copy it unchanged into one migration (plan, §4.1).
+The full database schema for the Featured Case, tested on the live Postgres version with all 69 puzzles. `supabase/migrations/20261223230000_featured_case_tables.sql` is the same file (plan, §4.1).
 
 ## featured_conditions_template.sql
 The insert-only statement the upload command uses for a guess-list name that is still missing.
