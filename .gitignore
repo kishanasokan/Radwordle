@@ -51,6 +51,7 @@ next-env.d.ts
 /cases/
 radiordle-data/
 puzzles.json
+organ_systems*.csv
 pathology_sources.json
 radiopaedia_featured_catalog.csv
 upload.json

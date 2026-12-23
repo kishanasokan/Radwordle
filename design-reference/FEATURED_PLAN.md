@@ -1,8 +1,8 @@
-# Radiopaedia Featured Case: build plan for Claude Code
+# Radiordle next launch: build plan for Claude Code
 
-_Version 2, December 23, 2026. Replaces the December 4 version._
+_Version 3, December 23, 2026. Adds progress sync (§9), archive additions (§10), the site redesign (§11) and an effort level for every chunk. Everything goes live together in C19._
 
-> **Claude Code: read this whole file before any chunk.** It is the single source of truth for the feature. Where it and anything else disagree, this file wins. Then the screenshots in `design-reference/featured/screens/`, then the prototype source in `design-reference/featured/prototype/`. Older notes and mockups (`Ladder`, `Main`, `Desktop`, `EntryPoints`, `Popups`, `Results`, `ArchiveCalendar`) are rejected options and must be ignored.
+> **Claude Code: read this whole file before any chunk.** It is the single source of truth for this launch. Where it and anything else disagree, this file wins. Then the screenshots in `design-reference/featured/screens/`, then the prototype source in `design-reference/featured/prototype/`. Older notes and mockups (`Ladder`, `Main`, `Desktop`, `EntryPoints`, `Popups`, `Results`, `ArchiveCalendar`) are rejected options and must be ignored.
 
 Status checklist (each chunk PR ticks its own box):
 
@@ -23,15 +23,35 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] C14 Archive
 - [ ] C15 Popups
 - [ ] C16 Stats modal and recovery
+- [ ] S01 Combining rules
+- [ ] S02 Sync database and server routes
+- [ ] S03 Sync on the device
+- [ ] S04 Save progress page and sync codes
+- [ ] S05 Google sign-in
+- [ ] S06 Privacy page
+- [ ] A01 Organ system data
+- [ ] A02 Random puzzle and organ systems in the archive
 - [ ] C17 Cases loaded and scheduled (Kishan)
 - [ ] C18 Device and regression pass
 - [ ] C19 Go-live PR (Kishan merges)
 
 ---
 
+### Effort level for each chunk
+Kishan's rule: **extra high** for anything that touches player data, game logic or sync, **high** for everything else. Start each chunk at its level.
+
+| Level | Chunks |
+|---|---|
+| Extra high | C01, C02, C08, C11, C13, C16, C17, C18, S01, S02, S03, S04, S05 |
+| High | C03, C04, C05, C06, C07, C09, C10, C12, C14, C15, C19, S06, A01, A02 |
+
+C13 is extra high because it edits the file that holds the daily game loop. C17 and C18 are because they touch the live database and are the last check on players' stats.
+
 ## 1. What we are building
 
-A weekly puzzle beside the daily game. Every Sunday at midnight US Eastern, a new **Radiopaedia Featured Case** goes live at `/featured` for 7 days, then moves to the archive at `/featured/[n]`. Radiopaedia has given permission for the name and co-branding.
+This launch has four parts: the weekly Featured Case (§3 to §8), progress sync between devices (§9), a random puzzle button and organ systems in the archive (§10), and a lighter, faster look for the whole site (§11). Sections 1 to 6 describe the Featured Case unless they say otherwise.
+
+The Featured Case is a weekly puzzle beside the daily game. Every Sunday at midnight US Eastern, a new **Radiopaedia Featured Case** goes live at `/featured` for 7 days, then moves to the archive at `/featured/[n]`. Radiopaedia has given permission for the name and co-branding.
 
 - The player starts with **the clue** (a short patient presentation) and **at least one picture**.
 - They get **6 guesses** (the daily has 5). Guesses use the same autocomplete and the same green / yellow / red feedback as the daily.
@@ -41,7 +61,7 @@ A weekly puzzle beside the daily game. Every Sunday at midnight US Eastern, a ne
 
 ## 2. Goals and limits (every chunk)
 
-**Goal:** add the weekly Featured Case to the live site without changing how the daily game plays, what it saves, or anyone's stats.
+**Goal:** add everything in §1 to the live site without changing the daily game's rules, what it saves, or anyone's stats. The limits below apply to every chunk. **Sync has one exception, for `radiordle_game_day_*`, set out in §9.2.** It never writes the stats keys.
 
 ### 2.1 Never touch
 | Area | Limit |
@@ -65,14 +85,16 @@ Anyone can read every file, branch, commit message and PR on GitHub.
 2. Header buttons, the mobile menu, and the daily results card's animation and two new buttons (C13).
 3. The archive page (C14) and a Daily / Featured switch in the stats modal (C16).
 4. `/featured` in `app/sitemap.ts` (C09), CI branch filters (C01) and `CLAUDE.md` (C00).
+5. For sync (§9): `GamePage` passes its existing `onGameStateChange` events to `SyncProvider` and may reload an unplayed game (S03); the stats modal, results card and archive read their numbers through `getDisplayStatistics()` (S03); one header button, one menu item and one line in the stats modal (S04); the privacy text (S06).
+6. For the archive (§10): Another random puzzle on the archive results card (A02).
 
 If a chunk seems to need any other daily change, stop and ask Kishan.
 
 ### 2.4 Working rules
-1. **Branches.** Integration branch: `feature/featured-case` (off `main`). Each chunk: branch `fc/NN-slug` off the latest `feature/featured-case`, and a PR **into `feature/featured-case`**. Kishan merges.
+1. **Branches.** Integration branch: `feature/featured-case` (off `main`). Each chunk: branch `fc/NN-slug` (`fc/s01-slug` and so on for the S, A and D chunks) off the latest `feature/featured-case`, and a PR **into `feature/featured-case`**. Kishan merges.
 2. **Green before every PR:** `pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. From C01 on, the stats guard must pass. Daily tests may only change where C13 or C14 moves something, and that PR must say which.
 3. **Migrations.** Write them as files under `supabase/migrations/`. Do not run them against any remote database. Kishan applies them (§4.4).
-4. **Local work uses the test database**, never the live one (§4.4). Playwright must block every write to `game_results`, `puzzles`, `puzzle_schedule` and `featured_results` with `page.route('**/rest/v1/<table>*')` and fail if one gets through.
+4. **Local work uses the test database**, never the live one (§4.4). Playwright must block every write to `game_results`, `puzzles`, `puzzle_schedule` and `featured_results` with `page.route('**/rest/v1/<table>*')`, and every `sync_*` database function, and fail if one gets through.
 5. **No new runtime dependencies** in the app bundle without asking (no DICOM, chart, animation or video libraries). Dev-only tools for scripts are fine: `sharp`, `@aws-sdk/client-s3`, `zod`, `tsx`, `csv-parse`.
 6. **Respect `prefers-reduced-motion`** everywhere (see §6.9).
 7. Keep each chunk to its own scope. If something outside it looks wrong, note it in the PR description instead of fixing it.
@@ -358,11 +380,11 @@ Built on the existing `ModalShell`. At most one per visit, never over the cookie
 Each chunk lists: **Read**, **Build**, **Done when**, and the **kickoff prompt**. The general kickoff (paste, then the chunk line):
 
 ```
-We're building the Radiopaedia Featured Case on Radiordle.
+We're building the next Radiordle launch.
 Read design-reference/FEATURED_PLAN.md (all of it) and design-reference/featured/README.md first.
 The repo is public: never commit keys, the catalog CSV or case images.
-Then do chunk C<NN> only, following its Read / Build / Done when.
-Branch off feature/featured-case as fc/<NN>-<slug>. Run the dev server and show me.
+Then do chunk <ID> only, following its Read / Build / Done when.
+Branch off feature/featured-case as fc/<ID>-<slug>. Run the dev server and show me.
 Wait for my OK before opening the PR into feature/featured-case. Never touch main.
 Never modify or delete existing stats keys or tables.
 ```
@@ -372,97 +394,168 @@ Never modify or delete existing stats keys or tables.
 - **Done when:** the branch exists, the files are on it via PR `fc/00-plan`, and `git ls-files` shows no key, catalog or case image.
 
 ### C01 Stats guard
+- **Effort:** extra high.
 - **Read:** §2, `.github/workflows/*.yml`, `lib/localStorage.ts`, `lib/playerIdentity.ts`, existing e2e specs.
 - **Build:** `__tests__/statsGuard.test.ts` (Vitest) and `e2e/stats-guard.spec.ts` (Playwright). They seed every existing key with realistic sample data (a 40-day history, a streak, archive stats, player hash in all three stores), then run: daily play, archive play, open/close every modal, and visit `/featured`, `/featured/1`, `/archive` (these routes may 404 for now; the test must still pass). Afterwards they assert each seeded key is **byte-for-byte identical**. Exception: keys the daily itself legitimately updates when the test plays today's daily; snapshot those after the daily step and compare from then on. Add `scripts/check-migrations.mjs`, run in CI, which fails if any file in `supabase/migrations/` contains `ALTER`, `DROP`, `DELETE`, `UPDATE` or `TRUNCATE` on a table not created in that same file (case-insensitive; `alter table featured_*` and `enable row level security` on new tables are allowed).
   Run the migration check in CI. **Both workflows only run for `main` today: add `feature/featured-case` to their `push` and `pull_request` branches**, or no chunk PR is ever tested.
 - **Done when:** the CI jobs run on the chunk's own PR; both tests pass; temporarily writing to `radiordle_statistics` in a scratch commit makes them fail (show this in the PR, then revert); the migration check catches a sample `UPDATE conditions`.
 
 ### C02 Database
+- **Effort:** extra high.
 - **Read:** §4.1, `design-reference/featured/featured_schema.sql`, `lib/supabase.ts`, `types/index.ts`.
 - **Build:** the migration file; `getAllConditions()` paging (§2.3, with a test that a list under 1,000 gives the same result and one of 1,500 comes back whole); TypeScript types in `types/featured.ts`; `lib/featured.ts` with `getLiveCase(today)`, `getCaseByNumber(n, today)`, `getArchiveCases(today)` (numbers, release days, status only; no answers), `submitFeaturedResult(input)`, `getCaseStats(caseNumber)`. A fixture mode, `FEATURED_FIXTURES=1` (ignored when `NODE_ENV=production`), makes `lib/featured.ts` return invented cases, because pages load their case on the server where Playwright can't intercept it. Pure helpers from §3.1 in `lib/gameLogic.ts` with tests. Tests using a mocked Supabase client for: hidden before Sunday, unused hints never selected, duplicate result ignored, `played_live` passed through.
 - **Done when:** the migration passes the C01 check; unit tests pass; the PR description lists the exact steps for Kishan to apply the migration to the test project (§4.4).
 
 ### C03 Puzzle file reader and checker
+- **Effort:** high.
 - **Read:** §2.2, §4.3.
 - **Build:** `scripts/featured/puzzleSchema.ts` (zod), `loadPuzzles.ts` (joins the three files, matches folders, maps to the `featured_save_case` payload), `pnpm featured:check`. Tests use invented puzzles and cover each check in §4.3, `;`-separated study ids, a `< 10` range, a name with a trailing space, duplicate labels, a caption on a later stage and an empty stage.
 - **Done when:** run locally against the real data folder, `featured:check all` reads all 69 puzzles, reports 226 pictures and lists only missing images; a broken copy of the file gives a clear message for each rule.
 
 ### C04 Upload and scheduling
+- **Effort:** high.
 - **Read:** §4.3, §4.4, §5.
 - **Build:** `featured:upload`, `featured:schedule`, `featured:unschedule`, `featured:status`, the R2 module, `lib/featuredImages.ts`, and the `/featured/preview/[week]` dev route (can render raw JSON until C09).
 - **Done when:** an invented case with a single image, a 200-image stack, a pathology image with an outside source, a later caption, two hints and a lab panel goes into the test project, and every image address built by `lib/featuredImages.ts` loads. Also: the stack has 150 images of identical size including the first and last; a second run uploads nothing; replacing one image makes `v2` and leaves `v1`; stopping halfway leaves the database unchanged; scheduling refuses a Monday; adding a name that already exists with a trailing space adds nothing. Clean up the invented case's database rows, and tell Kishan which test images to remove from R2.
 
 ### C05 Image viewer
+- **Effort:** high.
 - **Read:** §6.6, `Viewer.dc.html`.
 - **Build:** `components/featured/StackViewer.tsx`, `SingleImage.tsx`, `ViewerFrame.tsx`, a dev page `/dev/viewer` with a 120-slice test stack and a single image.
 - **Done when:** Kishan tries it on a real iPhone, an Android phone and desktop and approves; Vitest covers slice stepping, clamping and preload order. **C09 and C10 wait for this approval.**
 
 ### C06 Featured theme and shell
+- **Effort:** high.
 - **Read:** §6.1, §6.2, `Challenge.dc.html` header, `ChallengeDesktop.dc.html` header, `PacsBg.dc.html` (variants `featured` and `featured-plain`).
 - **Build:** `[data-mode="featured"]` tokens in `globals.css`; `PageBackground` variant `featured` (desktop with lavender DICOM layer, mobile plain); `FeaturedHeader` (glass bar + purple sub bar) for mobile and desktop; the purple entry overlay.
 - **Done when:** a `/featured` shell page with the header and background matches screens `01` and `02`; the daily page is pixel-identical to before (Playwright screenshot comparison).
 
 ### C07 Lab card
+- **Effort:** high.
 - **Read:** §6.8, `LabPanel.dc.html`.
 - **Build:** `components/featured/LabPanel.tsx` with hand-built SVG/CSS tracks.
 - **Done when:** it renders the sample panels from the prototype (normal, low, high, `<5`, text-only) to match screen `08`.
 
 ### C08 Featured guess logic (daily untouched)
+- **Effort:** extra high.
 - **Read:** §3.2–§3.4, `components/GameClient.tsx`, `lib/gameLogic.ts`, `components/DiagnosisAutocomplete.tsx`.
 - **Build:** `hooks/useFeaturedGame.ts` with its own state (6 guesses, stages, results). It imports `checkAnswer` from `lib/gameLogic.ts` and uses its result as is (§3.3). **Do not refactor `GameClient.tsx`** or move its loop into a shared hook: a little repeated code is safer than changing the game that holds everyone's streaks.
 - **Done when:** unit tests cover a win on each guess, a loss, repeats, a `partial` guess, an answer with a trailing space, and every kind of stage including empty; `git diff` shows no change to any daily file.
 
 ### C09 Featured page, mobile
+- **Effort:** high.
 - **Read:** §3, §6.3, §6.7, §6.9, `Challenge.dc.html`, screen `01`.
 - **Build:** `/featured` in the sitemap; `app/featured/page.tsx` (live case, revalidate 60 s), `app/featured/[n]/page.tsx`, `components/featured/FeaturedGame.tsx` and children (`PicturePath`, `ClueList`, `GuessBar` styling via tokens, toasts, full-screen view). The game state can be in memory for now (C11 adds saving).
 - **Done when:** on a phone-sized viewport, a fixture case plays through every stage type (picture, picture + hint, hint only, labs, caption only, empty), the unlock sequence timings match §3.2, an all-open case works, the end state shows every stage, and no credit text or case link is on the page before the game ends. Playwright test covers a 6-guess loss and a 3-guess win.
 
 ### C10 Featured page, desktop
+- **Effort:** high.
 - **Read:** §6.4, `ChallengeDesktop.dc.html`, screens `02`–`04`.
 - **Build:** the desktop layout at ≥1024 px, the study row with locked boxes, guess pills, the empty-state text.
 - **Done when:** matches screens `02` and `03` at 1440 × 900 under the site's `html { zoom }` rules; pointer scrolling on the viewer works at every zoom level.
 
 ### C11 Saving progress and results
+- **Effort:** extra high.
 - **Read:** §3.5, §4.2.
 - **Build:** `lib/featuredStorage.ts` (the three new keys); resume mid-game after refresh (guesses, open picture, slice positions by picture number); submit `featured_results` once at game end (retry once on failure; never block the UI); weekly streak update rules with unit tests (live win, live loss, skipped week, archive play, game started Saturday finished Sunday).
 - **Done when:** refresh resumes exactly; the stats guard proves no daily key changed; streak tests pass.
 
 ### C12 Featured results card
+- **Effort:** high.
 - **Read:** §6.5, `ChallengeResults.dc.html`, screens `04` and `08`.
 - **Build:** `components/featured/FeaturedResultsModal.tsx` with the reveal, count-up, desktop countdown (Eastern), share and copy, Full case link, image credits, "You beat N%" from the view.
 - **Done when:** matches the screens; the countdown reads correctly at 23:59:59 Saturday Eastern from a device set to another time zone (unit test with a fixed clock).
 
 ### C13 Daily page changes
+- **Effort:** extra high.
 - **Read:** §6.9, §6.10, `DailyMobile.dc.html`, `DailyDesktop.dc.html`, `DailyResults.dc.html`, screens `05`, `06`, `08`.
 - **Build:** the Featured Case header button with the unplayed dot and the wipe; Archive into the mobile menu; the daily results card reveal and count-up; the two new buttons on the daily results card. Update `e2e/archive-mode.spec.ts` and any spec that clicked the old Archive button, and list them in the PR.
 - **Done when:** stats guard green; daily e2e green; a Playwright test clicks Featured Case and lands on `/featured`.
 
 ### C14 Archive
+- **Effort:** high.
 - **Read:** §6.11, `Archive.dc.html`, `ArchiveDesktop.dc.html`, screens `05` and `07`, `components/ArchiveBrowser.tsx`.
 - **Build:** rebuild the archive as specified, reading existing daily keys and the new featured keys (read-only).
 - **Done when:** both layouts match the screens; the stats guard confirms the archive writes nothing.
 
 ### C15 Popups
+- **Effort:** high.
 - **Read:** §6.12, `Popup.dc.html`, screen `05`, `components/CookieConsent.tsx`, `ui/ModalShell.tsx`.
 - **Build:** `hooks/useFeaturedPrompts.ts`, `FeaturedPopup.tsx` (both variants), the preview strip player.
 - **Done when:** unit tests cover every rule in §6.12 (first visit, consent pending, modal open, feature unseen, reminder for a newer case, reminders off, feature week skips reminder).
 
 ### C16 Stats modal and recovery
+- **Effort:** extra high.
 - **Read:** the existing `StatsModal`, `StatsRecoveryProvider`, `/api/player-stats`.
 - **Build:** a Daily / Featured Case switch at the top of the stats modal (daily view unchanged); `/api/featured-stats` that rebuilds featured stats by calling `featured_player_results(hash)` with the anon key (no service key on the website), rate-limited like `/api/player-stats`; the recovery fills featured keys **only when they are empty** and never touches daily keys.
 - **Done when:** clearing only featured keys restores them; clearing daily keys still triggers the existing daily recovery unchanged.
 
+### S01 Combining rules
+- **Effort:** extra high. **Needs:** C11.
+- **Read:** §9.2, §9.3, `lib/localStorage.ts`, `lib/statsCalculation.ts`, `components/GameClient.tsx` (how stats are saved).
+- **Build:** `lib/sync/combine.ts` and types, with no storage or network code.
+- **Done when:** every example in §9.3 is a test. Generated-data tests show that the result is the same in any order, that sending twice changes nothing, and that the §9.3 promise holds for 1,000 random sets of up to 5 devices.
+
+### S02 Sync database and server routes
+- **Effort:** extra high. **Needs:** S01, C02.
+- **Read:** §9.4, §9.5, `app/api/player-stats/route.ts`, `design-reference/featured/featured_schema.sql` (grants).
+- **Build:** the migration; routes under `app/api/sync/` to create, connect by code, fetch, send, rename or replace the code, remove a device, disconnect, download and delete; `lib/sync/server/keys.ts`.
+- **Done when:** on a local Postgres 16, the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. The PR lists the steps for Kishan to apply it to the test project.
+
+### S03 Sync on the device
+- **Effort:** extra high. **Needs:** S02, C13, and any D chunk that changes `GamePage`.
+- **Read:** §9.2, §9.6, `components/GamePage.tsx`, `components/StatsModal.tsx`, `lib/statsRecovery.ts`.
+- **Build:** `SyncProvider`, the play log, sending and fetching, `getDisplayStatistics()`, the on/off setting.
+- **Done when:** the stats guard passes unchanged for a player who isn't connected, with no sync requests sent. When connected, the two stats keys change only through that device's own play. Playwright runs two browsers through: win on one and see it on the other, start on one and finish on the other, both offline on the same day, a recovered browser, an old result opened from the archive (adds nothing), and a server that is down (the game plays normally).
+
+### S04 Save progress page and sync codes
+- **Effort:** extra high. **Needs:** S03, and the §11 shared styles.
+- **Read:** §9.1, §9.3 (shared computers), §9.7.
+- **Build:** `/sync` with every state in §9.7 except the Google buttons, the top bar and menu items, and the line in the stats modal. Keep `/sync` out of the sitemap and search engines.
+- **Done when:** Kishan approves the page on a phone and on desktop. Playwright covers create, connect, combine, use only saved progress, change the code (the old one stops working), remove a device, disconnect (its own numbers return) and delete.
+
+### S05 Google sign-in
+- **Effort:** extra high. **Needs:** S04, and Kishan's Google setup (§8, item 5).
+- **Read:** §9.5, §9.7.
+- **Build:** the start and callback routes, the buttons, adding Google to a code profile and the reverse, and combining two profiles.
+- **Done when:** tests with a fake Google cover a wrong `state`, `nonce`, audience and expired token, a cancelled sign-in, an account already connected elsewhere, and a failure halfway through combining two profiles (nothing is lost). Kishan signs in on a real iPhone in Safari **and in the installed home-screen app**, on Android and on desktop. If the installed iPhone app can't finish the sign-in, that app shows the sync code first.
+
+### S06 Privacy page
+- **Effort:** high. **Needs:** nothing. Do it before Kishan's Google setup, which needs the page.
+- **Read:** §9.8, `components/LegalModals.tsx`.
+- **Build:** `/privacy` with the updated text, shared with the popup so there is one copy, and in the sitemap.
+- **Done when:** Kishan approves the wording.
+
+### A01 Organ system data
+- **Effort:** high. **Needs:** C02, and Kishan's review of `organ_systems_draft.csv`.
+- **Read:** §10.2, §4.4.
+- **Build:** the migration for `puzzle_systems` and `archive_systems()`; `pnpm archive:systems check` and `load [--live]`, which read the CSV from `FEATURED_DATA_DIR` and match on puzzle number **and** answer, so a renumbered puzzle can't get the wrong system. The CSV stays out of the repo.
+- **Done when:** the public key can't read the table, today's and future systems aren't returned, a mismatched answer is reported and not loaded, and `check` lists every past puzzle with no system.
+
+### A02 Random puzzle and organ systems in the archive
+- **Effort:** high. **Needs:** A01, C14.
+- **Read:** §10, §6.11.
+- **Build:** the button, the chips with progress, and Another random puzzle on the archive results card.
+- **Done when:** tests cover random picks (never today, never finished, within the chosen system, none left), one random game adds 1 to archive stats and leaves the daily stats identical, and no system name appears on or in the page source of an unsolved puzzle in the normal archive.
+
 ### C17 Cases loaded and scheduled (Kishan, with Claude Code helping)
-1. Kishan backs up the live database and applies the migration to it (§4.4). Nothing on the live site changes, because no live code uses the new tables yet.
+- **Effort:** extra high.
+
+1. Kishan backs up the live database and applies the featured, sync and archive migrations to it (§4.4). Nothing on the live site changes, because no live code uses the new tables yet.
 2. `featured:check all`, then `featured:upload all` to the test project. Play at least the first 8 weeks at `/featured/preview/<week>`.
-3. `featured:upload all --live`, then `featured:schedule --start <Sunday> --live`.
+3. `featured:upload all --live`, then `featured:schedule --start <Sunday> --live`. If the start isn't January 17, first run the clash check in §8, item 2.
+4. `pnpm archive:systems load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on.
 - **Done when:** `featured:status --live` shows at least 8 filled Sundays. The other puzzles can be uploaded later in batches.
 
 ### C18 Device and regression pass
+- **Effort:** extra high.
+- Starts only when every C, S, A and D chunk before it is merged.
+- **Upgrade test:** open the current live version of the site in a browser, play until it has real saved games, then load the new version in the same browser. Every stat, streak and past day must be the same, connected or not.
 - Full `pnpm lint && pnpm test && pnpm e2e && pnpm build`; manual pass on iPhone Safari, Android Chrome, iPad and desktop Chrome/Safari/Firefox using the checklist in the PR; Lighthouse on the daily page shows no regression of more than 5 points versus `main`.
 
 ### C19 Go-live
-- Open the PR `feature/featured-case → main` with the full test output. Kishan checks that `featured:status --live` is filled, takes a database backup, merges before the start Sunday, and checks the site that Sunday. If something is wrong, reverting the merge brings the old site back; the new tables can stay. **Claude Code does not merge.**
+- **Effort:** high.
+- Open the PR `feature/featured-case → main` with the full test output. Kishan checks that `featured:status --live` is filled, takes a database backup, merges before the start Sunday, and checks the site that Sunday. If something is wrong with sync only, turn `NEXT_PUBLIC_SYNC_ENABLED` off and redeploy; everyone sees their device's own stats again. For anything else, reverting the merge brings the old site back; the new tables can stay. **Claude Code does not merge.**
 
 ## 8. Decided defaults and open items
 
@@ -472,5 +565,148 @@ Also decided: the repo is public, so keys, the catalog and images stay out of it
 
 Open items for Kishan (the plan works with the defaults shown):
 1. **Test database.** Agreed; Kishan creates it before C02 (§4.4).
-2. **Start Sunday.** Default: January 17, 2027, which is what the dates in `puzzles.json` assume. It is one setting in `featured:schedule`; pick it when C16 is done.
+2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed.
 3. **Logo.** `public/radiopaedia-mark.png`, needed before C06. It shows at 16 px, so 64 px or larger with a transparent background is best. If the background is white, put it on a small white rounded square.
+4. **Sync code style.** Default: the player picks the first part, the site makes the rest (§9.1).
+5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
+6. **Organ systems.** Kishan reviews the 53 rows marked `check` in `organ_systems_draft.csv`, and supplies the first 16 days' answers, which aren't in that file. Needed before A01 loads data.
+7. **Privacy wording.** Kishan approves it in S06.
+
+## 9. Progress sync
+
+### 9.1 What the player gets
+- A **Save progress** page at `/sync`, reached from the desktop top bar and the mobile menu.
+- Two ways to connect devices. Either works alone, and one player can use both:
+  1. **Continue with Google.**
+  2. **A sync code**, such as `KISHAN-7KQ4-M2XW-9TRP`. The player chooses the first part (3–20 letters, numbers or hyphens). The site makes the last 12 characters.
+- Once connected, daily results, archive results, Featured Case results, streaks and unfinished games follow the player to every connected device.
+- Signing in is always optional. A player who never opens `/sync` sees the same game as before and sends nothing new to the server.
+
+**Why part of the code is fixed.** If players could choose the whole code, two people could pick `radiology1`, or someone could guess it and open another player's progress. With the made-up part:
+- two players can both be `KISHAN` without affecting each other, so there is never a "name taken" message
+- 12 random characters give about 10^18 combinations, too many to guess
+- changing the chosen part never weakens the code, because only the random part unlocks anything
+
+### 9.2 What changes in the player data limits
+The first plan said no new code may write any existing `radiordle_*` key (§2.1). Sync needs **one exception**:
+
+| Existing data | Sync may | Sync may never |
+|---|---|---|
+| `radiordle_game_day_<N>` | Add a day this device doesn't have, or move an **unfinished** game forward to a version with more guesses or a finished one | Change or delete a finished day |
+| `radiordle_statistics`, `radiordle_archive_statistics` | Read | Write or delete |
+| Player hash, cookie, IndexedDB, consent, feedback and recovery keys | Read the hash | Write or delete |
+| `game_results` and every existing table and view | Read the player's own rows once when connecting | Any write or schema change |
+
+Each device keeps its own original counts, untouched. The combined numbers are worked out separately and only **shown** in their place. Disconnecting a device, or turning sync off for the whole site, brings back that device's own numbers.
+
+### 9.3 How progress is combined
+All rules live in one pure, tested file, `lib/sync/combine.ts`. The server stores plain facts and does no arithmetic. Every rule gives the same answer whatever order devices connect or come online in.
+
+**Facts stored for each device** (a device's existing player hash is its label here; it never grants access):
+- **Starting point:** its daily counts, archive counts, current streak, best streak and last played day, copied **once** when it first connects and never updated. If the same hash connects again (cleared browser, then recovered stats), the first starting point stays, so nothing counts twice.
+- **Games:** one record per mode (`daily`, `archive`, `featured`) and day, marked as finished before or after the starting point. A repeated send changes nothing.
+
+**Totals**
+- Played, won and guess distribution = the sum of all starting points, plus every game finished after them.
+- **Same day finished on two devices:** counted once, keeping the better result (a win over a loss, then fewer guesses). This applies only when both records are known to be the same mode. Older day records don't say whether they were played as the daily or from the archive. When connecting, compare with the player's own `game_results`: played on that day (Eastern) means daily, later means archive, no match means unknown. Unknown games are never deducted, so any error favours the player.
+- Average guess time adds each device's latest totals, using the larger value if a device ever reports less.
+
+**Daily streak**
+- Keep today's behaviour exactly: a win adds 1, a loss resets to 0, and **a missed day does not reset it** (`updateStatistics` never checks for gaps).
+- Never rebuild a streak from history. Old history is incomplete, and `calculateStatsFromResults` does break a streak on a missed day, so rebuilding would lower real players' streaks.
+- For each device, start from its streak at its starting point, then apply every daily finished after connecting, on any device, for days later than its last played day, in day order. The shown streak is the **highest** of these. Best streak is the highest value ever reached or brought in.
+
+**Promise to test:** right after connecting, combined played, won, current streak and best streak are never lower than on any of the connected devices.
+
+**Featured Case:** its results are complete from the first week, so its stats and weekly streak are worked out again from all saved cases using the C11 rules. No starting point is needed.
+
+| Example | Combined result |
+|---|---|
+| Phone: 100 played, 90 won, streak 40. Laptop: 20 played, 15 won, streak 3. Five shared dailies, all won on both | 115 played, 100 won, streak 40 |
+| Same as above, and the laptop lost yesterday (streak 0) before connecting | Streak stays 40 |
+| Connected. Phone offline wins day 400, laptop wins day 401, then the phone reconnects | Both count, whichever arrives first |
+| Both offline on day 402: phone loses, laptop wins in 3 | One game, a win in 3 |
+| Browser cleared, stats recovered, same hash connects again | Same totals as before clearing |
+
+**Shared computers.** Reading-room and library computers often hold someone else's games. Before anything is combined, the page shows both sides and asks:
+> This device: 12 played, streak 3. Your saved progress: 340 played, streak 41.
+> **Combine them** · **Use only my saved progress**
+
+The second choice connects the device with a zero starting point and doesn't upload its earlier games.
+
+### 9.4 Database (own migration, new objects only)
+
+| Table | Holds |
+|---|---|
+| `sync_profiles` | `id`, `code_name` (chosen part), `code_key` and `google_key` (each unique, nullable), `google_hint` (`k•••@gmail.com`), `created_at`, `last_seen_at`. At least one key is always set |
+| `sync_devices` | `id`, `profile_id`, `token_key` (unique), `name` ("iPhone, Safari"), `created_at`, `last_seen_at` |
+| `sync_sources` | One per profile and player hash: the starting point, and latest guess-time totals |
+| `sync_plays` | Primary key profile, player hash, mode, day (or case number). `finished`, `won`, `guess_count`, guesses, results, hints shown, seconds, `finished_at`, `before_start`, `rev` (rising number, so a device fetches only what is new) |
+
+- Row-level security is on with **no policies and no grants** for `anon` or `authenticated`. The tables are reachable only through a few `security definer` functions with `set search_path = ''`.
+- No existing table is altered or referenced by a foreign key.
+- Unfinished rows can move forward. Finished rows never change. Deleting a profile deletes its rows.
+- Size limits on every field, at most 20 devices per profile, and range checks (days 0 to today, guesses 1–5, or 1–6 for featured).
+
+### 9.5 Keys and security
+- **Player hash:** never treat it as a secret. Nothing in sync may grant access, find a profile or return data because someone knows a hash.
+- **Codes:** 12 characters of Crockford base32 from `crypto.randomBytes` (60 bits). Ignore case, spaces and hyphens when reading, and accept O as 0 and I or L as 1. The chosen part is a label and isn't checked.
+- **Storage:** no code, Google ID or device token is stored readable. The website server computes `HMAC-SHA256(SYNC_PEPPER, kind + value)`, and the database function hashes that again before storing or comparing. A copy of the database therefore can't be used to sign in, and guesses can't bypass the website's limits.
+- The routes use the existing public Supabase key, so **no service key goes on the website** (same rule as C16). `SYNC_PEPPER`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are server-only. Losing or changing the pepper breaks every code and connection, so Kishan keeps a copy in a password manager.
+- **Device connection:** a random 256-bit token in a cookie, `radiordle_sync`: `HttpOnly`, `Secure`, `SameSite=Lax`, one year, renewed on use. Page scripts can't read it.
+- A code is shown when it is made, with Copy and Download, and can't be shown again. A connected device can make a new one at any time. The old code then stops working, and connected devices stay connected.
+- Every changing route needs `POST` or `DELETE`, JSON and a matching `Origin`. Responses are `no-store`. Code attempts: 10 per 15 minutes per address, with one message for every failure: "That code didn’t work. Check it and try again."
+- Codes never appear in web addresses, logs or analytics.
+
+**Google sign-in** is done directly in route handlers: authorization code flow with PKCE, `state` and `nonce`, no new dependency. The ID token comes straight from Google's token endpoint; check `iss`, `aud`, `exp` and `nonce`. Supabase Auth isn't used, because without a paid custom domain Google's screen would name `<project>.supabase.co` instead of radiordle.org, and it would keep every player's email address.
+- Ask only for `openid email`. Keep the Google account ID as a key and the shortened address as a hint. Don't keep the full email, name, photo or any Google token.
+- If the Google account is already connected to a profile, connect this device to it, after the question in §9.3. If this device belongs to a different profile, offer to combine the two profiles, and delete the emptied one only after the move succeeds, in the same transaction.
+
+### 9.6 On the device
+- New keys only: `radiordle_play_log` (mode, day, finished time and seconds of each game finished from this release on, with a sent mark) and `radiordle_sync_state` (last saved copy, `rev`, connected or not). The log is kept for every player, stays on the device until they connect, and is what makes later combining exact.
+- `components/SyncProvider.tsx` listens to `GamePage`'s existing `onGameStateChange`. It records a finish only when it sees a game go from unfinished to finished, never when an old result is opened. **The game loop in `GameClient.tsx` doesn't change.**
+- **Send:** after each guess (1 second delay) and at the finish. If offline, keep it in the log and retry on the next load, on `online`, and when the tab is shown again. The game never waits for sync.
+- **Fetch:** on load and when the tab is shown again, at most once a minute. If today's game arrives from another device before the player has guessed here, the game reloads with it. If they have guessed here, leave the game alone; the combining rules handle it.
+- **Showing numbers:** `getDisplayStatistics()` returns `getStatistics()` unchanged when not connected, and the combined numbers when connected. It counts games not yet sent, so a win shows at once. The stats modal, the results card and the archive totals use it.
+- If the server says the device is no longer connected, go back to its own numbers and show "Sync is off on this device" once.
+- `NEXT_PUBLIC_SYNC_ENABLED` turns everything off, including the page and buttons, without a rollback.
+
+### 9.7 The page and its buttons
+- **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats. **Mobile menu:** "Save progress" directly under Archive. Once connected, both read "Synced" with a small check.
+- One quiet line under the stats in the stats modal, only when not connected and at least 5 games are played: "Playing on another device? Save your progress". No popup.
+- Uses the site's visual style from §11, one centred column up to 560 px.
+
+| State | Content |
+|---|---|
+| Not connected | Title "Save your progress". Line "Keep your streak and stats on every device." This device's played, win % and streak. Button **Continue with Google**. Divider "or use a sync code". **Create a code**, and a field "I have a code" with **Connect** |
+| Creating a code | Field for the chosen part with a live preview (`KISHAN-····-····-····`). Then the full code in large type, **Copy**, **Download**, and "Keep this somewhere safe. Anyone with the code can open your progress, and we can’t show it again." |
+| Asking to combine | The two sides and two buttons from §9.3 |
+| Connected | "Synced 2 minutes ago". Combined stats. Google account hint or **Add Google**. Code name with **Change** and **Make a new code**. Device list with **Remove**. **Disconnect this device**. **Delete saved progress** |
+| Offline or failed | "Can’t reach the server. Your games are safe on this device and will sync later." with **Try again** |
+
+- **Disconnect** says what will happen: "This device goes back to its own stats: 100 played, streak 40. Your saved progress stays."
+- **Delete saved progress** asks for confirmation, says every device goes back to its own stats and combined numbers are lost, and suggests downloading a copy (JSON) first.
+- Keyboard and screen-reader friendly: real labels, focus moved to each new state's title, status messages in an `aria-live` region.
+
+### 9.8 Privacy
+The privacy policy says game data "never leaves your device unless you choose to share your results", while finished games are already sent with an anonymous ID. Correct that sentence, and add what sync stores, why, for how long (until the player deletes it) and how to delete it. The policy is a popup today. Google needs a public address on the same site, so give it its own page, `/privacy`, and keep the popup link working. Kishan approves the wording.
+
+## 10. Archive additions
+
+These build on the archive from C14 (§6.11) and cover **daily puzzles only**. Featured Cases aren't part of random play or organ systems.
+
+### 10.1 Random puzzle
+- A **Random puzzle** button at the top of the archive (desktop sidebar above the filters, mobile under the title).
+- It picks evenly among past days (never today) that the player hasn't finished, then opens the normal `/archive/[day]` page. It saves and counts exactly like any archive puzzle: archive stats go up, the daily streak doesn't change.
+- With an organ system chosen it picks from that system and reads "Random GI puzzle".
+- The results card for an archive game gets **Another random puzzle**, which keeps the chosen system.
+- When none are left: "You’ve finished every puzzle here", and the button is disabled.
+- When connected, games finished on other devices count as finished.
+
+### 10.2 Organ systems
+- Ten systems: **Chest, Cardiovascular, Neuro, Head and neck, GI, GU, OB/GYN, Breast, MSK, Endocrine**. One system per puzzle.
+- A row of chips, each with progress ("GI 24/69"), filters the archive. It works together with the All / Daily / Featured Case tabs: choosing a system switches to Daily.
+- **Spoilers:** a system is a hint. The normal archive never shows the system of an unsolved puzzle, and neither does the puzzle page or an unfiltered random puzzle. Solved days show it. Under the chips, once one is chosen: "Knowing the organ system is a small hint."
+- **Data:** new table `puzzle_systems` (`puzzle_number` primary key, `system` with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns the day and system for past days only.
+- **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. 343 of them are among the 359 past days; the first 16 days (December 29 to January 13) aren't in that list. 53 are marked `check` because they fit two systems. Kishan reviews those before loading.
+- A puzzle with no system still appears in the normal archive and in unfiltered random play. `pnpm archive:systems check` lists any that are missing.

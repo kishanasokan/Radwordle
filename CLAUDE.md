@@ -404,11 +404,11 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 2. **Archive stats not recovered** - Only daily statistics restored
 3. **`totalGuessTime` not recovered** - Server doesn't store per-guess timing
 
-## Featured Case (in progress)
+## Next launch: Featured Case, sync, archive and redesign (in progress)
 
-The weekly Radiopaedia Featured Case is being built in chunks (C00 to C19) on `feature/featured-case`. Before any work on it, read `design-reference/FEATURED_PLAN.md` in full, then `design-reference/featured/README.md`. The plan wins over any other note. Each chunk is a branch `fc/NN-slug` with a PR into `feature/featured-case`, never into `main`, and Kishan merges.
+The weekly Radiopaedia Featured Case (C chunks), progress sync (S), archive additions (A) and the site redesign (D) are being built on `feature/featured-case` and go live together. The plan lists the effort level for each chunk. Before any work on it, read `design-reference/FEATURED_PLAN.md` in full, then `design-reference/featured/README.md`. The plan wins over any other note. Each chunk is a branch `fc/NN-slug` with a PR into `feature/featured-case`, never into `main`, and Kishan merges.
 
-The limits below repeat plan §2.1 and §2.2.
+The limits below repeat plan §2.1 and §2.2. They apply to every chunk. Sync has one exception, for `radiordle_game_day_*`, described in plan §9.2.
 
 ### 2.1 Never touch
 | Area | Limit |
