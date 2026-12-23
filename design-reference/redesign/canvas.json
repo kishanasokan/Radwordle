@@ -15,7 +15,7 @@
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Daily puzzle, desktop (playable)",
+   "title": "Daily, desktop (playable)",
    "expand": "fill",
    "is_interactive": true
   },
@@ -24,51 +24,89 @@
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Desktop, after 2 guesses"
+   "title": "Daily desktop, after 2 guesses"
   },
   "Results.dc.html": {
    "x": 3040,
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Desktop, results"
+   "title": "Daily desktop, results"
   },
   "Mobile.dc.html": {
-   "x": 0,
-   "y": 1020,
+   "x": 4560,
+   "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Phone (playable)",
+   "title": "Daily, phone (playable)",
    "is_interactive": true
   },
   "MobileMidgame.dc.html": {
-   "x": 470,
-   "y": 1020,
+   "x": 5030,
+   "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Phone, after 2 guesses"
+   "title": "Daily phone, after 2 guesses"
   },
   "MobileResults.dc.html": {
-   "x": 940,
-   "y": 1020,
+   "x": 5500,
+   "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Phone, results"
+   "title": "Daily phone, results"
+  },
+  "Featured.dc.html": {
+   "x": 0,
+   "y": 1340,
+   "w": 1440,
+   "h": 900,
+   "title": "Featured Case, desktop (playable)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "FeaturedMidgame.dc.html": {
+   "x": 1520,
+   "y": 1340,
+   "w": 1440,
+   "h": 900,
+   "title": "Featured desktop, after 3 guesses"
+  },
+  "FeaturedResults.dc.html": {
+   "x": 3040,
+   "y": 1340,
+   "w": 1440,
+   "h": 900,
+   "title": "Featured desktop, results"
+  },
+  "FeaturedMobile.dc.html": {
+   "x": 4560,
+   "y": 1340,
+   "w": 390,
+   "h": 844,
+   "title": "Featured Case, phone (playable)",
+   "is_interactive": true
+  },
+  "FeaturedMobileMidgame.dc.html": {
+   "x": 5030,
+   "y": 1340,
+   "w": 390,
+   "h": 844,
+   "title": "Featured phone, after 3 guesses"
+  },
+  "FeaturedMobileResults.dc.html": {
+   "x": 5500,
+   "y": 1340,
+   "w": 390,
+   "h": 844,
+   "title": "Featured phone, results"
   },
   "Sounds.dc.html": {
-   "x": 1410,
-   "y": 1020,
+   "x": 5970,
+   "y": 0,
    "w": 640,
    "h": 700,
    "title": "Sounds and motion (playable)",
    "is_interactive": true
-  },
-  "Featured.dc.html": {
-   "x": 2130,
-   "y": 1020,
-   "w": 1440,
-   "h": 900,
-   "title": "Featured Case in the same style"
   }
  },
  "order": [
@@ -78,17 +116,44 @@
   "Mobile.dc.html",
   "MobileMidgame.dc.html",
   "MobileResults.dc.html",
-  "Sounds.dc.html",
-  "Featured.dc.html"
+  "Featured.dc.html",
+  "FeaturedMidgame.dc.html",
+  "FeaturedResults.dc.html",
+  "FeaturedMobile.dc.html",
+  "FeaturedMobileMidgame.dc.html",
+  "FeaturedMobileResults.dc.html",
+  "Sounds.dc.html"
  ],
  "notes": {
+  "daily": {
+   "x": 0,
+   "y": -320,
+   "text": "Daily puzzle",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "feat": {
+   "x": 0,
+   "y": 1020,
+   "text": "Radiopaedia Featured Case",
+   "kind": "title1",
+   "maxW": 2960
+  },
   "try": {
    "x": -420,
    "y": 0,
    "w": 340,
    "size": "l",
    "fill": "yellow",
-   "text": "Press Play on the desktop or phone screen.\n\nType renal, pick one and submit: red.\nThen type pyelo and pick Acute pyelonephritis: yellow.\nThen Emphysematous pyelonephritis: green.\n\nThe case and hints are a made-up sample."
+   "text": "Press Play on any playable screen.\n\nType renal, pick one and submit: red.\nThen pyelo, Acute pyelonephritis: yellow.\nThen Emphysematous pyelonephritis: green.\n\nThe case, hints and stats are made-up samples."
+  },
+  "try2": {
+   "x": -420,
+   "y": 1340,
+   "w": 340,
+   "size": "l",
+   "fill": "purple",
+   "text": "Type pneu: red.\nThen miliary: yellow.\nThen Pulmonary tuberculosis: green.\n\nThe second wrong guess unlocks the CT. Scroll or drag on it.\n\nThe pictures are drawn stand-ins, not real cases."
   }
  },
  "designSystems": []
