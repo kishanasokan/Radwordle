@@ -1,7 +1,6 @@
 {
   "permissions": {
     "deny": [
-      "Bash(gh pr merge:*)",
       "Bash(git push origin main:*)",
       "Bash(supabase db push:*)",
       "Bash(supabase db reset --linked:*)"

@@ -140,7 +140,7 @@ class Component extends DCLogic {
     const last = s.toastKind;
     const dist = [6, 21, 34, 19, 8].map((c, i) => ({ k: i + 1, c, w: Math.round(c / 34 * 100) + '%', bg: won && i === n - 1 ? '#407763' : '#33457a', d: 0.35 + i * 0.05 + 's' }));
     return {
-      rows, playing: !over, over, guessNo: Math.min(n + 1, 5),
+      rows: rows.filter((r) => !r.locked), playing: !over, over, guessNo: Math.min(n + 1, 5),
       doneLine: won ? 'Solved in ' + n + '. Next puzzle at midnight Eastern.' : 'The answer was ' + ANSWER + '.',
       ring: res[0] ? RING[res[0]] : '#2d3e6e', text: s.text, hasError: !!s.error, error: s.error,
       onText: (e) => this.setState({ text: e.target.value, open: true, active: 0, error: '' }),
