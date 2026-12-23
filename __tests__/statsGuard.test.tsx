@@ -19,6 +19,7 @@ import CookieConsent from '@/components/CookieConsent'
 import StatsRecoveryProvider from '@/components/StatsRecoveryProvider'
 import AboutPage from '@/app/about/page'
 import InstallPage from '@/app/install/page'
+import PrivacyPage from '@/app/privacy/page'
 import type { Puzzle } from '@/lib/supabase'
 import { getHintsFromPuzzle } from '@/lib/supabase'
 import {
@@ -178,6 +179,7 @@ describe('stats guard', () => {
       await user.click(screen.getByRole('button', { name }))
       await user.click(screen.getByRole('button', { name: '×' }))
     }
+    await visit(<PrivacyPage />)
     await visit(<InstallPage />)
 
     expect(await readPlayerData()).toEqual(seeded)

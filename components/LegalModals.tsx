@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import PrivacyPolicyContent from './PrivacyPolicyContent';
 
 export default function LegalModals() {
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
@@ -47,70 +48,8 @@ export default function LegalModals() {
                 ×
               </button>
             </div>
-            <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(85vh-80px)] text-white/90 space-y-4">
-              <p className="text-sm text-white/60">Last updated: January 12, 2025</p>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">1. Introduction</h3>
-                <p>Welcome to Radiordle. We respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you use our website.</p>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">2. Information We Collect</h3>
-                <p><strong>Local Storage Data:</strong> We store your game progress, statistics, and preferences locally on your device using browser local storage. This data never leaves your device unless you choose to share your results.</p>
-                <p><strong>Anonymous Usage Data:</strong> We collect anonymous, aggregated statistics about game completion rates to display community statistics. This data cannot be used to identify individual users.</p>
-                <p><strong>Feedback Submissions:</strong> If you voluntarily submit feedback, we collect the content of your message and a device fingerprint for rate-limiting purposes only.</p>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">3. How We Use Your Information</h3>
-                <ul className="list-disc list-inside space-y-1 ml-2">
-                  <li>To save your game progress and statistics locally</li>
-                  <li>To display anonymous community statistics</li>
-                  <li>To respond to feedback and improve the game</li>
-                  <li>To prevent abuse of our feedback system</li>
-                </ul>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">4. Data Sharing</h3>
-                <p>We do not sell, trade, or share your personal information with third parties. Anonymous, aggregated statistics may be displayed publicly on the website.</p>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">5. Cookies and Local Storage</h3>
-                <p>We use browser local storage to save your game state and preferences. We do not use tracking cookies or third-party analytics services. You can clear this data at any time through your browser settings.</p>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">6. Data Security</h3>
-                <p>Your game data is stored locally on your device. Any data transmitted to our servers (such as anonymous statistics or feedback) is encrypted using HTTPS.</p>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">7. Children&apos;s Privacy</h3>
-                <p>Radiordle is intended for educational purposes and is suitable for users of all ages. We do not knowingly collect personal information from children under 13.</p>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">8. Your Rights</h3>
-                <p>You have the right to:</p>
-                <ul className="list-disc list-inside space-y-1 ml-2">
-                  <li>Clear your local game data at any time via browser settings</li>
-                  <li>Request information about any data we hold</li>
-                  <li>Request deletion of any feedback submissions</li>
-                </ul>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">9. Changes to This Policy</h3>
-                <p>We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated revision date.</p>
-              </section>
-
-              <section className="space-y-2">
-                <h3 className="text-lg font-bold text-white">10. Contact Us</h3>
-                <p>If you have questions about this Privacy Policy, please contact us through our GitHub repository or feedback form.</p>
-              </section>
+            <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(85vh-80px)]">
+              <PrivacyPolicyContent headingLevel="h3" />
             </div>
           </div>
         </div>

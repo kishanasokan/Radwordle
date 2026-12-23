@@ -4,10 +4,10 @@ import { useState } from 'react';
 import FeedbackModal from './FeedbackModal';
 
 /**
- * Client wrapper so the (server-rendered) About page can open the shared
- * FeedbackModal from its "Send Feedback" button instead of navigating away.
+ * Client wrapper so the (server-rendered) About page and the privacy policy can open
+ * the shared FeedbackModal from a "Send Feedback" button instead of navigating away.
  */
-export default function AboutFeedbackButton() {
+export default function AboutFeedbackButton({ pageContext = 'about' }: { pageContext?: string }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -22,7 +22,7 @@ export default function AboutFeedbackButton() {
         </svg>
         Send Feedback
       </button>
-      <FeedbackModal isOpen={open} onClose={() => setOpen(false)} pageContext="about" />
+      <FeedbackModal isOpen={open} onClose={() => setOpen(false)} pageContext={pageContext} />
     </>
   );
 }

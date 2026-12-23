@@ -60,8 +60,8 @@ export default function CookieConsent({ onConsentChange }: CookieConsentProps) {
         <div className="max-w-xl mx-auto bg-surface/95 backdrop-blur-md rounded-lg shadow-2xl border border-white/10">
           <div className="px-4 py-3 sm:px-5 sm:py-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
             <p className="flex-1 text-white/80 text-xs sm:text-sm leading-snug text-center sm:text-left">
-              Radiordle uses local storage to save your game progress and statistics on this device.
-              No personal data is collected or shared with third parties. By continuing, you consent to this local data storage.
+              Radiordle uses local storage to save your progress and stats in this browser.
+              Finished games are sent to our database with a random player ID. By continuing, you agree to this.
             </p>
             <button
               onClick={handleAccept}

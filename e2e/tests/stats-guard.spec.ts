@@ -21,7 +21,7 @@ import { getDayNumber } from '../../lib/gameLogic';
  * /featured pages may answer 404 until they are built. The guard must pass either way.
  */
 
-const PAGES = ['/', '/archive', '/featured', '/featured/1', '/about', '/install'];
+const PAGES = ['/', '/archive', '/featured', '/featured/1', '/about', '/privacy', '/install'];
 
 const statistics = (player: PlayerData) => JSON.parse(player.localStorage.radiordle_statistics);
 
