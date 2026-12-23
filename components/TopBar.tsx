@@ -47,11 +47,13 @@ function Wordmark({ iconSize, textClass }: { iconSize: number; textClass: string
   return (
     <Link
       href="/"
+      // Without this, the home page downloads its own data a second time.
+      prefetch={false}
       aria-label="Radiordle home"
       className="flex items-center gap-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]"
     >
       <span className="relative block flex-shrink-0" style={{ width: iconSize, height: iconSize }}>
-        <Image src="/radle_icon.svg" alt="Radiordle" fill className="object-contain" />
+        <Image src="/logo.webp" alt="Radiordle" fill className="object-contain" />
       </span>
       <span className={`font-baloo-2 font-extrabold text-white tracking-tight leading-none ${textClass}`}>
         Radiordle

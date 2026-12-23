@@ -57,6 +57,9 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
   const [showImagePulse, setShowImagePulse] = useState(false);
   const prevHadBorder = useRef(false);
 
+  // The annotated image is only downloaded once the player is about to guess
+  const [guessBoxFocused, setGuessBoxFocused] = useState(false);
+
   const handleGameStateChange = useCallback((state: GameState) => {
     setGameState(state);
 
@@ -142,7 +145,10 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
 
         {/* Main Content — mobile: the locked flex column (min-h-0 lets the hints
             region below scroll instead of pushing the input off-screen). */}
-        <div className="flex-1 min-h-0 flex flex-col items-center justify-start px-4 pt-2 pb-0 sm:pb-4 sm:pt-4">
+        <div
+          className="flex-1 min-h-0 flex flex-col items-center justify-start px-4 pt-2 pb-0 sm:pb-4 sm:pt-4"
+          onFocus={(e) => { if (e.target instanceof HTMLInputElement) setGuessBoxFocused(true); }}
+        >
 
           {/* Medical Image Display — pinned at the top of the mobile column
               (shrink-0 keeps it full-size; it never scrolls away). */}
@@ -169,13 +175,15 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
                   <p>No image available</p>
                 </div>
               )}
-              {/* Annotated image overlay — fades in after first guess */}
-              {annotatedImageUrl && (
+              {/* Annotated image overlay — requested when the guess box is first
+                  focused (or the game already has a guess), fades in after first guess */}
+              {annotatedImageUrl && (guessBoxFocused || showAnnotated) && (
                 <div className={`absolute inset-0 transition-opacity duration-300 ${showAnnotated ? 'opacity-100' : 'opacity-0'}`}>
                   <Image
                     src={annotatedImageUrl}
                     alt={`Puzzle ${puzzle.puzzle_number} annotated`}
                     fill
+                    loading="eager"
                     className="object-contain"
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 896px"
                   />

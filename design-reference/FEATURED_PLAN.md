@@ -31,7 +31,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] S06 Privacy page
 - [ ] A01 Organ system data
 - [ ] A02 Random puzzle and organ systems in the archive
-- [ ] D01 Quick speed fixes
+- [x] D01 Quick speed fixes
 - [ ] D02 Tokens and shared parts
 - [ ] D03 Sound
 - [ ] D04 Header

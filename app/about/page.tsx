@@ -74,7 +74,7 @@ export default function AboutPage() {
 
           <div className="flex items-center gap-1 drop-shadow-[0_6px_20px_rgba(0,0,0,0.6)]">
             <div className="relative w-11 h-11 sm:w-14 sm:h-14">
-              <Image src="/radle_icon.svg" alt="Radiordle Icon" fill className="object-contain" />
+              <Image src="/logo.webp" alt="Radiordle Icon" fill className="object-contain" />
             </div>
             <span className="text-2xl sm:text-3xl text-white font-baloo-2 font-extrabold tracking-tight">
               Radiordle

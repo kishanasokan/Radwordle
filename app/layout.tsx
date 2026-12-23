@@ -70,10 +70,8 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [
-      { url: "/favicon.png", type: "image/png" },
-      { url: "/radle_icon.svg", type: "image/svg+xml" },
-    ],
+    // Not radle_icon.svg: Chrome would download its 197 KB just for the tab icon.
+    icon: { url: "/favicon.png", type: "image/png" },
     apple: "/apple-touch-icon.png",
   },
 };
