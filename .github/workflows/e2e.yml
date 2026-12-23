@@ -16,7 +16,8 @@ concurrency:
 jobs:
   e2e:
     name: E2E Tests (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
-    runs-on: ubuntu-latest
+    # ubuntu-latest is now 26.04, which this Playwright version (1.58) can't install Chromium on.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
