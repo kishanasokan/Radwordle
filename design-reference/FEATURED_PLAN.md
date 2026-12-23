@@ -31,6 +31,14 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] S06 Privacy page
 - [ ] A01 Organ system data
 - [ ] A02 Random puzzle and organ systems in the archive
+- [ ] D01 Quick speed fixes
+- [ ] D02 Tokens and shared parts
+- [ ] D03 Sound
+- [ ] D04 Header
+- [ ] D05 Daily game, desktop
+- [ ] D06 Daily game, phone
+- [ ] D07 Results, stats and the other pages
+- [ ] D08 Speed and smoothness check (with C18)
 - [ ] C17 Cases loaded and scheduled (Kishan)
 - [ ] C18 Device and regression pass
 - [ ] C19 Go-live PR (Kishan merges)
@@ -42,10 +50,25 @@ Kishan's rule: **extra high** for anything that touches player data, game logic 
 
 | Level | Chunks |
 |---|---|
-| Extra high | C01, C02, C08, C11, C13, C16, C17, C18, S01, S02, S03, S04, S05 |
-| High | C03, C04, C05, C06, C07, C09, C10, C12, C14, C15, C19, S06, A01, A02 |
+| Extra high | C01, C02, C08, C11, C13, C16, C17, C18, S01, S02, S03, S04, S05, D05, D06, D07 |
+| High | C03, C04, C05, C06, C07, C09, C10, C12, C14, C15, C19, S06, A01, A02, D01, D02, D03, D04, D08 |
 
 C13 is extra high because it edits the file that holds the daily game loop. C17 and C18 are because they touch the live database and are the last check on players' stats.
+
+### Order of work
+A chunk starts only when everything it needs is merged. Its own section may add detail.
+
+| Stage | Chunks | Waits for |
+|---|---|---|
+| 1. Safety and base | C01, then D01, S06 | the test database, for C01's browser tests (§2.4) |
+| 2. Look | D02, then D03, then D04 | Kishan's approval of the new look (§8, item 8) |
+| 3. Featured Case | C02 to C12, in order | C06 and later need D02 |
+| 4. Daily game | D05, D06, D07, then C13 | D03, D04 |
+| 5. Around the game | C14, C15, C16, A01, A02 | A01 needs C02 and the reviewed list; A02 needs C14, D07 and A01 |
+| 6. Sync | S01, S02, S03, S04, S05 | S01 needs C11; S03 needs D05 to D07, C13 and C16; S05 needs Kishan's Google setup |
+| 7. Release | C17, then C18 with D08, then C19 | everything above |
+
+Stages 3 and 4 can overlap.
 
 ## 1. What we are building
 
@@ -61,7 +84,7 @@ The Featured Case is a weekly puzzle beside the daily game. Every Sunday at midn
 
 ## 2. Goals and limits (every chunk)
 
-**Goal:** add everything in §1 to the live site without changing the daily game's rules, what it saves, or anyone's stats. The limits below apply to every chunk. **Sync has one exception, for `radiordle_game_day_*`, set out in §9.2.** It never writes the stats keys.
+**Goal:** add everything in §1 to the live site without changing the daily game's rules, what it saves, or anyone's stats. The limits below apply to every chunk. **Sync has one exception, for `radiordle_game_day_*`, set out in §9.2.** It never writes the stats keys. The redesign changes how the daily game looks, moves and sounds, not its rules or what it saves.
 
 ### 2.1 Never touch
 | Area | Limit |
@@ -87,6 +110,8 @@ Anyone can read every file, branch, commit message and PR on GitHub.
 4. `/featured` in `app/sitemap.ts` (C09), CI branch filters (C01) and `CLAUDE.md` (C00).
 5. For sync (§9): `GamePage` passes its existing `onGameStateChange` events to `SyncProvider` and may reload an unplayed game (S03); the stats modal, results card and archive read their numbers through `getDisplayStatistics()` (S03); one header button, one menu item and one line in the stats modal (S04); the privacy text (S06).
 6. For the archive (§10): Another random puzzle on the archive results card (A02).
+7. For the redesign (§11): layout, styling and sound calls in `GamePage`, `GameClient`, `DiagnosisAutocomplete`, `TopBar`, `ImageZoomModal`, the modals, and the About, Install and archive pages (D02 to D07).
+8. The time at which the daily results card opens (D05), and when the annotated image and the home page's own data are downloaded (D01).
 
 If a chunk seems to need any other daily change, stop and ask Kishan.
 
@@ -94,7 +119,7 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
 1. **Branches.** Integration branch: `feature/featured-case` (off `main`). Each chunk: branch `fc/NN-slug` (`fc/s01-slug` and so on for the S, A and D chunks) off the latest `feature/featured-case`, and a PR **into `feature/featured-case`**.
    **Approval for each step:** when the checks are green, Claude Code gives Kishan a short plain summary (what changed, what to try, anything that touches daily code or player data) and waits. Once Kishan approves that step, Claude Code squash-merges its PR. An approval covers one step only. If the PR changes after approval, other than resolving a conflict with no change in behaviour, ask again.
    **Nothing built here may reach live players before C19.** Test runs and preview sites for this branch must use the test database, because a normal visit or a finished game writes to whichever database the site is connected to. Before C01 turns on the browser tests for this branch, point them at the test project with its own secrets. Until that project exists, run them locally with the database calls blocked.
-2. **Green before every PR:** `pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. From C01 on, the stats guard must pass. Daily tests may only change where C13 or C14 moves something, and that PR must say which.
+2. **Green before every PR:** `pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. From C01 on, the stats guard must pass. Daily tests may only change where C13, C14 or a D chunk moves something, and that PR must say which.
 3. **Migrations.** Write them as files under `supabase/migrations/`. Do not run them against any remote database. Kishan applies them (§4.4).
 4. **Local work uses the test database**, never the live one (§4.4). Playwright must block every write to `game_results`, `puzzles`, `puzzle_schedule` and `featured_results` with `page.route('**/rest/v1/<table>*')`, and every `sync_*` database function, and fail if one gets through.
 5. **No new runtime dependencies** in the app bundle without asking (no DICOM, chart, animation or video libraries). Dev-only tools for scripts are fine: `sharp`, `@aws-sdk/client-s3`, `zod`, `tsx`, `csv-parse`.
@@ -114,13 +139,13 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
 - Stage 0 is visible from the start. Stage *k* (1–5) becomes visible after *k* wrong guesses.
 - What a stage contains comes only from the data: every series, the hint and every lab panel with `stage_order = k`, and every caption with `caption_stage_order = k`. There is no case-type field.
 - A **caption** (study description or slide caption) has its own stage, the same as its picture's or later. A stage with only a caption behaves like a hint-only stage.
-- A stage may be **empty**. The wrong guess still counts, the bar shakes and the toast shows, and nothing else appears: no ring, no picture switch. None of the 69 puzzles has an empty stage today, but the code must allow it.
+- A stage may be **empty**. The wrong guess still counts, the nudge plays and the toast shows, and nothing else appears: no ring, no picture switch. None of the 69 puzzles has an empty stage today, but the code must allow it.
 - A case with all series at stage 0 is an "all open" case; that needs no special code.
 - **Unlock sequence after a wrong guess** (mobile and desktop):
-  1. 0 ms: the guess bar shakes (0.32 s) and the result toast appears (shown 2.6 s).
-  2. 380 ms: the new stage appears. New clue cards slide in (0.36 s). The new path dot pops (0.5 s). For 2.2 s, a ring marks the newest card: `0 0 0 2px rgba(201,178,245,.9), 0 0 18px rgba(201,178,245,.45)`.
+  1. 0 ms: the card for the guess just made nudges sideways (0.28 s) and the result toast appears (shown 2.6 s).
+  2. At the same moment, with no wait: the new stage appears. New clue cards fade in as in §11.6 (0.22 s). The new path dot pops (0.5 s). An amber border marks the newest card.
   3. If the stage adds a picture, the viewer switches to it with a 0.34 s crossfade. A hint-only stage leaves the viewer on the picture the player had open.
-- A correct guess ends the game: toast "Correct!", then the results card opens after 1200 ms. The 6th wrong guess ends the game the same way.
+- A correct guess ends the game: toast "Correct!", then the results card opens after 900 ms. The 6th wrong guess ends the game the same way.
 - When the game is over, every stage (0–5) is shown, so players can review the whole case.
 
 ### 3.3 Feedback
@@ -278,30 +303,32 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 
 ## 6. Design spec
 
+**Read §11 with this section.** §11 decides surfaces: colour fills, borders, shadows, blur, background, button style, header size, motion and sound. This section decides Featured Case layout, content, order and wording. Where a value below or in the screenshots shows glass, blur, glow, gradients or a DICOM layer, use §11.2 instead. The lab card's own colours (§6.8) stay.
+
 Match `design-reference/featured/screens/*.png`; take exact values from the prototype source (file named in each chunk). Fonts stay **Baloo 2** (headings, buttons) and **Inter** (body).
 
 ### 6.1 Colour tokens (`[data-mode="featured"]`)
 | Token | Value |
 |---|---|
-| Page background | `radial-gradient(120% 100% at 50% 30%, #2b1650 0%, #160b2a 58%, #0b0616 100%)` with a glow `linear-gradient(90deg, transparent 8%, rgba(177,140,240,.075) 42%, rgba(177,140,240,.075) 58%, transparent 92%)` |
-| DICOM layer | **Desktop only**: the existing `PageBackground` annotation overlay, tinted lavender (`rgba(205,185,255,a)` and `rgba(190,170,255,a)`). **Mobile: none** (plain purple background, no vignette, no grain) |
-| Glass header | `rgba(255,255,255,.06)`, `backdrop-filter: blur(14px) saturate(140%)`, bottom border `1px rgba(255,255,255,.14)`, shadow `0 4px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16)` |
+| Page background | Flat `--ground`, `#140b28` (§11.2) |
+| DICOM layer | None, on any screen (§11.2) |
+| Header | Solid `--bar` with a `--bar-line` border, no blur (§11.2) |
 | Sub bar | `linear-gradient(90deg, #3f2470, #6a3fb0 50%, #3f2470)` |
 | Clue card, not yet judged | `rgba(143,99,220,.3)`, border `1px rgba(255,255,255,.1)`, radius 12 |
 | Result colours | correct `#407763`, partial `#f6d656` (dark text), incorrect `#9e4a4a` (same as daily) |
 | Progress path | track `rgba(255,255,255,.12)` 2 px; fill `linear-gradient(90deg, #3f8a74, #5fc2a2)`; open dot `#5fc2a2`; current dot `#fbbf24` with `0 0 0 3px rgba(251,191,36,.35)`; desktop stubs `rgba(95,194,162,.6)`, current stub `#fbbf24` |
 | Submit button | `linear-gradient(#fbbf24, #f59e0b)`, text `#000`, glow `rgba(245,158,11,.45)` |
 | Desktop "Daily puzzle" button | same amber gradient, text `#000`, border `1px solid rgba(251,191,36,.6)` |
-| Mobile "Daily" button | glass: `rgba(255,255,255,.08)`, border `1px rgba(255,255,255,.16)`, white text |
+| Mobile "Daily" button | quiet button (§11.2), white text |
 | "See results" button | `linear-gradient(90deg, #8a5ad8, #b18cf0)`, text `#1a0d30` |
 | Selected study box (desktop) | `linear-gradient(#8f63dc, #6a3fb0)`, border `#c4a6f5` |
 | Menu panel | `rgba(36,20,64,.92)` + blur; Archive and Install items `#fbbf24` |
 | Text muted | `#b9a8d9`, citation `#a995cc`, links `#c9b2f5` |
 
 ### 6.2 Header
-- **Mobile** (Featured page): 56 px glass bar: menu button (44 px, left), wordmark centred (icon 34 px + "Radiordle" Baloo 800 23 px), glass **Daily** button (right). Then a 30 px purple sub bar: Radiopaedia mark (16 px), "Radiopaedia Featured Case", "·", "#12" (Baloo 700 13 px).
-- **Desktop** (Featured page): 84 px glass bar: left group Stats, About (i), Feedback, **Archive** (amber outline `#f59e0b`, bg `rgba(245,158,11,.12)`, text `#fbbf24`); wordmark centred (icon 46 px + 30 px text); right **Daily puzzle** amber button. Then a 34 px sub bar (15 px text).
-- Mobile menu items, in order: Archive (amber, with icon), Install (amber), About, Feedback, Stats. Stats before the game ends shows the toast "Your stats will appear once you finish the case".
+- **Mobile** (Featured page): 60 px solid bar: menu and sound buttons (left), wordmark centred (icon 34 px + "Radiordle" Baloo 800 23 px), quiet **Daily** button (right). Then a 30 px purple sub bar: Radiopaedia mark (16 px), "Radiopaedia Featured Case", "·", "#12" (Baloo 700 13 px).
+- **Desktop** (Featured page): 72 px solid bar with the same buttons as the daily (§11.3): left Archive (amber text), Stats, Save progress; wordmark centred (icon 46 px + 30 px text); right sound, About, Feedback, **Daily puzzle** amber button. Then a 34 px sub bar (15 px text).
+- Mobile menu items, in order: Archive (amber, with icon), Save progress, Install (amber), Stats, About, Feedback. Stats before the game ends shows the toast "Your stats will appear once you finish the case".
 
 ### 6.3 Mobile Featured page (file: `Challenge.dc.html`; screen `01`)
 Top to bottom, 24 px side padding, 342 px content width on a 390 px phone (fluid on other widths):
@@ -314,7 +341,7 @@ Top to bottom, 24 px side padding, 342 px content width on a 390 px phone (fluid
 
 ### 6.4 Desktop Featured page (file: `ChallengeDesktop.dc.html`; screens `02`–`04`)
 - Two columns, centred, 40 px gap. Left: viewer 650 px; under it the **study row**: a dot-and-stub path (18 px) above one box per picture series (58 px tall, radius 12, 10 px gap). Open box: label (Baloo 700 16) and a sub line (e.g. "120 images", "PA chest"); a small yellow dot `#f6d656` marks a newly unlocked box until it is opened. **Locked box: dashed 2 px border `rgba(255,255,255,.16)`, bg `rgba(255,255,255,.03)`, a lock icon only, no text.**
-- Right column (520 px): guess pills (one per guess, result colour, "1. Community-acquired pneumonia"), then clue and hint cards **oldest first** (16 px text), then lab cards, then captions. Before any guess, a dashed box under the clue reads exactly: `Each wrong guess unlocks more: a clue, new imaging, labs or a pathology slide.` Then the guess bar. After the game only, the citation line with `CC BY-NC-SA 3.0` shows below it.
+- Right column (520 px): guess pills (one per guess, result colour, "1. Community-acquired pneumonia"), then clue and hint cards **oldest first** (16 px text), then lab cards, then captions. Stages not yet reached show as empty dashed bubbles under the clues, with only their number (§11.4 style). Then the guess bar. After the game only, the citation line with `CC BY-NC-SA 3.0` shows below it.
 - Toast at the top of the viewer column.
 
 ### 6.5 Featured results card (file: `ChallengeResults.dc.html`; screens `01`, `04`, `08`)
@@ -330,7 +357,7 @@ Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 
 9. Share (purple gradient) and Copy; **Full case ↗** (lavender `linear-gradient(90deg, #d9c8fa, #c0a5f2)`, text `#1a0d30`, opens `radiopaedia_url` in a new tab); then two buttons: **Daily puzzle** and **Archive** (amber outline).
 10. Credits for every picture with `source_*` fields: its `source_credit` line, linked to `source_url`, with the license linked to `source_license_url`. Open licenses require this; never hide it.
 
-**Reveal animation:** squares flip in one by one (start 220 ms, every 140 ms, 0.42 s each); the path draws left to right (0.5 s), starting 120 ms after the last square; the rest rises in, in order (0.36 s, 80–90 ms apart); stats and distribution bars **count up** from 0 over 900 ms (cubic ease-out) once the rows have risen. Reduced motion: everything appears at once with final numbers.
+**Reveal animation:** squares flip in one by one (70 ms apart); the path draws left to right (0.5 s), starting 120 ms after the last square; the rest rises in, in order (0.36 s, 80–90 ms apart); stat numbers show at once and the distribution bars grow, using the times in §11.6. Reduced motion: everything appears at once with final numbers.
 
 ### 6.6 Viewer (file: `Viewer.dc.html`)
 - `StackViewer` (kind `stack`): wheel, vertical drag, slider rail on the right (mobile) or scrub bar along the bottom (desktop), arrow keys / PageUp / PageDown, cine play button (~12 fps), slice position remembered per series. Starts on `start_slice` or the middle slice. Throttle to animation frames and use relative pointer movement (the site sets `html { zoom }` on desktop).
@@ -352,18 +379,19 @@ Grouped by panel (uppercase 11 px panel name). Each row: test name; value in lar
 |---|---|---|
 | Entering `/featured` from the daily's Featured Case button | Purple circle wipe grows from the button (`clip-path: circle()` 0 → 150%, `cubic-bezier(.65,0,.35,1)`), then navigate | 550 ms, navigate at 560 ms |
 | `/featured` first paint | Purple overlay fades out | 500 ms |
-| Wrong or close guess | Guess bar shake; toast | 320 ms; 2.6 s |
-| Stage unlock | see §3.2 | 380 ms delay, 360 ms slide, 2.2 s ring |
+| Wrong or close guess | The card for that guess nudges; toast | 280 ms; 2.6 s |
+| Stage unlock | see §3.2 | no delay, 220 ms fade, amber border on the newest card |
 | Picture switch | Crossfade from 12% opacity and 1.02 scale | 340 ms |
 | Results card | see §6.5 | |
-| Daily results card | same flip, rise and count-up as §6.5, applied to the daily | |
+| Daily results card | see §11.6 (D07) | |
 Under `prefers-reduced-motion: reduce`: no wipe (navigate at once), no shake, fades of 120 ms at most, numbers shown final.
 
 ### 6.10 Daily page changes (files: `DailyMobile.dc.html`, `DailyDesktop.dc.html`, `DailyResults.dc.html`; screens `05`, `06`, `08`)
+- **The header itself is §11.3 (D04).** C13 adds the Featured Case button to it.
 - **Mobile header:** the right button becomes **Featured Case** (purple gradient, Baloo 700), with a 10 px yellow dot (`#f6d656`) while this week's case is unplayed. Archive moves into the menu as the first item (amber).
-- **Desktop header:** left group Stats, About, Feedback, Archive (amber outline, unchanged position); right: **Featured Case #12** purple button with the same dot.
+- **Desktop header:** right: **Featured Case #12** purple button with the same dot.
 - Clicking Featured Case runs the purple wipe (§6.9).
-- **Daily results card:** keeps everything it has, adds the §6.5 reveal and count-up, and adds two buttons at the bottom under a divider: **Radiopaedia Featured Case · #12 →** (purple) and **Play more in the Archive** (amber outline).
+- **Daily results card:** keeps everything it has, gets the §11.6 reveal in D07, and in C13 gets two buttons at the bottom under a divider: **Radiopaedia Featured Case · #12 →** (purple) and **Play more in the Archive** (amber outline).
 - Nothing about what the daily saves changes.
 
 ### 6.11 Archive (files: `Archive.dc.html`, `ArchiveDesktop.dc.html`; screens `05`, `07`)
@@ -428,9 +456,9 @@ Never modify or delete existing stats keys or tables.
 
 ### C06 Featured theme and shell
 - **Effort:** high.
-- **Read:** §6.1, §6.2, `Challenge.dc.html` header, `ChallengeDesktop.dc.html` header, `PacsBg.dc.html` (variants `featured` and `featured-plain`).
-- **Build:** `[data-mode="featured"]` tokens in `globals.css`; `PageBackground` variant `featured` (desktop with lavender DICOM layer, mobile plain); `FeaturedHeader` (glass bar + purple sub bar) for mobile and desktop; the purple entry overlay.
-- **Done when:** a `/featured` shell page with the header and background matches screens `01` and `02`; the daily page is pixel-identical to before (Playwright screenshot comparison).
+- **Read:** §6.1, §6.2, `Challenge.dc.html` header, `ChallengeDesktop.dc.html` header, §11.2, §11.3, `design-reference/redesign/Featured.dc.html`.
+- **Build:** the Featured theme from D02's `[data-mode="featured"]` tokens, with the plain background; `FeaturedHeader` (D04's header + purple sub bar) for mobile and desktop; the purple entry overlay.
+- **Done when:** a `/featured` shell page with the header and background matches the layout of screens `01` and `02` and the surfaces of `Featured.dc.html`; the daily page looks the same as before this chunk (Playwright screenshot comparison).
 
 ### C07 Lab card
 - **Effort:** high.
@@ -442,7 +470,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** extra high.
 - **Read:** §3.2–§3.4, `components/GameClient.tsx`, `lib/gameLogic.ts`, `components/DiagnosisAutocomplete.tsx`.
 - **Build:** `hooks/useFeaturedGame.ts` with its own state (6 guesses, stages, results). It imports `checkAnswer` from `lib/gameLogic.ts` and uses its result as is (§3.3). **Do not refactor `GameClient.tsx`** or move its loop into a shared hook: a little repeated code is safer than changing the game that holds everyone's streaks.
-- **Done when:** unit tests cover a win on each guess, a loss, repeats, a `partial` guess, an answer with a trailing space, and every kind of stage including empty; `git diff` shows no change to any daily file.
+- **Done when:** unit tests cover a win on each guess, a loss, repeats, a `partial` guess, an answer with a trailing space, and every kind of stage including empty; this chunk's own diff shows no change to any daily file.
 
 ### C09 Featured page, mobile
 - **Effort:** high.
@@ -453,8 +481,8 @@ Never modify or delete existing stats keys or tables.
 ### C10 Featured page, desktop
 - **Effort:** high.
 - **Read:** §6.4, `ChallengeDesktop.dc.html`, screens `02`–`04`.
-- **Build:** the desktop layout at ≥1024 px, the study row with locked boxes, guess pills, the empty-state text.
-- **Done when:** matches screens `02` and `03` at 1440 × 900 under the site's `html { zoom }` rules; pointer scrolling on the viewer works at every zoom level.
+- **Build:** the desktop layout at ≥1024 px, the study row with locked boxes, guess pills, the empty bubbles for stages not yet reached.
+- **Done when:** the layout matches screens `02` and `03` (surfaces as in §11.2) at 1440 × 900 under the site's `html { zoom }` rules; pointer scrolling on the viewer works at every zoom level.
 
 ### C11 Saving progress and results
 - **Effort:** extra high.
@@ -465,13 +493,13 @@ Never modify or delete existing stats keys or tables.
 ### C12 Featured results card
 - **Effort:** high.
 - **Read:** §6.5, `ChallengeResults.dc.html`, screens `04` and `08`.
-- **Build:** `components/featured/FeaturedResultsModal.tsx` with the reveal, count-up, desktop countdown (Eastern), share and copy, Full case link, image credits, "You beat N%" from the view.
-- **Done when:** matches the screens; the countdown reads correctly at 23:59:59 Saturday Eastern from a device set to another time zone (unit test with a fixed clock).
+- **Build:** `components/featured/FeaturedResultsModal.tsx` with the §11.6 reveal, desktop countdown (Eastern), share and copy, Full case link, image credits, "You beat N%" from the view.
+- **Done when:** the layout matches the screens; the countdown reads correctly at 23:59:59 Saturday Eastern from a device set to another time zone (unit test with a fixed clock).
 
 ### C13 Daily page changes
 - **Effort:** extra high.
 - **Read:** §6.9, §6.10, `DailyMobile.dc.html`, `DailyDesktop.dc.html`, `DailyResults.dc.html`, screens `05`, `06`, `08`.
-- **Build:** the Featured Case header button with the unplayed dot and the wipe; Archive into the mobile menu; the daily results card reveal and count-up; the two new buttons on the daily results card. Update `e2e/archive-mode.spec.ts` and any spec that clicked the old Archive button, and list them in the PR.
+- **Build:** the Featured Case header button with the unplayed dot and the wipe; the two new buttons on the daily results card. Needs D04 (header) and D07 (results card).
 - **Done when:** stats guard green; daily e2e green; a Playwright test clicks Featured Case and lands on `/featured`.
 
 ### C14 Archive
@@ -505,13 +533,13 @@ Never modify or delete existing stats keys or tables.
 - **Done when:** on a local Postgres 16, the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. The PR lists the steps for Kishan to apply it to the test project.
 
 ### S03 Sync on the device
-- **Effort:** extra high. **Needs:** S02, C13, and any D chunk that changes `GamePage`.
+- **Effort:** extra high. **Needs:** S02, C13, C16, D05, D06, D07.
 - **Read:** §9.2, §9.6, `components/GamePage.tsx`, `components/StatsModal.tsx`, `lib/statsRecovery.ts`.
 - **Build:** `SyncProvider`, the play log, sending and fetching, `getDisplayStatistics()`, the on/off setting.
 - **Done when:** the stats guard passes unchanged for a player who isn't connected, with no sync requests sent. When connected, the two stats keys change only through that device's own play. Playwright runs two browsers through: win on one and see it on the other, start on one and finish on the other, both offline on the same day, a recovered browser, an old result opened from the archive (adds nothing), and a server that is down (the game plays normally).
 
 ### S04 Save progress page and sync codes
-- **Effort:** extra high. **Needs:** S03, and the §11 shared styles.
+- **Effort:** extra high. **Needs:** S03, D02, D04.
 - **Read:** §9.1, §9.3 (shared computers), §9.7.
 - **Build:** `/sync` with every state in §9.7 except the Google buttons, the top bar and menu items, and the line in the stats modal. Keep `/sync` out of the sitemap and search engines.
 - **Done when:** Kishan approves the page on a phone and on desktop. Playwright covers create, connect, combine, use only saved progress, change the code (the old one stops working), remove a device, disconnect (its own numbers return) and delete.
@@ -535,10 +563,13 @@ Never modify or delete existing stats keys or tables.
 - **Done when:** the public key can't read the table, today's and future systems aren't returned, a mismatched answer is reported and not loaded, and `check` lists every past puzzle with no system.
 
 ### A02 Random puzzle and organ systems in the archive
-- **Effort:** high. **Needs:** A01, C14.
+- **Effort:** high. **Needs:** A01, C14, D07.
 - **Read:** §10, §6.11.
 - **Build:** the button, the chips with progress, and Another random puzzle on the archive results card.
 - **Done when:** tests cover random picks (never today, never finished, within the chosen system, none left), one random game adds 1 to archive stats and leaves the daily stats identical, and no system name appears on or in the page source of an unsolved puzzle in the normal archive.
+
+### D01 to D08 Site redesign
+See §11.9.
 
 ### C17 Cases loaded and scheduled (Kishan, with Claude Code helping)
 - **Effort:** extra high.
@@ -553,7 +584,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** extra high.
 - Starts only when every C, S, A and D chunk before it is merged.
 - **Upgrade test:** open the current live version of the site in a browser, play until it has real saved games, then load the new version in the same browser. Every stat, streak and past day must be the same, connected or not.
-- Full `pnpm lint && pnpm test && pnpm e2e && pnpm build`; manual pass on iPhone Safari, Android Chrome, iPad and desktop Chrome/Safari/Firefox using the checklist in the PR; Lighthouse on the daily page shows no regression of more than 5 points versus `main`.
+- Full `pnpm lint && pnpm test && pnpm e2e && pnpm build`; manual pass on iPhone Safari, Android Chrome, iPad and desktop Chrome/Safari/Firefox using the checklist in the PR; the speed limits in D08 are met.
 
 ### C19 Go-live
 - **Effort:** high.
@@ -561,7 +592,7 @@ Never modify or delete existing stats keys or tables.
 
 ## 8. Decided defaults and open items
 
-Decided (do not re-ask): 6 guesses; Sunday 00:00 Eastern release; one hint per stage; stage types as in §3.2; single vs stack pictures; new answers go into the shared `conditions` list; separate weekly streak by start time; results share text as in §3.5; purple theme with amber Submit and desktop Daily buttons, teal-and-amber path; no DICOM layer on mobile; no scanner sweep.
+Decided (do not re-ask): 6 guesses; Sunday 00:00 Eastern release; one hint per stage; stage types as in §3.2; single vs stack pictures; new answers go into the shared `conditions` list; separate weekly streak by start time; results share text as in §3.5; purple theme with amber Submit and desktop Daily buttons, teal-and-amber path; no DICOM layer; no scanner sweep.
 
 Also decided: the repo is public, so keys, the catalog and images stay out of it (§2.2), while readable answers are fine; the 69 finalized puzzles in `puzzles.json` are the content; empty stages are allowed; pathology slides may come from any open-license source with a credit; images are saved with the downloader in Kishan's local folder, with Radiopaedia's permission; the logo is a PNG; all credits (Radiopaedia and outside images) appear only after the game, as on the daily.
 
@@ -573,6 +604,10 @@ Open items for Kishan (the plan works with the defaults shown):
 5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
 6. **Organ systems.** Kishan reviews the 53 rows marked `check` in `organ_systems_draft.csv`, and supplies the first 16 days' answers, which aren't in that file. Needed before A01 loads data.
 7. **Privacy wording.** Kishan approves it in S06.
+8. **The new look.** Kishan approves the prototype, or says what to change. Needed before D02.
+9. **Sound on by default.** Default: yes, quiet, with a one-tap mute.
+10. **The Featured page differs from its approved screens:** same layout, but flat surfaces and no DICOM background, so that both games match. Default: yes.
+11. **Picture file names contain the diagnosis,** and anyone who opens the picture in a new tab can see it. Default: leave the existing files, and use neutral names for new ones. Not part of any chunk.
 
 ## 9. Progress sync
 
@@ -665,10 +700,10 @@ The second choice connects the device with a zero starting point and doesn't upl
 - If the Google account is already connected to a profile, connect this device to it, after the question in §9.3. If this device belongs to a different profile, offer to combine the two profiles, and delete the emptied one only after the move succeeds, in the same transaction.
 
 ### 9.6 On the device
-- New keys only: `radiordle_play_log` (mode, day, finished time and seconds of each game finished from this release on, with a sent mark) and `radiordle_sync_state` (last saved copy, `rev`, connected or not). The log is kept for every player, stays on the device until they connect, and is what makes later combining exact.
+- New keys only (besides `radiordle_sound`, which sync ignores): `radiordle_play_log` (mode, day, finished time and seconds of each game finished from this release on, with a sent mark) and `radiordle_sync_state` (last saved copy, `rev`, connected or not). The log is kept for every player, stays on the device until they connect, and is what makes later combining exact.
 - `components/SyncProvider.tsx` listens to `GamePage`'s existing `onGameStateChange`. It records a finish only when it sees a game go from unfinished to finished, never when an old result is opened. **The game loop in `GameClient.tsx` doesn't change.**
 - **Send:** after each guess (1 second delay) and at the finish. If offline, keep it in the log and retry on the next load, on `online`, and when the tab is shown again. The game never waits for sync.
-- **Fetch:** on load and when the tab is shown again, at most once a minute. If today's game arrives from another device before the player has guessed here, the game reloads with it. If they have guessed here, leave the game alone; the combining rules handle it.
+- **Fetch:** on load and when the tab is shown again, at most once a minute. If today's game arrives from another device before the player has guessed here, the game reloads with it, with no sounds or animations. If they have guessed here, leave the game alone; the combining rules handle it.
 - **Showing numbers:** `getDisplayStatistics()` returns `getStatistics()` unchanged when not connected, and the combined numbers when connected. It counts games not yet sent, so a win shows at once. The stats modal, the results card and the archive totals use it.
 - If the server says the device is no longer connected, go back to its own numbers and show "Sync is off on this device" once.
 - `NEXT_PUBLIC_SYNC_ENABLED` turns everything off, including the page and buttons, without a rollback.
@@ -676,7 +711,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 ### 9.7 The page and its buttons
 - **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats. **Mobile menu:** "Save progress" directly under Archive. Once connected, both read "Synced" with a small check.
 - One quiet line under the stats in the stats modal, only when not connected and at least 5 games are played: "Playing on another device? Save your progress". No popup.
-- Uses the site's visual style from §11, one centred column up to 560 px.
+- Built from the shared parts in §11.2, one centred column up to 560 px.
 
 | State | Content |
 |---|---|
@@ -712,3 +747,130 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 - **Data:** new table `puzzle_systems` (`puzzle_number` primary key, `system` with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns the day and system for past days only.
 - **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. 343 of them are among the 359 past days; the first 16 days (December 29 to January 13) aren't in that list. 53 are marked `check` because they fit two systems. Kishan reviews those before loading.
 - A puzzle with no system still appears in the normal archive and in unfiltered random play. `pnpm archive:systems check` lists any that are missing.
+
+## 11. Site redesign (chunks D01–D08)
+
+Ships in the same release as the weekly Featured Case. **The look needs Kishan's approval on the prototype before D02 starts**; D01 doesn't depend on it.
+
+- **Prototype:** the "Radiordle new look" canvas, https://claude.ai/artifact/NcmBGkEULRDc4nRKUiHniz. Source files are in `design-reference/redesign/`: `Main.dc.html` (daily, desktop, playable), `Mobile.dc.html` (daily, phone, playable), `Sounds.dc.html`, `Featured.dc.html` (Featured Case in this style). The other files are fixed states of the first two. In the source, `/_blob/def6…` is `logo.webp`. `/_blob/9a61…` is a sample case picture, which isn't in the repo because the repo is public (§2.2); use `public/placeholder-ct.png`.
+- **Where this section and §6 differ, this section wins on surfaces** (colour fills, borders, shadows, blur, background, button style, motion). §6 still wins on Featured Case layout, content, order and wording.
+
+### 11.1 Direction
+Playzebra.io is the reference for spacing and speed, not for looks. What makes it feel fast, checked on the live site: no blur anywhere, flat fills with 2 px borders, one narrow column with generous gaps, buttons that move under the finger in 80 ms, and result animations of 0.3–0.45 s with a slight overshoot. Radiordle keeps its own identity: navy, amber, Baloo 2 and Inter, its logo, and the green / yellow / red results. Don't copy Zebra's cream paper, monospace labels, ticket shapes or artwork.
+
+What slows radiordle.org today (one desktop load of the live site, Dec 23 2026):
+| Finding | Fix |
+|---|---|
+| `radle_icon.svg` is the biggest download on the page: 148 KB, a PNG wrapped in an SVG, shown at 46 px | 138 px WebP, 6 KB |
+| The home page downloads its own data a second time (35 KB), because the wordmark links to `/` and Next prefetches it | `prefetch={false}` on the wordmark |
+| The annotated image downloads at page load, before anyone has guessed | Request it when the guess box is first focused, or on the first guess if that comes sooner |
+| Header and menus use `backdrop-filter` blur | Solid fills |
+
+### 11.2 Tokens and shared parts (D02)
+CSS variables in `globals.css`, with the Featured values under `[data-mode="featured"]`. These replace the glass tokens. The sync page (§9) and the archive (§10) build on these too.
+
+| Token | Daily | Featured |
+|---|---|---|
+| `--ground` page | `#0b1328` | `#140b28` |
+| `--bar` header, modals | `#111b38` | `#1d1238` |
+| `--bar-line` | `#22305a` | `#38265f` |
+| `--panel` buttons, menus, dropdown | `#18244a` | `#2a1b4d` |
+| `--panel-2` open bubble, stat tile | `#1b2850` | `#2a1b4d` |
+| `--line` borders, empty bubbles | `#2d3e6e` | `#46307a` |
+| `--hover` | `#22315a` | `#38265f` |
+| `--muted` text | `#a9b8dc` | `#c6b4ec` |
+| Amber button / its edge | `#fbbf24` / `#b45309`, text `#1a1a1a` | same |
+| Purple button / its edge | `#7c4fd0` / `#4a2a85`, text `#fff` | same |
+| Results | `#407763`, `#f6d656` (dark text), `#9e4a4a` | same |
+
+- **Background:** the flat `--ground` colour. The DICOM text, rails, grain, vignette and glow go, on both the daily and the Featured page.
+- **Shape:** radius 12 buttons, 16 bubbles and guess bar, 18 picture, 22 modals; 2 px borders. A soft shadow only on things that float (menu, dropdown, toast).
+- **Spacing:** steps of 4; 8 between buttons, 10 between bubbles, 16 between blocks, 40 between columns.
+- **Components in `components/ui/`:** `Button` (amber, purple, quiet; a solid 4 px bottom edge that it presses into), `IconButton` (44 × 44), `Panel`, `ModalShell` (same props as today), `Bubble`. `AccentButton` and `GlassIconButton` are replaced everywhere and deleted.
+- Every control is at least 44 px, has a visible amber focus outline, and text contrast is at least 4.5:1. Results never rely on colour alone: each bubble also has a check, wave or cross.
+
+### 11.3 Header (D04)
+- **Desktop, 72 px:** left Archive (amber text), Stats, **Save progress** (built by §9); centre wordmark; right sound button, About, Feedback, Featured Case (purple, C13). Under 1180 px wide the left buttons show icons only.
+- **Phone, 60 px:** left menu and **sound button**, centre wordmark, right Featured. Menu order: Archive, Save progress, Install, Stats, About, Feedback. The prototype leaves out Install; keep it.
+- The sound button is always visible, so muting is one tap on every screen. The Featured header has the same buttons with "Daily puzzle" on the right.
+
+### 11.4 Daily game, desktop (D05)
+From 1024 px wide, two columns, vertically centred, 40 px gap. Below 1024 px: the same parts in one column, picture first.
+- **Left:** a square picture frame, `min(51vw, 660px, available height − 136px)`. The picture keeps its shape inside (`object-contain`). 3 px border: `--line` before the first guess, then the first guess's ring colour, as today. Zoom button bottom right. The toast sits at the top of the picture.
+- **Right (max 540 px):** "What's the Diagnosis?", **five bubbles**, then the guess bar. The column is as tall as the picture, and the bubbles share the space equally.
+- The page fits without scrolling at 1280 × 720 and larger.
+- These are final on-screen sizes. The site scales itself with `html { zoom }` (0.7 / 0.8 / 0.9), so divide by that factor, and use `--full-vh`, not `100vh`. Don't remove the zoom rules in this release; every page depends on them.
+
+**The five bubbles** are the five guesses, all on the page from the start:
+| Bubble | Before it's reached | Now | After its guess |
+|---|---|---|---|
+| 1 | — | "Start with the picture", amber border | Result colour, "You guessed …", result icon |
+| 2–5 | Empty, dashed, only its number | Hint 1–4, amber border | Result colour, hint, "You guessed …", result icon |
+
+This is today's colour rule made visible: a hint already takes the colour of the guess made after reading it. When the game ends, unused bubbles show their hints in the neutral style, as today. Space is reserved, so filling a bubble doesn't move the page. A long hint may grow its own bubble; it is never cut off. A puzzle with fewer than four hints shows the bubble with no hint text when it is reached. Screen readers hear the new hint through a polite live region.
+
+### 11.5 Daily game, phone (D06)
+Same parts in one column: header, picture (4:3), title, bubbles, guess bar. The bubbles scroll between the picture and the guess bar, and the current one scrolls into view after each guess and when the keyboard opens. The picture and the guess bar stay in place as they do now. Check at 390 × 664 (iPhone Safari with its bars) and 375 × 553, with the keyboard open and closed.
+
+### 11.6 Motion
+Only `transform` and `opacity` animate. Feedback starts in the same frame as the tap. Nothing loops.
+| Moment | Animation | Time |
+|---|---|---|
+| Press | Moves down 4 px into its edge | 80 ms |
+| Wrong or close | That bubble nudges sideways | 280 ms |
+| Next hint | Bubble fades in from 96% scale | 220 ms, `cubic-bezier(.3,1.4,.5,1)` |
+| Correct | Bubble pops, 95% to 102.5% to 100% | 320 ms, same curve |
+| Menu, modal | Rises 16 px; backdrop fades 140 ms | 260 ms |
+| Results | Opens 900 ms after the last guess; squares flip 70 ms apart, then bars grow | about 1 s |
+
+Changes to §3.2 and §6.9: the Featured page uses this table for press, wrong, unlock and results, **with no 380 ms wait before a new stage and no 2.2 s ring** (the amber border marks the newest card). It keeps the 0.34 s picture crossfade and the 550 ms purple wipe. The results card replaces the 1200 ms delay with 900 ms, and stat numbers show at once instead of counting up. Reduced motion: no movement, fades of 120 ms at most.
+
+### 11.7 Sound (D03)
+- `lib/sound.ts`, generated in the browser with Web Audio. No audio files and no new dependency. Take the notes from `Sounds.dc.html`: tap, wrong, close, new hint, correct, out of guesses, results. The Featured game uses the same set.
+- **On by default, quiet**, muted with one tap. Nothing sounds before the player's first tap or key press, and nothing plays on page load, when a saved game is restored, or when synced progress arrives.
+- The choice is saved on the device in one new key, `radiordle_sound` (`on` or `off`). It isn't player data: stats, recovery and sync ignore it.
+- If audio is missing or blocked, the game carries on silently. A sound never delays a guess.
+
+### 11.8 What stays the same
+The changes this redesign makes to §2.3, §3.2, §6 and the C chunks are already written into those sections.
+- **§2.1 stays in force.** `checkAnswer`, `handleSubmit`'s saving and submitting, `lib/localStorage.ts`, `lib/playerIdentity.ts`, stats and recovery keep their behaviour. The game is saved and submitted at the guess, never after an animation. `GamePage`'s `onGameStateChange` and `GameClient`'s props stay, because sync (§9) uses them.
+- **Wording that players and tests rely on stays:** "What's the Diagnosis?", "Diagnosis...", "Submit", "View Results", and the toast texts.
+- When a game reloads with progress from another device (§9.6), it plays no sounds and no animations.
+
+### 11.9 Chunks
+Effort, per Kishan: **extra high** for D05, D06 and D07, because they edit the files that hold the daily game; **high** for the rest.
+
+#### D01 Quick speed fixes (high)
+- **Build:** the three download fixes in §11.1 (logo, wordmark prefetch, annotated image).
+- **Done when:** a Playwright test shows that a fresh load requests no annotated image and no second copy of `/`; focusing the guess box requests the annotated image; a finished game that is reopened still shows it; the logo is under 10 KB and looks the same at 46 px on a 2× screen.
+
+#### D02 Tokens and shared parts (high)
+- **Read:** §11.2, `globals.css`, `components/ui/*`, `PageBackground.tsx`.
+- **Build:** the tokens, the components, the plain background, and a `/dev/ui` page (development only) showing every component in both themes.
+- **Done when:** Kishan approves `/dev/ui`; no `backdrop-filter` is left in the app; the stats guard and daily e2e tests pass.
+
+#### D03 Sound (high)
+- **Read:** §11.7, `Sounds.dc.html`.
+- **Build:** `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx`.
+- **Done when:** unit tests cover muted, saved choice, missing audio, and silence before the first tap; Kishan has listened on an iPhone and a laptop.
+
+#### D04 Header (high)
+- **Read:** §11.3, `TopBar.tsx`.
+- **Build:** the new header and phone menu, with room for §9's Save progress and C13's Featured Case.
+- **Done when:** it matches the prototype at 1440, 1180, 1024 and 390 px with nothing overlapping at 360 px; every item works by keyboard; e2e specs that used the old Archive button are updated and listed in the PR.
+
+#### D05 Daily game, desktop (extra high)
+- **Read:** §11.4, §11.6, `Main.dc.html`, `GamePage.tsx`, `GameClient.tsx`, `DiagnosisAutocomplete.tsx`.
+- **Build:** the two columns, the bubbles, the guess bar, sound calls, and the 900 ms results timing. Archive days use the same page.
+- **Done when:** e2e covers a win on guess 1, a win on guess 3 with a close guess, a loss, and a refresh in the middle of a game and during the 900 ms wait (the result is already saved); filling a bubble causes no layout shift; it fits at 1280 × 720; portrait, square and wide pictures look right; the saved game, stats and submitted result are identical to `main` for the same guesses (stats guard).
+
+#### D06 Daily game, phone (extra high)
+- **Read:** §11.5, `Mobile.dc.html`.
+- **Done when:** a full game works at both phone sizes in §11.5; the picture and guess bar never leave the screen with the keyboard open; Kishan has tried it on a real iPhone and an Android phone.
+
+#### D07 Results, stats and the other pages (extra high)
+- **Build:** the results card, stats, feedback, cookie banner, recovery message, zoom view, About and Install in the new style. The results card keeps everything it has today, including the citation, About this condition, How You Compare and Learn More (the prototype shows a shorter card).
+- **Done when:** every modal and page is checked at 1440 and 390 px, and no old style is left.
+
+#### D08 Speed and smoothness check (high, with C18)
+- **Done when,** compared with `main` on the same machine and puzzle: the first load downloads at least 150 KB less, not counting the Featured Case button; JavaScript on the daily page grows by no more than 15 KB compressed; layout shift during a full game is 0.02 or less; a guess shows its result within 100 ms at 4× CPU slowdown; the mobile Lighthouse score is no lower.

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sounds and motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0b1328}
+a{color:#fbbf24}a:hover{color:#fcd34d}
+.b{cursor:pointer;transition:transform 80ms,box-shadow 80ms;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.e{box-shadow:0 4px 0 var(--e)}.e:active{transform:translateY(4px);box-shadow:0 0 0 var(--e)}
+.f:hover{background:#22315a!important}.f:active{transform:translateY(1px)}
+.b:focus-visible,input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.o:hover{background:#2a3b69!important}
+@keyframes nudge{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes fill{from{opacity:0;transform:scale(.96)}}
+@keyframes pop{0%{transform:scale(.95)}55%{transform:scale(1.025)}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes flip{from{transform:rotateX(90deg)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fade{from{opacity:0}}
+.nudge{animation:nudge .28s ease}.fill{animation:fill .22s cubic-bezier(.3,1.4,.5,1)}.pop{animation:pop .32s cubic-bezier(.3,1.4,.5,1)}
+.up{animation:up .26s cubic-bezier(.2,.9,.3,1.1)}.fade{animation:fade .14s ease-out}.flip{animation:flip .26s ease-out backwards}.grow{animation:grow .45s cubic-bezier(.2,.8,.2,1) backwards;transform-origin:left}
+@media (prefers-reduced-motion:reduce){.nudge,.fill,.pop,.up,.flip,.grow{animation:none}}
+
+</style>
+</helmet>
+<div style="position: relative; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #0b1328; color: #fff; font-family: Inter, system-ui, sans-serif; width: 640px; height: 700px; padding: 36px; gap: 20px"><h1 style="margin: 0; font: 800 30px/1.1 'Baloo 2', sans-serif">Sounds and motion</h1><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px"><li style="display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 12px 18px 14px 14px; border-radius: 16px; background: #18244a"><button type="button" class="b e" onClick="{{p.tap}}" aria-label="Play the Tap sound" style="--e: #b45309; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fbbf24; color: #1a1a1a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font: 700 19px/1.2 'Baloo 2', sans-serif">Tap</strong><span style="font-size: 15px; color: #c3cfea">Picking a diagnosis, opening a menu</span></span><span style="font-size: 14px; color: #a9b8dc">80 ms press</span></li><li style="display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 12px 18px 14px 14px; border-radius: 16px; background: #18244a"><button type="button" class="b e" onClick="{{p.wrong}}" aria-label="Play the Not quite sound" style="--e: #b45309; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fbbf24; color: #1a1a1a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font: 700 19px/1.2 'Baloo 2', sans-serif">Not quite</strong><span style="font-size: 15px; color: #c3cfea">The bubble turns red and nudges</span></span><span style="font-size: 14px; color: #a9b8dc">280 ms</span></li><li style="display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 12px 18px 14px 14px; border-radius: 16px; background: #18244a"><button type="button" class="b e" onClick="{{p.close}}" aria-label="Play the Close sound" style="--e: #b45309; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fbbf24; color: #1a1a1a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font: 700 19px/1.2 'Baloo 2', sans-serif">Close</strong><span style="font-size: 15px; color: #c3cfea">The bubble turns yellow and nudges</span></span><span style="font-size: 14px; color: #a9b8dc">280 ms</span></li><li style="display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 12px 18px 14px 14px; border-radius: 16px; background: #18244a"><button type="button" class="b e" onClick="{{p.hint}}" aria-label="Play the New hint sound" style="--e: #b45309; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fbbf24; color: #1a1a1a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font: 700 19px/1.2 'Baloo 2', sans-serif">New hint</strong><span style="font-size: 15px; color: #c3cfea">The next bubble fills in</span></span><span style="font-size: 14px; color: #a9b8dc">220 ms</span></li><li style="display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 12px 18px 14px 14px; border-radius: 16px; background: #18244a"><button type="button" class="b e" onClick="{{p.correct}}" aria-label="Play the Correct sound" style="--e: #b45309; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fbbf24; color: #1a1a1a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font: 700 19px/1.2 'Baloo 2', sans-serif">Correct</strong><span style="font-size: 15px; color: #c3cfea">The bubble turns green and pops</span></span><span style="font-size: 14px; color: #a9b8dc">320 ms</span></li><li style="display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 12px 18px 14px 14px; border-radius: 16px; background: #18244a"><button type="button" class="b e" onClick="{{p.lose}}" aria-label="Play the Out of guesses sound" style="--e: #b45309; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fbbf24; color: #1a1a1a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font: 700 19px/1.2 'Baloo 2', sans-serif">Out of guesses</strong><span style="font-size: 15px; color: #c3cfea">The last bubble fills, then results</span></span><span style="font-size: 14px; color: #a9b8dc">900 ms</span></li><li style="display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 12px 18px 14px 14px; border-radius: 16px; background: #18244a"><button type="button" class="b e" onClick="{{p.results}}" aria-label="Play the Results sound" style="--e: #b45309; width: 48px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fbbf24; color: #1a1a1a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font: 700 19px/1.2 'Baloo 2', sans-serif">Results</strong><span style="font-size: 15px; color: #c3cfea">Squares flip in, then bars grow</span></span><span style="font-size: 14px; color: #a9b8dc">about 1 second</span></li></ul></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 640, "height": 700}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { muted: false }; }
+  componentWillUnmount() { if (this.ac) this.ac.close(); }
+  audio() {
+    if (!this.ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; this.ac = new A(); this.out = this.ac.createGain(); this.out.gain.value = 0.5; this.out.connect(this.ac.destination); }
+    if (this.ac.state === 'suspended') this.ac.resume();
+    return this.ac;
+  }
+  note(freq, at, len, vol, type, to) {
+    const ac = this.ac, t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + len + 0.02);
+  }
+  play(name) {
+    if (this.state.muted || !this.audio()) return;
+    const n = this.note.bind(this);
+    if (name === 'tap') n(620, 0, 0.05, 0.12, 'triangle');
+    if (name === 'wrong') { n(233, 0, 0.13, 0.32, 'sine'); n(175, 0.09, 0.2, 0.32, 'sine'); }
+    if (name === 'close') { n(392, 0, 0.12, 0.22, 'triangle'); n(494, 0.1, 0.2, 0.22, 'triangle'); }
+    if (name === 'hint') n(480, 0, 0.08, 0.16, 'sine', 860);
+    if (name === 'correct') [523, 659, 784, 1047].forEach((f, i) => n(f, i * 0.075, 0.34, 0.24, 'triangle'));
+    if (name === 'lose') { n(330, 0, 0.26, 0.22, 'triangle'); n(262, 0.2, 0.42, 0.22, 'triangle'); }
+    if (name === 'results') [0, 1, 2, 3, 4].forEach((i) => n(520 + i * 70, i * 0.07, 0.05, 0.1, 'triangle'));
+  }
+  renderVals() { const p = {}; ['tap', 'wrong', 'close', 'hint', 'correct', 'lose', 'results'].forEach((k) => { p[k] = () => this.play(k); }); return { p }; }
+}
+</script>
+</body>
+</html>
