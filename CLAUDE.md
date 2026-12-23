@@ -320,15 +320,17 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (57 tests across 11 files):
+**Test Structure** (63 tests across 12 files):
 ```
 e2e/
   fixtures/
     helpers.ts                        # Shared utilities, selectors, mocks
     fakeSupabase.mjs                  # Stands in for Supabase with invented puzzles
     globalTeardown.ts                 # Fails the run on a forbidden write or an outside address
+    productionSite.ts                 # Builds and serves the site for page-speed.spec.ts
   tests/
     stats-guard.spec.ts              # Players' existing data must not change, desktop and phone
+    page-speed.spec.ts               # What a visit downloads, on a production build
     first-time-user.spec.ts          # Cookie consent, full game flow, persistence
     losing-game.spec.ts              # 5 incorrect guesses, hints, game over
     archive-mode.spec.ts             # Archive browsing, separate stats, WON badge

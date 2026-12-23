@@ -27,7 +27,7 @@ export default function ArchivePage() {
           <Link href="/" className="flex items-center gap-1 drop-shadow-[0_6px_20px_rgba(0,0,0,0.6)] hover:opacity-90 transition-opacity">
             <div className="relative w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex-shrink-0">
               <Image
-                src="/radle_icon.svg"
+                src="/logo.webp"
                 alt="Radiordle Icon"
                 fill
                 className="object-contain"

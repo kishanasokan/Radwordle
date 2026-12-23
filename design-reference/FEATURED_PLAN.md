@@ -31,7 +31,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] S06 Privacy page
 - [ ] A01 Organ system data
 - [ ] A02 Random puzzle and organ systems in the archive
-- [ ] D01 Quick speed fixes
+- [x] D01 Quick speed fixes
 - [ ] D02 Tokens and shared parts
 - [ ] D03 Sound
 - [ ] D04 Header
@@ -220,7 +220,7 @@ The 69 finalized puzzles are in one file, `puzzles.json`, in Kishan's local fold
       upload.json                    written by the upload command; keep it
 ```
 
-**Folder matching.** The case is matched on `c037` only, and the picture on its leading number only. The week prefix and labels are for people, so reordering weeks or a typo in a label breaks nothing. Two folders matching the same case or number is an error.
+**Folder matching.** The case is matched on `c037` only, and the picture on its leading number only. The week prefix and labels are for people, so reordering weeks or a typo in a label breaks nothing. Two folders matching the same case or number is an error. Always show the label from puzzles.json. Eight labels were corrected after the folders were made (weeks 1, 26, 33, 36, 48, 51, 59 and 65), so a label can differ from its folder name. That is not an error or a warning.
 
 **Fields** (one object per puzzle) and where they go:
 
@@ -231,7 +231,7 @@ The 69 finalized puzzles are in one file, `puzzles.json`, in Kishan's local fold
 | `answer` | `answer` |
 | `conditions_name` | the exact existing guess-list row, or null if the name must be added |
 | `clue.which`, `clue.origin`, `vignettes` | `clue_vignette`, `clue_origin`, `vignette_broad`, `vignette_narrow`. `clue.text` must equal the chosen vignette |
-| `series[]` | `picture_no`, `label`, `kind`, `stage` → `stage_order`, `study_id`, `start_slice` (1-based as counted on Radiopaedia; convert, see §5). `slices` is the expected image count |
+| `series[]` | `picture_no`, `label`, `kind`, `stage` → `stage_order`, `study_id`, `start_slice` (1-based as counted on Radiopaedia; convert, see §5). `slices` is the number of files in the folder. `skip_slices` lists `[from, to]` ranges to leave out (blank, table only, planning image, exact repeat, or a pass Kishan chose to leave out), counted from 1 in natural filename order, both ends included. `slices_kept` is what remains. `skip_slices` is used only by the upload and isn't stored in the database |
 | `captions[]` | `caption`, `stage` → `caption_stage_order`, `origin`, on the series with that `picture_no`. At most one per picture |
 | `hint_options[]` | all 10 rows of `featured_hints`; `stage` null = unused. `hints[]` is the used subset and must agree |
 | `labs[]` | `panel` → `name`, `stage`, `values[]`. Ranges arrive as text: a number → `ref_low`/`ref_high`; anything else, such as `< 10`, → `ref_text`. Empty text → null |
@@ -245,7 +245,8 @@ From `pathology_sources.json`, matched on `catalog_n` and the picture number (or
 - `answer` present; clue is `broad` or `narrow`; stage 0 has at least one picture; pictures are numbered 1, 2, 3… without gaps.
 - Stages: pictures, captions and labs 0–5, hints 1–5, at most one hint per stage. A caption is never earlier than its picture. **An empty stage 1–5 is allowed** and only listed as a note.
 - `single`, `pathology` and `gross` folders hold exactly 1 image; `stack` holds 2 or more.
-- The image count matches `slices` (warning, not an error).
+- The image count matches `slices` (a warning, but an error when the series has `skip_slices`, because the ranges would then remove the wrong images).
+- `skip_slices` ranges are in order, don't overlap and stay within 1 to `slices`. `slices` minus the skipped images equals `slices_kept`. A `stack` keeps 2 or more.
 - Every `needs_source` picture has a source page, license and credit. A license with ND terms, or with NC terms that isn't Radiopaedia's own, stops that case until Kishan confirms.
 
 ### 4.4 The database
@@ -283,14 +284,15 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 
 ### 5.2 Image processing
 - Accept PNG, JPG or WebP, in natural filename order. Ignore `source.json`, `.DS_Store` and other non-image files. Apply EXIF rotation.
+- **Order:** remove `skip_slices` first, then crop, resize, thin stacks over 150, and pick the start image. Skipped images don't count toward the crop box or the 150. The files in Kishan's folder are never changed.
 - **Crop** uniform black borders. Work out **one crop box for the whole series** (the union over all slices), so the anatomy doesn't jump while scrolling. All slices in a series must end up the same size; if source sizes differ, pad to the largest with black.
 - **Resize**, never upscaling: stacks to 768 px on the long edge; `single`, `pathology` and `gross` to 1600 px, because players zoom into them. Convert to WebP quality 80, strip metadata.
-- **Stacks over 150 images** (46 of the drafts had one): keep 150 evenly spaced, always including the first and last.
-- `start_slice` counts from 1 in the original series. Convert it to the nearest kept image, counted from 0. Null = middle.
+- **Stacks over 150 images** (46 of the drafts had one): keep 150 evenly spaced, always including the first and last of the slices left after `skip_slices`.
+- `start_slice` counts from 1 in the original folder, before anything is skipped. Convert it to the nearest image that is still there, counted from 0. Null = the middle of the final set.
 - `thumb.webp` (160 px) per series, from the start image. One `preview-v<N>.webp` strip per case for the popups (12–16 frames of 240 px, from a stage 0 picture only, so it spoils nothing).
 
 ### 5.3 Upload
-- Path: `featured/c<NNN>-<token>/<NN>-<label-slug>/v<N>/<0000>.webp`. The token is 6 random characters, made once per case and kept in `upload.json`. It stops people finding next week's images by guessing the address. `upload.json` also stores each folder's content hash and version, so a local database and the live one share the same images.
+- Path: `featured/c<NNN>-<token>/<NN>-<label-slug>/v<N>/<0000>.webp`. The token is 6 random characters, made once per case and kept in `upload.json`. It stops people finding next week's images by guessing the address. `upload.json` also stores each folder's content hash and version, so a local database and the live one share the same images. The hash covers the images **and** `skip_slices`, so changing a range makes a new `v<N>` even when no file changed.
 - S3 API with `@aws-sdk/client-s3`: endpoint `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`. Env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Send `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable`, 8 at a time, retrying failures.
 - Unchanged folders are skipped. Changed images go to a new `v<N>`; existing objects are never overwritten or deleted.
 - **Order matters:** upload every image, then fetch the first, middle and last address of each series from `images.radiordle.org` and expect 200 and `image/webp`, and only then call `featured_save_case`. An interrupted upload therefore never leaves a broken case in the database.
@@ -446,14 +448,14 @@ Never modify or delete existing stats keys or tables.
 ### C03 Puzzle file reader and checker
 - **Effort:** high.
 - **Read:** §2.2, §4.3.
-- **Build:** `scripts/featured/puzzleSchema.ts` (zod), `loadPuzzles.ts` (joins the three files, matches folders, maps to the `featured_save_case` payload), `pnpm featured:check`. Tests use invented puzzles and cover each check in §4.3, `;`-separated study ids, a `< 10` range, a name with a trailing space, duplicate labels, a caption on a later stage and an empty stage.
-- **Done when:** run locally against the real data folder, `featured:check all` reads all 69 puzzles, reports 226 pictures and lists only missing images; a broken copy of the file gives a clear message for each rule.
+- **Build:** `scripts/featured/puzzleSchema.ts` (zod), `loadPuzzles.ts` (joins the three files, matches folders, maps to the `featured_save_case` payload), `pnpm featured:check`. Tests use invented puzzles and cover each check in §4.3, `;`-separated study ids, a `< 10` range, a name with a trailing space, duplicate labels, a caption on a later stage, an empty stage, a `skip_slices` range outside the folder, overlapping ranges, a wrong `slices_kept`, and a label that differs from its folder name.
+- **Done when:** run locally against the real data folder, `featured:check all` reads all 69 puzzles, reports 226 pictures and 23 series with skipped slices, 734 images in total, and lists only missing images; a broken copy of the file gives a clear message for each rule.
 
 ### C04 Upload and scheduling
 - **Effort:** high.
 - **Read:** §4.3, §4.4, §5.
 - **Build:** `featured:upload`, `featured:schedule`, `featured:unschedule`, `featured:status`, the R2 module, `lib/featuredImages.ts`, and the `/featured/preview/[week]` dev route (can render raw JSON until C09).
-- **Done when:** an invented case with a single image, a 200-image stack, a pathology image with an outside source, a later caption, two hints and a lab panel goes into a local database, and every image address built by `lib/featuredImages.ts` loads. Also: the stack has 150 images of identical size including the first and last; a second run uploads nothing; replacing one image makes `v2` and leaves `v1`; stopping halfway leaves the database unchanged; scheduling refuses a Monday; adding a name that already exists with a trailing space adds nothing. Clean up the invented case's database rows, and tell Kishan which test images to remove from R2.
+- **Done when:** an invented case with a single image, a 200-image stack, a pathology image with an outside source, a later caption, two hints and a lab panel goes into a local database, and every image address built by `lib/featuredImages.ts` loads. Also: the stack has 150 images of identical size including the first and last; a second run uploads nothing; replacing one image makes `v2` and leaves `v1`; stopping halfway leaves the database unchanged; scheduling refuses a Monday; adding a name that already exists with a trailing space adds nothing. A second invented stack of 400 images with `skip_slices` `[[1, 98], [354, 400]]` and no `start_slice` uploads 150 images, none of them from a skipped range, and starts in the middle of the kept part. Changing only its `skip_slices` makes `v2`. Clean up the invented case's database rows, and tell Kishan which test images to remove from R2.
 
 ### C05 Image viewer
 - **Effort:** high.
@@ -605,11 +607,11 @@ Also decided: the repo is public, so keys, the catalog and images stay out of it
 
 Open items for Kishan (the plan works with the defaults shown):
 1. **Preview sites.** Decided December 23: no separate test database, the new tables go into the regular one (§4.4). Still open: which database the Vercel preview sites use. If it's the live one, a game finished on a preview counts in the real results. Settle this before Kishan first tries a chunk on a phone, which is D02 at the earliest.
-2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed.
+2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed. Rechecked December 23 against the real schedule, assuming new dailies keep running in number order (puzzle 518 on June 15, 2027): starts from January 17 to February 14 have no clash. Starts from February 21 to April 11 put week 13 (Splenic rupture) within 28 days of daily puzzle 510. Recheck before C17.
 3. **Logo.** `public/radiopaedia-mark.png`, needed before C06. It shows at 16 px, so 64 px or larger with a transparent background is best. If the background is white, put it on a small white rounded square.
 4. **Sync code style.** Decided December 23: the player picks the first part, the site makes the rest (§9.1).
 5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
-6. **Organ systems.** Kishan reviews the 53 rows marked `check` in `organ_systems_draft.csv`, and supplies the first 16 days' answers, which aren't in that file. Needed before A01 loads data.
+6. **Organ systems.** Kishan reviews the 53 rows marked `check` in `organ_systems_draft.csv`. Needed before A01 loads data.
 7. **Privacy wording.** Kishan approves it in S06.
 8. **The new look.** Kishan approved the direction on December 23, with no blank bubbles on phones. The details are settled together before D02.
 9. **Sound on by default.** Default: yes, quiet, with a one-tap mute.
@@ -652,7 +654,7 @@ All rules live in one pure, tested file, `lib/sync/combine.ts`. The server store
 
 **Totals**
 - Played, won and guess distribution = the sum of all starting points, plus every game finished after them.
-- **Same day finished on two devices:** counted once, keeping the better result (a win over a loss, then fewer guesses). This applies only when both records are known to be the same mode. Older day records don't say whether they were played as the daily or from the archive. When connecting, compare with the player's own `game_results`: played on that day (Eastern) means daily, later means archive, no match means unknown. Unknown games are never deducted, so any error favours the player.
+- **Same day finished on two devices:** counted once, keeping the better result (a win over a loss, then fewer guesses). This applies only when both records are known to be the same mode. Older day records don't say whether they were played as the daily or from the archive. When connecting, compare with the player's own `game_results`: played on that day (Eastern) means daily, later means archive, no match means unknown. Each day is its own game, even when a puzzle ran on two days (1 to 16 did), so match on puzzle number and date. If it isn't clear which day a result belongs to, treat it as unknown. Unknown games are never deducted, so any error favours the player.
 - Average guess time adds each device's latest totals, using the larger value if a device ever reports less.
 
 **Daily streak**
@@ -768,15 +770,16 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 - It picks evenly among past days (never today) that the player hasn't finished, then opens the normal `/archive/[day]` page. It saves and counts exactly like any archive puzzle: archive stats go up, the daily streak doesn't change.
 - With an organ system chosen it picks from that system and reads "Random GI puzzle".
 - The results card for an archive game gets **Another random puzzle**, which keeps the chosen system.
+- Each day counts as its own puzzle. If a puzzle ran on two days, the player can get both (Kishan, December 23).
 - When none are left: "You’ve finished every puzzle here", and the button is disabled.
 - When connected, games finished on other devices count as finished.
 
 ### 10.2 Organ systems
 - Ten systems: **Chest, Cardiovascular, Neuro, Head and neck, GI, GU, OB/GYN, Breast, MSK, Endocrine**. One system per puzzle.
-- A row of chips, each with progress ("GI 24/69"), filters the archive. It works together with the All / Daily / Featured Case tabs: choosing a system switches to Daily.
+- A row of chips, each with progress ("GI 24/71"), filters the archive. It works together with the All / Daily / Featured Case tabs: choosing a system switches to Daily.
 - **Spoilers:** a system is a hint. The normal archive never shows the system of an unsolved puzzle, and neither does the puzzle page or an unfiltered random puzzle. Solved days show it. Under the chips, once one is chosen: "Knowing the organ system is a small hint."
-- **Data:** new table `puzzle_systems` (`puzzle_number` primary key, `system` with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns the day and system for past days only.
-- **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. 343 of them are among the 359 past days; the first 16 days (December 29 to January 13) aren't in that list. 53 are marked `check` because they fit two systems. Kishan reviews those before loading.
+- **Data:** new table `puzzle_systems` (`puzzle_number` primary key, `system` with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns the day, puzzle number and system for past days only. Progress counts days, not puzzles.
+- **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. 53 are marked `check` because they fit two systems. Kishan reviews those before loading.
 - A puzzle with no system still appears in the normal archive and in unfiltered random play. `pnpm archive:systems check` lists any that are missing.
 
 ## 11. Site redesign (chunks D01–D08)
