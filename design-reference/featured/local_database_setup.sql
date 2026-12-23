@@ -1,10 +1,10 @@
--- Test project only. Run once in the SQL editor of a NEW, EMPTY Supabase project.
+-- Local database only. Run once in a NEW, EMPTY database on your own computer, to try migrations on.
 -- Never run this on the live database. It stops if the daily tables already exist.
 -- It rebuilds the structure of the daily tables from the site's code and CSV exports, adds two
 -- invented daily puzzles, and holds no player data.
 do $$ begin
   if to_regclass('public.game_results') is not null or to_regclass('public.puzzles') is not null then
-    raise exception 'The daily tables already exist here. This file is only for a new, empty test project.';
+    raise exception 'The daily tables already exist here. This file is only for a new, empty local database.';
   end if;
 end $$;
 
@@ -60,12 +60,12 @@ insert into puzzles (puzzle_number, image_url, answer, difficulty, hint_1, hint_
   (2, '/placeholder-ct.png', 'Test diagnosis two', 'Easy', 'Test hint 1', 'Test hint 2', 'Test hint 3', 'Test hint 4', 'Test image');
 insert into conditions (name) values ('Test diagnosis one'), ('Test diagnosis two');
 
--- The test site reads and writes these tables with the public key.
+-- The site reads and writes these tables with the public key. On plain Postgres, create the roles
+-- anon, authenticated and service_role first.
 grant select on conditions, puzzles, puzzle_schedule, game_results, game_stats_overall, game_stats_by_puzzle,
   game_stats_guess_distribution, game_stats_guess_distribution_by_puzzle to anon, authenticated;
 grant insert on game_results, puzzle_schedule to anon, authenticated;
 grant update on puzzles to anon, authenticated;
 grant all on conditions, puzzles, puzzle_schedule, game_results to service_role;
 
--- Next: Table Editor > conditions > Insert > Import data from CSV, using an export of the live
--- conditions table. Then run the featured migration from supabase/migrations/.
+-- Next: run the migrations from supabase/migrations/.

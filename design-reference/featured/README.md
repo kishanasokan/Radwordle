@@ -49,8 +49,8 @@ The full database schema for the Featured Case, tested on Postgres 16 with all 6
 ## featured_conditions_template.sql
 The insert-only statement the upload command uses for a guess-list name that is still missing.
 
-## test_project_setup.sql
-Builds the daily tables in a new, empty Supabase test project (plan, §4.4). Never run it on the live database.
+## local_database_setup.sql
+Builds the daily tables in a new, empty database on your own computer, to try migrations on (plan, §4.4). Never run it on the live database.
 
 ## Where the prototype and plan differ
 The plan wins. In particular, no credit or citation appears until the game is over (§6.3), although the prototype shows one during play, and a caption can arrive on a later stage than its picture (§3.2).

@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.13.1",
   "scripts": {
     "dev": "next dev",
+    "dev:fake": "node e2e/fixtures/fakeSupabase.mjs next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

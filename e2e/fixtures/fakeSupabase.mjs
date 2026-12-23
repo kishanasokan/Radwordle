@@ -1,0 +1,188 @@
+/**
+ * A stand-in for Supabase, so the site can run without a database or keys.
+ *
+ * `pnpm dev:fake` runs this and starts the dev server connected to it, whatever .env.local says.
+ * The browser tests use the same command. It answers the site's reads with invented puzzles, for
+ * the server-rendered pages as well as the browser. Nothing is stored or sent anywhere.
+ *
+ * - A finished game may be sent to `game_results`: it is accepted and thrown away.
+ * - Every other write is refused.
+ * - In the browser tests it is also the browser's proxy, so a request to any address outside this
+ *   machine ends here.
+ *
+ * Refused writes and outside requests are listed at /__violations. globalTeardown.ts fails the
+ * run when that list isn't empty.
+ */
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+
+const EPOCH = Date.UTC(2025, 11, 29);
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+// A few days of margin, so a run across midnight Eastern still finds its puzzle.
+const DAYS = Math.floor((Date.now() - EPOCH) / MS_PER_DAY) + 3;
+
+const IMAGES = ['/placeholder-xray.png', '/placeholder-ct.png', '/placeholder-scan.png'];
+
+// Everyday terms, not the site's own list. The existing tests need matches for every entry in
+// SEARCH_TERMS (helpers.ts) and at least 40 names containing "a".
+const FINDINGS = ['fracture', 'effusion', 'tumor', 'carcinoma', 'edema', 'stenosis', 'hernia', 'abscess', 'nodule'];
+const PLACES = ['Femoral', 'Tibial', 'Pleural', 'Renal', 'Hepatic', 'Cardiac'];
+const OTHER_NAMES = ['Pneumonia', 'Pneumothorax', 'Pneumoperitoneum', 'Pneumomediastinum'];
+
+// The trailing space is deliberate: some real names have one.
+const ANSWERS = ['Invented diagnosis alpha', 'Invented diagnosis beta ', 'Invented diagnosis gamma'];
+
+const conditions = [
+  ...PLACES.flatMap((place) => FINDINGS.map((finding) => `${place} ${finding}`)),
+  ...OTHER_NAMES,
+  ...ANSWERS,
+]
+  .sort((a, b) => a.localeCompare(b))
+  .map((name, i) => ({ id: `condition-${i}`, name, created_at: '2026-01-01T00:00:00Z' }));
+
+const puzzles = Array.from({ length: DAYS }, (_, day) => ({
+  id: `puzzle-${day}`,
+  puzzle_number: day + 1,
+  image_url: IMAGES[day % IMAGES.length],
+  answer: ANSWERS[day % ANSWERS.length],
+  difficulty: 'Easy',
+  is_active: true,
+  status: 'active',
+  last_shown_day: day,
+  hint_1: 'Invented hint 1',
+  hint_2: 'Invented hint 2',
+  hint_3: 'Invented hint 3',
+  hint_4: 'Invented hint 4',
+  citation: 'Invented puzzle for browser tests',
+  learn_link: null,
+  annotated_image_url: null,
+  condition_description: null,
+  created_at: '2026-01-01T00:00:00Z',
+}));
+
+const guessRows = [20, 30, 15, 7, 3].map((wins, i) => ({ guess_count: i + 1, total_games: wins, wins }));
+
+const TABLES = {
+  conditions,
+  puzzles,
+  // Every day already has its puzzle, so the site never needs to write a schedule entry.
+  puzzle_schedule: puzzles.map((p, day) => ({
+    id: `schedule-${day}`,
+    day_number: day,
+    puzzle_id: p.id,
+    is_manual: false,
+  })),
+  game_results: [],
+  game_stats_overall: [{ total_games: 100, total_wins: 75, win_rate: 75, avg_guesses: 2.5, unique_players: 50 }],
+  game_stats_by_puzzle: puzzles.map((p) => ({
+    puzzle_number: p.puzzle_number,
+    times_played: 100,
+    wins: 75,
+    win_rate: 75,
+    avg_guesses: 2.5,
+  })),
+  game_stats_guess_distribution: guessRows,
+  game_stats_guess_distribution_by_puzzle: puzzles.flatMap((p) =>
+    guessRows.map((row) => ({ puzzle_number: p.puzzle_number, ...row }))
+  ),
+};
+
+const NOT_FILTERS = new Set(['select', 'order', 'limit', 'offset', 'columns']);
+
+/** The rows a PostgREST-style address asks for. Throws on a filter it doesn't know. */
+function selectRows(rows, params) {
+  let result = rows;
+  for (const [column, condition] of params) {
+    if (NOT_FILTERS.has(column)) continue;
+    if (!condition.startsWith('eq.')) {
+      throw new Error(`fakeSupabase.mjs only knows "eq" filters, got ${column}=${condition}`);
+    }
+    const wanted = condition.slice('eq.'.length);
+    result = result.filter((row) => String(row[column]) === wanted);
+  }
+  const offset = Number(params.get('offset') ?? 0);
+  const limit = params.has('limit') ? Number(params.get('limit')) : result.length;
+  return { total: result.length, page: result.slice(offset, offset + limit) };
+}
+
+export function createFakeSupabase() {
+  const violations = [];
+
+  const server = http.createServer((req, res) => {
+    const reply = (status, body, headers = {}) => {
+      res.writeHead(status, {
+        'content-type': 'application/json',
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': req.headers['access-control-request-headers'] ?? '*',
+        'access-control-allow-methods': '*',
+        'access-control-expose-headers': 'content-range',
+        ...headers,
+      });
+      res.end(body === undefined || req.method === 'HEAD' ? undefined : JSON.stringify(body));
+    };
+    const refuse = (what) => {
+      violations.push(what);
+      reply(403, { code: 'E2E', message: `Refused by the browser tests: ${what}` });
+    };
+
+    // A full address means the browser is using this server as its proxy.
+    if (/^https?:/.test(req.url)) return refuse(`request to ${req.method} ${req.url}`);
+
+    const url = new URL(req.url, 'http://fake');
+    if (url.pathname === '/__violations') return reply(200, violations);
+    if (req.method === 'OPTIONS') return reply(204);
+
+    const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
+    const isRead = req.method === 'GET' || req.method === 'HEAD';
+    if (!isRead) {
+      if (req.method === 'POST' && table === 'game_results') return reply(201);
+      return refuse(`write: ${req.method} ${url.pathname}`);
+    }
+
+    const rows = TABLES[table];
+    if (!rows) return reply(404, { code: 'PGRST205', message: `No fake data for ${url.pathname}` });
+
+    let selected;
+    try {
+      selected = selectRows(rows, url.searchParams);
+    } catch (error) {
+      return reply(400, { code: 'E2E', message: error.message });
+    }
+    const { total, page } = selected;
+    if (req.headers.accept?.includes('vnd.pgrst.object')) {
+      if (page.length !== 1) {
+        return reply(406, { code: 'PGRST116', message: `Expected 1 row, found ${page.length}` });
+      }
+      return reply(200, page[0]);
+    }
+    return reply(200, page, { 'content-range': `${page.length ? `0-${page.length - 1}` : '*'}/${total}` });
+  });
+
+  // How a browser asks a proxy for an https address.
+  server.on('connect', (req, socket) => {
+    violations.push(`request to https://${req.url}`);
+    socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+  });
+
+  return server;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const port = Number(process.env.FAKE_SUPABASE_PORT ?? 54399);
+  createFakeSupabase().listen(port, '127.0.0.1', () => {
+    console.log(`Made-up database on http://127.0.0.1:${port}. No real data is read or written.`);
+    const [command, ...args] = process.argv.slice(2);
+    if (!command) return;
+    const site = spawn(command, args, {
+      stdio: 'inherit',
+      // These win over .env.local.
+      env: {
+        ...process.env,
+        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}`,
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fake-anon-key',
+      },
+    });
+    site.on('exit', (code) => process.exit(code ?? 1));
+  });
+}

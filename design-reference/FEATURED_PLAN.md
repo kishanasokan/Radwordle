@@ -7,7 +7,7 @@ _Version 3, December 23, 2026. Adds progress sync (§9), archive additions (§10
 Status checklist (each chunk PR ticks its own box):
 
 - [x] C00 Plan in repo
-- [ ] C01 Stats guard
+- [x] C01 Stats guard
 - [ ] C02 Database
 - [ ] C03 Puzzle file reader and checker
 - [ ] C04 Ingest, upload and scheduling
@@ -60,7 +60,7 @@ A chunk starts only when everything it needs is merged. Its own section may add 
 
 | Stage | Chunks | Waits for |
 |---|---|---|
-| 1. Safety and base | C01, then D01, S06 | the test database, for C01's browser tests (§2.4) |
+| 1. Safety and base | C01, then D01, S06 | nothing |
 | 2. Look | D02, then D03, then D04 | going through the look's details with Kishan (§8, item 8) |
 | 3. Featured Case | C02 to C12, in order | C06 and later need D02 |
 | 4. Daily game | D05, D06, D07, then C13 | D03, D04 |
@@ -93,7 +93,7 @@ The Featured Case is a weekly puzzle beside the daily game. Every Sunday at midn
 | Existing database tables and views | `game_results`, `puzzles`, `puzzle_schedule`, `hints` and every existing view: no schema change, and no insert, update or delete from featured code. `conditions` may only receive **new rows** |
 | Daily scheduling | Featured code never calls `getPuzzleForDay`, `getTodaysPuzzle`, `createScheduleEntry` or `updatePuzzleLastShown`. The first two write to `puzzle_schedule` and `puzzles` when a day has no entry |
 | Daily game code | `lib/gameLogic.ts` existing functions, `lib/localStorage.ts`, `lib/playerIdentity.ts`, `lib/statsRecovery.ts`, `lib/statsCalculation.ts` and the game loop in `components/GameClient.tsx` keep their behaviour. The only daily files that change are listed in §2.3 |
-| `main` and the live site | No push or PR to `main` except C19. Claude Code merges chunk PRs into `feature/featured-case` only, after Kishan approves that step (§2.4). **Claude never merges anything into `main`, by any command,** and never changes the live database or the live website's settings. C17 live steps and the C19 merge are Kishan's |
+| `main` and the live site | No push or PR to `main` except C19. Claude Code merges chunk PRs into `feature/featured-case` only, after Kishan approves that step (§2.4). **Claude never merges anything into `main`, by any command,** and never changes the live website's settings. The live database may only receive a create-only migration, after a fresh backup and Kishan's approval of that step (§4.4). C17 live steps and the C19 merge are Kishan's |
 | Cloudflare R2 | Write only new objects under `featured/`. Never list-and-delete, overwrite, rename or change settings of anything else in the bucket |
 
 ### 2.2 The repository is public
@@ -118,10 +118,10 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
 ### 2.4 Working rules
 1. **Branches.** Integration branch: `feature/featured-case` (off `main`). Each chunk: branch `fc/NN-slug` (`fc/s01-slug` and so on for the S, A and D chunks) off the latest `feature/featured-case`, and a PR **into `feature/featured-case`**.
    **Approval for each step:** when the checks are green, Claude Code gives Kishan a short plain summary (what changed, what to try, anything that touches daily code or player data) and waits. Once Kishan approves that step, Claude Code squash-merges its PR. An approval covers one step only. If the PR changes after approval, other than resolving a conflict with no change in behaviour, ask again.
-   **Nothing built here may reach live players before C19.** Test runs and preview sites for this branch must use the test database, because a normal visit or a finished game writes to whichever database the site is connected to. Before C01 turns on the browser tests for this branch, point them at the test project with its own secrets. Until that project exists, run them locally with the database calls blocked.
+   **Nothing built here may reach live players before C19.** A normal visit or a finished game writes to whichever database the site is connected to. The browser tests therefore run on made-up data, with no database and no keys, and fail if anything tries to reach an outside address. Nobody plays on a preview site until it is known not to use the live database (§8, item 1).
 2. **Green before every PR:** `pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. From C01 on, the stats guard must pass. Daily tests may only change where C13, C14 or a D chunk moves something, and that PR must say which.
-3. **Migrations.** Write them as files under `supabase/migrations/`. Do not run them against any remote database. Kishan applies them (§4.4).
-4. **Local work uses the test database**, never the live one (§4.4). Playwright must block every write to `game_results`, `puzzles`, `puzzle_schedule` and `featured_results` with `page.route('**/rest/v1/<table>*')`, and every `sync_*` database function, and fail if one gets through.
+3. **Migrations.** Write them as files under `supabase/migrations/`. They only create new things, and `scripts/check-migrations.mjs` checks that in CI. Apply one to the live database only as §4.4 says.
+4. **Local work uses made-up data**, never the live database: `pnpm dev:fake` instead of `pnpm dev`. `pnpm e2e` uses the same data (`e2e/fixtures/fakeSupabase.mjs`). It accepts and throws away a finished daily game, refuses every other write, including every `sync_*` database function, and fails the run if one was tried. A chunk that needs more made-up answers adds them there.
 5. **No new runtime dependencies** in the app bundle without asking (no DICOM, chart, animation or video libraries). Dev-only tools for scripts are fine: `sharp`, `@aws-sdk/client-s3`, `zod`, `tsx`, `csv-parse`.
 6. **Respect `prefers-reduced-motion`** everywhere (see §6.9).
 7. Keep each chunk to its own scope. If something outside it looks wrong, note it in the PR description instead of fixing it.
@@ -248,12 +248,19 @@ From `pathology_sources.json`, matched on `catalog_n` and the picture number (or
 - The image count matches `slices` (warning, not an error).
 - Every `needs_source` picture has a source page, license and credit. A license with ND terms, or with NC terms that isn't Radiopaedia's own, stops that case until Kishan confirms.
 
-### 4.4 Test database, then live
-Kishan has agreed to a separate test project. It doesn't exist yet. It is a second Supabase project with the same structure, the guess list, two invented daily puzzles and no player data:
-1. Kishan creates the project and runs `design-reference/featured/test_project_setup.sql` in its SQL editor, then imports a CSV export of the live `conditions` table, and `new_conditions.csv`.
-2. `.env.local` points at the test project while building. After C02, Kishan applies the migration there.
-3. Scripts read `.env.featured.test` by default and `.env.featured.live` only with `--live`. They print the project address first, and `--live` asks the person to type `live`.
-4. Kishan applies the migration to the live database only in C17, after a backup. It creates new objects and changes none.
+### 4.4 The database
+Kishan decided on December 23 that the new tables go into the regular database, the one the live game uses, and not into a separate test project. They are all new, and nothing on the live site reads them before C19. That decision covers **adding** tables, views and functions. It doesn't cover changing or deleting anything that is already there, or adding rows to existing tables.
+
+**Applying a migration** (C02, S02 and A01, once each):
+1. Run the file on an empty local Postgres 16 first, after `design-reference/featured/local_database_setup.sql`, which builds the daily tables there. Test it there.
+2. `scripts/check-migrations.mjs` passes in CI.
+3. Kishan confirms a fresh backup exists and approves applying that exact file.
+4. Apply it in one transaction. Compare the existing tables, views, access rules and grants before and after: nothing may differ.
+
+**While building:**
+- `pnpm dev:fake` and `pnpm e2e` run the site on made-up data (§2.4, rule 4).
+- Scripts read `.env.featured.local` (a local database) by default and `.env.featured.live` only with `--live`. They print the database address first, and `--live` asks the person to type `live`.
+- Until C17, no script writes to the live database. That includes new names in `conditions`: the live daily shows them within a minute.
 
 Never develop against the live database.
 
@@ -283,7 +290,7 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 - `thumb.webp` (160 px) per series, from the start image. One `preview-v<N>.webp` strip per case for the popups (12–16 frames of 240 px, from a stage 0 picture only, so it spoils nothing).
 
 ### 5.3 Upload
-- Path: `featured/c<NNN>-<token>/<NN>-<label-slug>/v<N>/<0000>.webp`. The token is 6 random characters, made once per case and kept in `upload.json`. It stops people finding next week's images by guessing the address. `upload.json` also stores each folder's content hash and version, so the test and live databases share the same images.
+- Path: `featured/c<NNN>-<token>/<NN>-<label-slug>/v<N>/<0000>.webp`. The token is 6 random characters, made once per case and kept in `upload.json`. It stops people finding next week's images by guessing the address. `upload.json` also stores each folder's content hash and version, so a local database and the live one share the same images.
 - S3 API with `@aws-sdk/client-s3`: endpoint `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`. Env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Send `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable`, 8 at a time, retrying failures.
 - Unchanged folders are skipped. Changed images go to a new `v<N>`; existing objects are never overwritten or deleted.
 - **Order matters:** upload every image, then fetch the first, middle and last address of each series from `images.radiordle.org` and expect 200 and `image/webp`, and only then call `featured_save_case`. An interrupted upload therefore never leaves a broken case in the database.
@@ -415,7 +422,7 @@ Read design-reference/FEATURED_PLAN.md (all of it) and design-reference/featured
 The repo is public: never commit keys, the catalog CSV or case images.
 Then do chunk <ID> only, following its Read / Build / Done when.
 Branch off feature/featured-case as fc/<ID>-<slug>. Run the dev server and show me.
-Open the PR into feature/featured-case, summarize it, and wait for my approval before you squash-merge it. Never touch main, the live database or the live site.
+Open the PR into feature/featured-case, summarize it, and wait for my approval before you squash-merge it. Never touch main or the live site. Change the live database only as §4.4 says.
 Never modify or delete existing stats keys or tables.
 ```
 
@@ -426,15 +433,15 @@ Never modify or delete existing stats keys or tables.
 ### C01 Stats guard
 - **Effort:** extra high.
 - **Read:** §2, `.github/workflows/*.yml`, `lib/localStorage.ts`, `lib/playerIdentity.ts`, existing e2e specs.
-- **Build:** `__tests__/statsGuard.test.ts` (Vitest) and `e2e/stats-guard.spec.ts` (Playwright). They seed every existing key with realistic sample data (a 40-day history, a streak, archive stats, player hash in all three stores), then run: daily play, archive play, open/close every modal, and visit `/featured`, `/featured/1`, `/archive` (these routes may 404 for now; the test must still pass). Afterwards they assert each seeded key is **byte-for-byte identical**. Exception: keys the daily itself legitimately updates when the test plays today's daily; snapshot those after the daily step and compare from then on. Add `scripts/check-migrations.mjs`, run in CI, which fails if any file in `supabase/migrations/` contains `ALTER`, `DROP`, `DELETE`, `UPDATE` or `TRUNCATE` on a table not created in that same file (case-insensitive; `alter table featured_*` and `enable row level security` on new tables are allowed).
-  Run the migration check in CI. **Both workflows only run for `main` today: add `feature/featured-case` to their `push` and `pull_request` branches**, or no chunk PR is ever tested. The browser tests on this branch must use the test database (§2.4, rule 1), never the live one.
+- **Build:** `__tests__/statsGuard.test.tsx` (Vitest) and `e2e/tests/stats-guard.spec.ts` (Playwright). They seed every existing key with realistic sample data (a 40-day history, a streak, archive stats, player hash in all three stores), then run: daily play, archive play, open/close every modal, and visit `/featured`, `/featured/1`, `/archive` (these routes may 404 for now; the test must still pass). Afterwards they assert each seeded key is **byte-for-byte identical**. Exception: keys the daily itself legitimately updates when the test plays today's daily; snapshot those after the daily step and compare from then on. Add `scripts/check-migrations.mjs`, run in CI, which fails if any file in `supabase/migrations/` contains `ALTER`, `DROP`, `DELETE`, `UPDATE` or `TRUNCATE` on a table not created in that same file (case-insensitive; `alter table featured_*` and `enable row level security` on new tables are allowed).
+  Run the migration check in CI. **Both workflows only run for `main` today: add `feature/featured-case` to their `push` and `pull_request` branches**, or no chunk PR is ever tested. The browser tests run on made-up data (§2.4, rules 1 and 4), never on a real database.
 - **Done when:** the CI jobs run on the chunk's own PR; both tests pass; temporarily writing to `radiordle_statistics` in a scratch commit makes them fail (show this in the PR, then revert); the migration check catches a sample `UPDATE conditions`.
 
 ### C02 Database
 - **Effort:** extra high.
 - **Read:** §4.1, `design-reference/featured/featured_schema.sql`, `lib/supabase.ts`, `types/index.ts`.
 - **Build:** the migration file; `getAllConditions()` paging (§2.3, with a test that a list under 1,000 gives the same result and one of 1,500 comes back whole); TypeScript types in `types/featured.ts`; `lib/featured.ts` with `getLiveCase(today)`, `getCaseByNumber(n, today)`, `getArchiveCases(today)` (numbers, release days, status only; no answers), `submitFeaturedResult(input)`, `getCaseStats(caseNumber)`. A fixture mode, `FEATURED_FIXTURES=1` (ignored when `NODE_ENV=production`), makes `lib/featured.ts` return invented cases, because pages load their case on the server where Playwright can't intercept it. Pure helpers from §3.1 in `lib/gameLogic.ts` with tests. Tests using a mocked Supabase client for: hidden before Sunday, unused hints never selected, duplicate result ignored, `played_live` passed through.
-- **Done when:** the migration passes the C01 check; unit tests pass; the PR description lists the exact steps for Kishan to apply the migration to the test project (§4.4).
+- **Done when:** the migration passes the C01 check; unit tests pass; on a local Postgres 16, player, script and tamper access are each tested. Then the migration is applied to the live database as §4.4 says.
 
 ### C03 Puzzle file reader and checker
 - **Effort:** high.
@@ -446,7 +453,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** high.
 - **Read:** §4.3, §4.4, §5.
 - **Build:** `featured:upload`, `featured:schedule`, `featured:unschedule`, `featured:status`, the R2 module, `lib/featuredImages.ts`, and the `/featured/preview/[week]` dev route (can render raw JSON until C09).
-- **Done when:** an invented case with a single image, a 200-image stack, a pathology image with an outside source, a later caption, two hints and a lab panel goes into the test project, and every image address built by `lib/featuredImages.ts` loads. Also: the stack has 150 images of identical size including the first and last; a second run uploads nothing; replacing one image makes `v2` and leaves `v1`; stopping halfway leaves the database unchanged; scheduling refuses a Monday; adding a name that already exists with a trailing space adds nothing. Clean up the invented case's database rows, and tell Kishan which test images to remove from R2.
+- **Done when:** an invented case with a single image, a 200-image stack, a pathology image with an outside source, a later caption, two hints and a lab panel goes into a local database, and every image address built by `lib/featuredImages.ts` loads. Also: the stack has 150 images of identical size including the first and last; a second run uploads nothing; replacing one image makes `v2` and leaves `v1`; stopping halfway leaves the database unchanged; scheduling refuses a Monday; adding a name that already exists with a trailing space adds nothing. Clean up the invented case's database rows, and tell Kishan which test images to remove from R2.
 
 ### C05 Image viewer
 - **Effort:** high.
@@ -530,7 +537,7 @@ Never modify or delete existing stats keys or tables.
 - **Effort:** extra high. **Needs:** S01, C02.
 - **Read:** §9.9, §9.4, §9.5, `app/api/player-stats/route.ts`, `design-reference/featured/featured_schema.sql` (grants).
 - **Build:** the migration; routes under `app/api/sync/` to create, connect by code, fetch, send, rename or replace the code, remove a device, disconnect, download and delete; `lib/sync/server/keys.ts`.
-- **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local Postgres 16, the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. The PR lists the steps for Kishan to apply it to the test project.
+- **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local Postgres 16, the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. Then the migration is applied to the live database as §4.4 says.
 
 ### S03 Sync on the device
 - **Effort:** extra high. **Needs:** S02, C13, C16, D05, D06, D07.
@@ -574,9 +581,9 @@ See §11.9.
 ### C17 Cases loaded and scheduled (Kishan, with Claude Code helping)
 - **Effort:** extra high.
 
-1. Kishan backs up the live database and applies the featured, sync and archive migrations to it (§4.4). Nothing on the live site changes, because no live code uses the new tables yet.
-2. `featured:check all`, then `featured:upload all` to the test project. Play at least the first 8 weeks at `/featured/preview/<week>`.
-3. `featured:upload all --live`, then `featured:schedule --start <Sunday> --live`. If the start isn't January 17, first run the clash check in §8, item 2.
+1. Kishan takes a fresh backup of the live database. Check that the featured, sync and archive migrations are all in it (§4.4).
+2. `featured:check all`, then `featured:upload all --live`. The cases are saved as drafts, which players can't see. Any of the 38 new guess-list names still missing are added now, and the live daily shows those at once. Play at least the first 8 weeks at `/featured/preview/<week>`.
+3. `featured:schedule --start <Sunday> --live`. If the start isn't January 17, first run the clash check in §8, item 2.
 4. `pnpm archive:systems load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on.
 - **Done when:** `featured:status --live` shows at least 8 filled Sundays. The other puzzles can be uploaded later in batches.
 
@@ -597,7 +604,7 @@ Decided (do not re-ask): 6 guesses; Sunday 00:00 Eastern release; one hint per s
 Also decided: the repo is public, so keys, the catalog and images stay out of it (§2.2), while readable answers are fine; the 69 finalized puzzles in `puzzles.json` are the content; empty stages are allowed; pathology slides may come from any open-license source with a credit; images are saved with the downloader in Kishan's local folder, with Radiopaedia's permission; the logo is a PNG; all credits (Radiopaedia and outside images) appear only after the game, as on the daily.
 
 Open items for Kishan (the plan works with the defaults shown):
-1. **Test database.** Agreed; Kishan creates it before C01 turns on the browser tests for this branch, and before C02 at the latest (§4.4).
+1. **Preview sites.** Decided December 23: no separate test database, the new tables go into the regular one (§4.4). Still open: which database the Vercel preview sites use. If it's the live one, a game finished on a preview counts in the real results. Settle this before Kishan first tries a chunk on a phone, which is D02 at the earliest.
 2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed.
 3. **Logo.** `public/radiopaedia-mark.png`, needed before C06. It shows at 16 px, so 64 px or larger with a transparent background is best. If the background is white, put it on a small white rounded square.
 4. **Sync code style.** Decided December 23: the player picks the first part, the site makes the rest (§9.1).
@@ -741,7 +748,7 @@ Kishan's rule: **no player may lose progress, ever.** Kishan approved the except
 - Finished games and starting points can be added but never edited. The database refuses it, not just the website.
 - **Combining two profiles** copies everything into one, in one transaction, and compares the counts before finishing. The other profile is marked as combined and kept for 30 days.
 - **Delete saved progress** hides the profile at once and keeps it for 30 days, during which signing in or entering the code offers to restore it. After that it is erased. The page says so. Nothing else ever deletes a profile, however long it is unused.
-- Every migration only adds objects. Kishan takes a live backup before C17.
+- Every migration only adds objects, and is applied only after a fresh backup (§4.4). Kishan takes another live backup before C17.
 
 **Proof required** (S01 to S05, and again in C18)
 - The §9.3 promise holds for 1,000 random sets of devices, with sends repeated, reordered and lost.
