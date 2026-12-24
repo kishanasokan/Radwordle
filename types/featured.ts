@@ -87,6 +87,9 @@ export interface FeaturedArchiveCase {
   status: 'scheduled' | 'retired';
 }
 
+/** What the daily pages know about the Featured Case: the newest one that is out. */
+export type NewestCase = Pick<FeaturedArchiveCase, 'case_number' | 'release_day'>;
+
 export interface FeaturedResultInput {
   case_id: string;
   case_number: number;

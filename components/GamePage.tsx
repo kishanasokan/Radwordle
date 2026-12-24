@@ -12,9 +12,11 @@ import SoundButton from './ui/SoundButton';
 import StatsModal from './StatsModal';
 import FeedbackModal from './FeedbackModal';
 import ImageZoomModal from './ImageZoomModal';
+import { useFeaturedLink } from '@/hooks/useFeaturedLink';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { useSound } from '@/hooks/useSound';
 import { GameState, getStatistics, Statistics } from '@/lib/localStorage';
+import type { NewestCase } from '@/types/featured';
 
 interface GamePageProps {
   puzzle: Puzzle;
@@ -22,9 +24,12 @@ interface GamePageProps {
   conditions: Condition[];
   dayNumber: number;
   isArchive: boolean;
+  /** The Featured Case to link to. Without one, nothing on the page mentions it. */
+  newestCase?: NewestCase | null;
 }
 
-export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive }: GamePageProps) {
+export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive, newestCase }: GamePageProps) {
+  const featured = useFeaturedLink(newestCase);
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [showStats, setShowStats] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -133,6 +138,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
         <TopBar
           onStats={() => setShowStats(true)}
           onFeedback={() => setShowFeedback(true)}
+          action={featured.action}
         />
 
         {/* From 1024px: the picture on the left, and on the right a column of the same height with
@@ -240,6 +246,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
               learnLink={puzzle.learn_link}
               description={puzzle.condition_description}
               isArchive={isArchive}
+              featuredLink={featured.link}
               onGameStateChange={handleGameStateChange}
             />
           </div>
@@ -269,6 +276,8 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
           altText={`Puzzle ${puzzle.puzzle_number}${showAnnotated ? ' annotated' : ''}`}
         />
       )}
+
+      {featured.wipe}
     </div>
   );
 }

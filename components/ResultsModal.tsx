@@ -5,12 +5,14 @@ import { ChevronDown, Copy, ExternalLink, Share2 } from 'lucide-react';
 import { checkAnswer, MAX_GUESSES } from '@/lib/gameLogic';
 import { getStatistics } from '@/lib/localStorage';
 import { calculatePuzzlePercentile, getGlobalStats, getPuzzleGuessDistribution, type GlobalStats } from '@/lib/supabase';
+import type { FeaturedLinkProps } from '@/hooks/useFeaturedLink';
 import { useSound } from '@/hooks/useSound';
 import HowYouCompare, { winRate } from './HowYouCompare';
 import Button from './ui/Button';
 import GuessDistribution from './ui/GuessDistribution';
 import ModalShell from './ui/ModalShell';
 import StatRow from './ui/StatRow';
+import TextLink from './ui/TextLink';
 
 /**
  * ResultsModal: the results card of a finished daily or archive game (FEATURED_PLAN.md §11.9).
@@ -29,6 +31,8 @@ interface ResultsModalProps {
   dayNumber: number;
   puzzleNumber: number;
   isArchive: boolean;
+  /** Left out while no Featured Case is out, and then there is no link to it. */
+  featuredLink?: FeaturedLinkProps;
   onClose: () => void;
   onCopied: () => void;
 }
@@ -86,6 +90,7 @@ export default function ResultsModal({
   dayNumber,
   puzzleNumber,
   isArchive,
+  featuredLink,
   onClose,
   onCopied,
 }: ResultsModalProps) {
@@ -234,6 +239,17 @@ export default function ResultsModal({
               <ExternalLink size={16} aria-hidden="true" />
             </Button>
           )}
+        </div>
+
+        <div className="flex justify-center gap-8 pt-1.5 border-t-2 border-bar-line">
+          {featuredLink && (
+            <TextLink tone="purple" {...featuredLink}>
+              Featured Case
+            </TextLink>
+          )}
+          <TextLink tone="amber" href="/archive">
+            Archive
+          </TextLink>
         </div>
       </div>
     </ModalShell>

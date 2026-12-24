@@ -5,7 +5,7 @@ vi.hoisted(() => {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
 })
 
-import { getArchiveCases, getCaseByNumber, getCaseStats, getLatestCase, getLiveCase, submitFeaturedResult } from '@/lib/featured'
+import { getArchiveCases, getCaseByNumber, getCaseStats, getLatestCase, getLiveCase, getNewestCase, submitFeaturedResult } from '@/lib/featured'
 import type { FeaturedResultInput } from '@/types/featured'
 
 const SUNDAY = 342 // December 6, 2026
@@ -124,6 +124,19 @@ describe('reading cases', () => {
     expect(archive.map((c) => c.case_number)).toEqual([2, 1])
     expect(requests[0].url.searchParams.get('select')).toBe('case_number,release_day,status')
     expect(requests[0].url.searchParams.get('order')).toBe('release_day.desc')
+  })
+
+  it('tells the daily pages only the number and Sunday of the newest case that is out', async () => {
+    expect(await getNewestCase(SUNDAY)).toEqual({ case_number: 2, release_day: SUNDAY })
+    expect(await getNewestCase(SUNDAY - 1)).toEqual({ case_number: 1, release_day: SUNDAY - 7 })
+    expect(await getNewestCase(SUNDAY - 20)).toBeNull()
+  })
+
+  it('never stops a daily page from opening', async () => {
+    delete tables.featured_cases
+    expect(await getNewestCase(SUNDAY)).toBeNull()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
+    expect(await getNewestCase(SUNDAY)).toBeNull()
   })
 
   it('reports a database problem instead of showing "no case"', async () => {

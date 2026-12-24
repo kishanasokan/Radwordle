@@ -175,8 +175,10 @@ for (const { device, viewport } of [
         return player;
       });
 
-      await test.step('finishing a Featured Case changes nothing the daily has', async () => {
-        await page.goto('/featured');
+      await test.step('going to the Featured Case from the results card and finishing it changes nothing the daily has', async () => {
+        await page.goto('/');
+        await page.getByRole('dialog', { name: 'Game results' }).getByRole('link', { name: 'Featured Case' }).click();
+        await expect(page).toHaveURL('/featured');
         await guess(page, 'Femoral fracture');
         await guess(page, 'Invented diagnosis alpha');
         await expect(page.getByRole('dialog', { name: 'Featured Case results' })).toBeVisible();
