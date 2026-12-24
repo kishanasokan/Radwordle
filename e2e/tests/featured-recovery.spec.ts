@@ -58,7 +58,7 @@ for (const { device, viewport } of [
       // The game is over there, without the names of the guesses
       await page.goto('/featured');
       const results = page.getByRole('dialog', { name: 'Featured Case results' });
-      await expect(results).toContainText('Congratulations!');
+      await expect(results).toContainText(/Solved in \d of 6/);
       await results.getByRole('button', { name: 'Close' }).click();
       await expect(page.getByText('Solved in 3.')).toBeVisible();
       await expect(page.getByPlaceholder('Diagnosis...')).toHaveCount(0);

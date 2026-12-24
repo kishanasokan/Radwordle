@@ -64,7 +64,7 @@ function BarItem({ icon, label, highlight, ...rest }: ItemProps) {
       {...rest}
       title={label}
       className={
-        'flex items-center justify-center gap-2 h-11 min-w-11 lg:px-3.5 rounded-xl border-2 border-line bg-panel ' +
+        'flex items-center justify-center gap-2 h-11 min-w-11 lg:px-3.5 rounded-xl border-2 border-bar-button-line bg-panel ' +
         'hover:bg-hover font-baloo-2 font-bold text-[15px] cursor-pointer touch-manipulation ' +
         `active:translate-y-px motion-reduce:active:translate-y-0 ${highlight ? 'text-amber' : 'text-white'}`
       }

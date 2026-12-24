@@ -41,7 +41,7 @@ const props = { featuredCase: CASE, guesses: WON, won: true, stages: stagesOf(),
 const lost = { ...props, guesses: LOST, won: false }
 
 const number = (label: string) => screen.getByText(label).previousElementSibling?.textContent
-const path = () => screen.getByRole('img', { name: /^Stages you saw/ })
+const path = () => screen.getByRole('img', { name: /^Your guesses/ })
 
 beforeEach(() => {
   localStorage.clear()
@@ -58,13 +58,13 @@ describe('FeaturedResultsModal', () => {
   it('names the case, the result, the answer and its credit', () => {
     render(<FeaturedResultsModal {...props} />)
     expect(screen.getByText('Radiopaedia Featured Case · #3')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Congratulations!' })).toBeInTheDocument()
-    expect(screen.getByText(CASE.answer)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: CASE.answer })).toBeInTheDocument()
+    expect(screen.getByText('Solved in 3 of 6')).toBeInTheDocument()
     expect(screen.getByText(CASE.citation)).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Your guesses: incorrect, close, correct' }).children).toHaveLength(6)
     cleanup()
     render(<FeaturedResultsModal {...lost} />)
-    expect(screen.getByRole('heading', { name: 'Game Over' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: CASE.answer })).toBeInTheDocument()
+    expect(screen.getByText('Game Over · The answer was')).toBeInTheDocument()
   })
 
   it('reads the weekly stats, and shows this game in green', () => {
@@ -108,33 +108,35 @@ describe('FeaturedResultsModal', () => {
     })
   })
 
-  describe('the path of stages', () => {
-    it('has one node for each stage the player reached, and none for an empty one', () => {
+  describe('the squares', () => {
+    it('name what the player had just seen, and leave the unused ones blank', () => {
       render(<FeaturedResultsModal {...props} />)
-      expect(path()).toHaveAccessibleName('Stages you saw: CT, Clue, XR')
-      expect(path().querySelectorAll('.bg-ring-success')).toHaveLength(1)
+      expect(path()).toHaveAccessibleName('Your guesses: CT incorrect, Clue close, XR correct')
+      expect(path().children).toHaveLength(6)
+      expect(path().querySelectorAll('svg')).toHaveLength(3)
+      expect(path().querySelectorAll('.bg-success')).toHaveLength(1)
       cleanup()
-      // Stage 5 is empty, so the caption's stage is the last one
+      // The last stage is empty, so its square has no name
       render(<FeaturedResultsModal {...lost} />)
-      expect(path()).toHaveAccessibleName('Stages you saw: CT, Clue, XR, Slide, Clue')
-      expect(path().lastElementChild!.querySelector('.bg-ring-error')).not.toBeNull()
-      expect(path().querySelectorAll('.bg-bar')).toHaveLength(4)
+      expect(path()).toHaveAccessibleName('Your guesses: CT incorrect, Clue incorrect, XR incorrect, Slide incorrect, Clue incorrect, incorrect')
+      expect(path().querySelectorAll('.bg-error')).toHaveLength(6)
     })
 
     it('a stage with only labs', () => {
       const [first, ...rest] = stagesOf()
       const labs = { ...rest[2], pictures: [], order: 1 }
       render(<FeaturedResultsModal {...props} guesses={WON.slice(1)} stages={[first, labs, ...rest.slice(1)]} />)
-      expect(path()).toHaveAccessibleName('Stages you saw: CT, Labs')
+      expect(path()).toHaveAccessibleName('Your guesses: CT close, Labs correct')
     })
 
     it.each<[string, FeaturedSeries['kind'], string]>([
       ['CT Axial C+ arterial phase', 'stack', 'CT'],
-      ['X-ray Frontal', 'single', 'X-ray'],
+      ['X-ray Frontal', 'single', 'XR'],
       ['PET-CT', 'stack', 'PET-CT'],
       ['SPECT/CT, axial', 'stack', 'SPECT/CT'],
       ['Fluoroscopy Frontal', 'stack', 'Fluoro'],
-      ['Nuclear medicine Blood Pool', 'single', 'Nuclear'],
+      ['Ultrasound Transverse', 'single', 'US'],
+      ['Nuclear medicine Blood Pool', 'single', 'NM'],
       ['20x H&E', 'pathology', 'Slide'],
       ['Gross specimen', 'gross', 'Specimen'],
       ['Intraoperative photo', 'single', 'Photo'],
@@ -142,7 +144,7 @@ describe('FeaturedResultsModal', () => {
       const [first, ...rest] = stagesOf()
       const pictures = [{ ...CASE.series[0], label, kind }]
       render(<FeaturedResultsModal {...props} guesses={[guess('correct')]} stages={[{ ...first, pictures }, ...rest]} />)
-      expect(path()).toHaveAccessibleName(`Stages you saw: ${short}`)
+      expect(path()).toHaveAccessibleName(`Your guesses: ${short} correct`)
     })
   })
 
@@ -234,28 +236,26 @@ describe('FeaturedResultsModal', () => {
 
     it.each(['Pacific/Auckland', 'America/Los_Angeles', 'Asia/Kolkata'])('goes by Eastern time on a device in %s', (zone) => {
       process.env.TZ = zone
-      vi.useFakeTimers({ now: new Date('2027-01-16T23:59:58-05:00') }) // a Saturday
+      vi.useFakeTimers({ now: new Date('2027-01-16T23:58:30-05:00') }) // a Saturday
       expect(new Date().getHours()).not.toBe(23)
       render(<FeaturedResultsModal {...props} />)
       const timer = screen.getByRole('timer')
-      expect(timer).toHaveTextContent('Next case in 00 days 00 hours 00 min 02 sec')
-      act(() => vi.advanceTimersByTime(1000)) // 23:59:59
-      expect(timer).toHaveTextContent('Next case in 00 days 00 hours 00 min 01 sec')
-      act(() => vi.advanceTimersByTime(1000)) // Sunday
-      expect(timer).toHaveTextContent('Next case in 07 days 00 hours 00 min 00 sec')
+      expect(timer).toHaveTextContent('Next case in 2 minutes')
+      act(() => vi.advanceTimersByTime(30_000)) // 23:59
+      expect(timer).toHaveTextContent('Next case in 1 minute')
+      act(() => vi.advanceTimersByTime(60_000)) // Sunday
+      expect(timer).toHaveTextContent('Next case in 7 days')
     })
 
-    it('counts every second, also when the card opens in the middle of one', () => {
-      vi.useFakeTimers({ now: new Date('2027-01-13T12:30:15.700-05:00') }) // a Wednesday
+    it.each([
+      ['2027-01-13T12:30:15-05:00', '3 days, 11 hours'],
+      ['2027-01-15T22:10:00-05:00', '1 day, 1 hour'],
+      ['2027-01-16T12:55:00-05:00', '11 hours, 5 minutes'],
+      ['2027-01-16T22:00:00-05:00', '2 hours'],
+    ])('at %s says %s', (now, left) => {
+      vi.useFakeTimers({ now: new Date(now) })
       render(<FeaturedResultsModal {...props} />)
-      const timer = screen.getByRole('timer')
-      expect(timer).toHaveTextContent('03 days 11 hours 29 min 45 sec')
-      act(() => vi.advanceTimersByTime(300))
-      expect(timer).toHaveTextContent('44 sec')
-      for (const left of ['43', '42', '41']) {
-        act(() => vi.advanceTimersByTime(1000))
-        expect(timer).toHaveTextContent(`${left} sec`)
-      }
+      expect(screen.getByRole('timer').textContent).toBe(`Next case in ${left}`)
     })
   })
 })

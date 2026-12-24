@@ -3,34 +3,31 @@
 import { useEffect, useState } from 'react';
 import { msUntilNextSundayEastern } from '@/lib/gameLogic';
 
-const twoDigits = (value: number) => String(value).padStart(2, '0');
+const MINUTE_MS = 60_000;
 
-/** "Next case in 02 days 04 hours 09 min 31 sec", until Sunday at midnight US Eastern. */
+const count = (value: number, unit: string) => (value > 0 ? `${value} ${unit}${value === 1 ? '' : 's'}` : null);
+
+/** "2 days, 11 hours", and on the last day "11 hours, 5 minutes". */
+function timeLeft(ms: number): string {
+  const minutes = Math.ceil(ms / MINUTE_MS);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60) % 24;
+  return [count(days, 'day'), count(hours, 'hour'), days === 0 && count(minutes % 60, 'minute')].filter(Boolean).join(', ');
+}
+
+/** "Next case in 2 days, 11 hours", until Sunday at midnight US Eastern. */
 export default function NextCaseCountdown() {
   const [now, setNow] = useState(() => new Date());
 
-  // Each tick is set for the start of the next second, so none is skipped
+  // Each update is set for the start of the next minute
   useEffect(() => {
-    const timer = setTimeout(() => setNow(new Date()), 1000 - (Date.now() % 1000));
+    const timer = setTimeout(() => setNow(new Date()), MINUTE_MS - (Date.now() % MINUTE_MS));
     return () => clearTimeout(timer);
   }, [now]);
 
-  const seconds = Math.ceil(msUntilNextSundayEastern(now) / 1000);
-  const parts = [
-    { value: Math.floor(seconds / 86400), unit: 'days' },
-    { value: Math.floor(seconds / 3600) % 24, unit: 'hours' },
-    { value: Math.floor(seconds / 60) % 60, unit: 'min' },
-    { value: seconds % 60, unit: 'sec' },
-  ];
-
   return (
-    <p role="timer" className="flex items-baseline justify-center gap-3.5 text-[14px] leading-none text-muted">
-      <span>Next case in</span>{' '}
-      {parts.map(({ value, unit }) => (
-        <span key={unit}>
-          <strong className="font-baloo-2 font-extrabold text-[20px] leading-none text-white tabular-nums">{twoDigits(value)}</strong> {unit}{' '}
-        </span>
-      ))}
+    <p role="timer" className="text-center text-[14px] leading-[1.2] text-muted">
+      Next case in {timeLeft(msUntilNextSundayEastern(now))}
     </p>
   );
 }

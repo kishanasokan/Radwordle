@@ -45,7 +45,7 @@ export default function StudyRow({ series, current, isOpen, isJustOpened, isNew,
           let line = 'border-line bg-line';
           if (open) line = isCurrent ? 'border-amber bg-amber' : 'border-teal bg-teal';
           let box = 'border-dashed border-white/[.16] bg-white/[.03] text-muted';
-          if (open) box = isCurrent ? 'border-[#c4a6f5] bg-purple' : 'border-line bg-panel cursor-pointer hover:bg-hover active:translate-y-px';
+          if (open) box = isCurrent ? 'border-[#8f63dc] bg-purple' : 'border-line bg-panel cursor-pointer hover:bg-hover active:translate-y-px';
 
           return (
             <li key={picture_no} className="flex-1 min-w-0 flex flex-col items-center">

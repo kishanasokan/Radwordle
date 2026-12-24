@@ -10,6 +10,7 @@ describe('study names', () => {
     ['Ultrasound Transverse', 'single', 'Ultrasound', 'US'],
     ['Nuclear medicine Axial PET/CT', 'stack', 'Nuclear', 'NM'],
     ['Fluoroscopy Frontal', 'single', 'Fluoro', 'Fluoro'],
+    ['Mammography MLO', 'single', 'Mammography', 'Mammo'],
     ['PET-CT', 'stack', 'PET-CT', 'PET-CT'],
     ['SPECT/CT, axial', 'stack', 'SPECT/CT', 'SPECT/CT'],
     ['ERCP images', 'single', 'ERCP', 'ERCP'],

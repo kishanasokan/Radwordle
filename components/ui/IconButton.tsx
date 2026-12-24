@@ -24,7 +24,7 @@ export default function IconButton({ children, label, plain = false, href, prefe
   const classes =
     'actual-size flex items-center justify-center flex-shrink-0 w-11 h-11 rounded-xl cursor-pointer touch-manipulation ' +
     'active:translate-y-px motion-reduce:active:translate-y-0 ' +
-    (plain ? 'text-muted hover:text-white ' : 'text-white bg-panel hover:bg-hover border-2 border-line ') +
+    (plain ? 'text-muted hover:text-white ' : 'text-white bg-panel hover:bg-hover border-2 border-bar-button-line ') +
     className;
 
   if (href) {

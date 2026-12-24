@@ -108,7 +108,7 @@ test('a win in three, with a close guess, opens the rest of the case', async ({ 
   await expect(page.getByText('Close! You’re on the right track')).toBeVisible();
   await guess(page, ANSWER);
   await expect(page.getByText('Correct!')).toBeVisible();
-  await expect(results(page)).toContainText('Congratulations!');
+  await expect(results(page)).toContainText(/Solved in \d of 6/);
   await expect(page.getByText('Correct!')).toHaveCount(0);
   await results(page).getByRole('button', { name: 'Close' }).tap();
 

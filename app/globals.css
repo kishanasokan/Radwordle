@@ -79,6 +79,28 @@ html:has(> body > [data-mode='featured']) {
   --scan-text: rgba(205, 185, 255, 0.38);
 }
 
+/* On desktop the Featured colours are softer, so that the purple bar and the open picture stand out
+   (FEATURED_PLAN.md §11.2). The ground, the purple bar and the scan layer keep the colours above. */
+@media (min-width: 1024px) {
+  [data-mode='featured'],
+  html:has(> body > [data-mode='featured']) {
+    --bar: #1a1230;
+    --bar-line: #2c2148;
+    --panel: #251b3f;
+    --panel-2: #251b3f;
+    --line: #3b2f5c;
+    --hover: #30254f;
+    --muted: #c3bad6;
+    --dim: #968bb0;
+    --quiet: #352a55;
+    --quiet-edge: #1e1535;
+    --graph: #5f4a96;
+    --bar-button-line: transparent;
+    --empty-line: #2f2549;
+    --empty-marker: transparent;
+  }
+}
+
 /* A light box in a dark popup, as white as the guess bar. The shared parts inside it take these colours. */
 .on-white {
   --muted: #5a5470;
@@ -104,6 +126,10 @@ html:has(> body > [data-mode='featured']) {
   --color-panel: var(--panel);
   --color-panel-2: var(--panel-2);
   --color-line: var(--line);
+  /* Edges of the header's buttons and of bubbles not reached yet: as other lines, unless a theme sets them */
+  --color-bar-button-line: var(--bar-button-line, var(--line));
+  --color-empty-line: var(--empty-line, var(--line));
+  --color-empty-marker: var(--empty-marker, var(--line));
   --color-hover: var(--hover);
   --color-muted: var(--muted);
   --color-dim: var(--dim);
@@ -271,16 +297,7 @@ body {
   animation: grow 450ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
-/* The Featured Case's results card: the path of stages draws itself, and the rest rises in after it */
-.animate-draw {
-  animation: grow 500ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
-}
-@keyframes node {
-  from { opacity: 0; transform: scale(0.6); }
-}
-.animate-node {
-  animation: node 260ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
-}
+/* The Featured Case's results card: the parts below the squares rise in after them */
 @keyframes reveal {
   from { opacity: 0; transform: translateY(10px); }
 }
@@ -381,8 +398,6 @@ body {
   .animate-dot,
   .animate-flip,
   .animate-grow,
-  .animate-draw,
-  .animate-node,
   .animate-reveal,
   .animate-zoom-hint {
     animation: none;

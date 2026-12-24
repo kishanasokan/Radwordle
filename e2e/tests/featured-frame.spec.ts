@@ -87,7 +87,7 @@ for (const { device, viewport } of [
 
     await open('Feedback');
     const dialog = page.getByRole('dialog', { name: 'Send feedback' });
-    await expect(dialog).toHaveCSS('background-color', 'rgb(29, 18, 56)');
+    await expect(dialog).toHaveCSS('background-color', device === 'phone' ? 'rgb(29, 18, 56)' : 'rgb(26, 18, 48)');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
   });

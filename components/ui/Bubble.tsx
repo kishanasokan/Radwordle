@@ -33,7 +33,7 @@ interface BubbleProps {
 }
 
 const BOX: Record<BubbleState, string> = {
-  empty: 'border-dashed border-line text-white',
+  empty: 'border-dashed border-empty-line text-white',
   open: 'border-line bg-panel-2 text-white',
   current: 'border-amber bg-panel-2 text-white',
   correct: 'border-success bg-success text-white',
@@ -42,7 +42,7 @@ const BOX: Record<BubbleState, string> = {
 };
 
 const MARKER: Record<BubbleState, string> = {
-  empty: 'border-line text-dim',
+  empty: 'border-empty-marker text-dim',
   open: 'border-line text-dim',
   current: 'border-transparent bg-amber text-ink',
   correct: 'border-transparent bg-white/20',
@@ -65,7 +65,8 @@ const Wave = () => (
   </svg>
 );
 
-const RESULT: Record<GuessResult, { icon: ReactNode; text: string }> = {
+/** How a guess result looks and what it is called, wherever it is shown. */
+export const RESULT: Record<GuessResult, { icon: ReactNode; text: string }> = {
   correct: { icon: <Check size={20} strokeWidth={3} aria-hidden="true" />, text: 'Correct' },
   partial: { icon: <Wave />, text: 'Close' },
   incorrect: { icon: <X size={20} strokeWidth={3} aria-hidden="true" />, text: 'Incorrect' },

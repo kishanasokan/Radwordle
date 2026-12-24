@@ -123,7 +123,7 @@ test('a win in two, with a close guess, opens the rest and marks the pictures no
   await guess(page, CLOSE);
   await expect(page.getByText('Close! You’re on the right track')).toBeVisible();
   await guess(page, ANSWER);
-  await expect(results(page)).toContainText('Congratulations!');
+  await expect(results(page)).toContainText(/Solved in \d of 6/);
   await results(page).getByRole('button', { name: 'Close' }).click();
 
   await expect(page.getByText('Solved in 2.')).toBeVisible();

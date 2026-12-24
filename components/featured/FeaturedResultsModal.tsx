@@ -13,16 +13,13 @@ import Button from '../ui/Button';
 import ModalShell from '../ui/ModalShell';
 import TextLink from '../ui/TextLink';
 import { FeaturedDistribution, FeaturedStatRow } from './FeaturedNumbers';
+import GuessPath from './GuessPath';
 import NextCaseCountdown from './NextCaseCountdown';
-import StagePath from './StagePath';
 
-const SQUARE = { correct: 'bg-success', partial: 'bg-warning', incorrect: 'bg-error' };
-const SPOKEN = { correct: 'correct', partial: 'close', incorrect: 'incorrect' };
-
-/** The reveal: the squares, then the path, and the rest of the card one group after another (§6.5, §11.6). */
+/** The reveal: the squares, then the rest of the card one group after another (§6.5, §11.6). */
 const FIRST_SQUARE_MS = 80;
 const SQUARE_MS = 70;
-const PATH_AFTER_SQUARES_MS = 120;
+const REST_AFTER_SQUARES_MS = 120;
 const GROUP_MS = 80;
 
 const COPY_LABELS = { idle: 'Copy', copied: 'Copied!', failed: 'Couldn’t copy' };
@@ -44,9 +41,9 @@ function Community({ caseNumber, guessCount, won }: { caseNumber: number; guessC
   if (stats === undefined) return 'Loading stats...';
   if (!stats || stats.timesPlayed < 2) return 'Not enough data yet';
   const { guessDistribution, timesPlayed, wins } = stats;
-  if (!won) return <><strong className="text-white">{Math.round((wins / timesPlayed) * 100)}%</strong> of players solved this case</>;
+  if (!won) return <><strong>{Math.round((wins / timesPlayed) * 100)}%</strong> of players solved this case</>;
   const beaten = calculatePuzzlePercentile(guessCount, guessDistribution, timesPlayed);
-  return beaten === null ? 'Not enough data yet' : <>You beat <strong className="text-white">{beaten}%</strong> of players on this case</>;
+  return beaten === null ? 'Not enough data yet' : <>You beat <strong>{beaten}%</strong> of players on this case</>;
 }
 
 /** A link in the small print. Its padding makes it easier to tap without moving the lines apart. */
@@ -79,7 +76,7 @@ interface FeaturedResultsModalProps {
   featuredCase: FeaturedCase;
   guesses: FeaturedGuess[];
   won: boolean;
-  /** Every stage of the case. The card shows the ones the player reached. */
+  /** Every stage of the case. The card names the ones the player guessed at. */
   stages: FeaturedStage[];
   /** False for a game finished on an earlier visit: its card is simply there. */
   animate: boolean;
@@ -114,56 +111,37 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
     if (!(await shareText(text))) await copy();
   };
 
-  const pathMs = FIRST_SQUARE_MS + (guesses.length - 1) * SQUARE_MS + PATH_AFTER_SQUARES_MS;
-  const groupMs = (group: number) => pathMs + group * GROUP_MS;
+  const restMs = FIRST_SQUARE_MS + (guesses.length - 1) * SQUARE_MS + REST_AFTER_SQUARES_MS;
+  const groupMs = (group: number) => restMs + group * GROUP_MS;
   const appears = (group: number) => ({ style: { animationDelay: `${groupMs(group)}ms` } });
 
   return (
     <ModalShell onClose={onClose} showClose ariaLabel="Featured Case results" maxWidthClass="max-w-[358px] sm:max-w-[560px]">
       <div className={`flex flex-col gap-[18px] sm:gap-5 sm:low:gap-3 font-sans ${animate ? '' : '**:animate-none!'}`}>
-        <div className="flex flex-col items-center gap-3 sm:gap-3.5 sm:low:gap-2.5 text-center">
+        <div className="flex flex-col gap-2 text-center">
           <p className="font-baloo-2 font-bold text-[14px] leading-none text-[#c9b2f5]">Radiopaedia Featured Case · #{case_number}</p>
-          <h2 className="font-baloo-2 font-extrabold text-[27px] sm:text-[32px] leading-[1.05]">{won ? 'Congratulations!' : 'Game Over'}</h2>
-          <div role="img" aria-label={`Your guesses: ${results.map((result) => SPOKEN[result]).join(', ')}`} className="flex gap-[7px]">
-            {Array.from({ length: FEATURED_GUESSES }, (_, i) => (
-              <span
-                key={i}
-                className={`size-[26px] sm:size-[30px] rounded-lg ${results[i] ? `animate-flip ${SQUARE[results[i]]}` : 'bg-white/10'}`}
-                style={{ animationDelay: `${FIRST_SQUARE_MS + i * SQUARE_MS}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-
-        <StagePath stages={stages.slice(0, guesses.length)} won={won} delay={pathMs} />
-
-        <div className="max-sm:hidden animate-reveal" {...appears(1)}>
-          <NextCaseCountdown />
-        </div>
-
-        <div className="flex flex-col gap-1.5 text-center animate-reveal" {...appears(2)}>
-          <p className="text-[14px] text-muted">The correct answer was</p>
-          <p className="font-baloo-2 font-extrabold text-[23px] sm:text-[28px] leading-[1.15] text-balance break-words">{answer.trim()}</p>
+          <p className="mt-1.5 text-[14px] sm:text-[15px] leading-[1.2] text-muted">
+            {won ? `Solved in ${guesses.length} of ${FEATURED_GUESSES}` : 'Game Over · The answer was'}
+          </p>
+          <h2 className="font-baloo-2 font-extrabold text-[32px] sm:text-[40px] sm:low:text-[34px] leading-[1.1] text-balance break-words">{answer.trim()}</h2>
           <p className="text-[12px] leading-[1.4] italic text-muted text-balance break-words">{citation}</p>
         </div>
 
-        <p
-          className="px-3 py-2.5 rounded-2xl border-2 border-line bg-panel-2 text-center text-[15px] leading-[1.4] text-white/85 text-balance animate-reveal"
-          {...appears(3)}
-        >
-          <Community caseNumber={case_number} guessCount={guesses.length} won={won} />
-        </p>
+        <GuessPath guesses={guesses} stages={stages} maxGuesses={FEATURED_GUESSES} delay={FIRST_SQUARE_MS} step={SQUARE_MS} />
 
-        <div className="on-white flex flex-col gap-4 sm:low:gap-3 px-3 py-4 sm:px-5 sm:low:py-3 rounded-2xl animate-reveal" {...appears(4)}>
+        <div className="on-white flex flex-col gap-4 sm:low:gap-3 px-3 py-4 sm:px-5 sm:low:py-3 rounded-2xl animate-reveal" {...appears(0)}>
+          <p className="text-center text-[15px] leading-[1.4] text-balance">
+            <Community caseNumber={case_number} guessCount={guesses.length} won={won} />
+          </p>
           <FeaturedStatRow stats={stats} />
           <section>
             <h3 className="mb-3 text-center font-baloo-2 font-bold text-[16px] leading-none text-muted">Guess Distribution</h3>
-            <FeaturedDistribution stats={stats} highlight={won ? guesses.length : null} delay={groupMs(4)} />
+            <FeaturedDistribution stats={stats} highlight={won ? guesses.length : null} delay={groupMs(0)} />
           </section>
         </div>
 
         {/* Phones: Share and Copy side by side, Full case below them. Wider: Share on top. */}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 animate-reveal" {...appears(5)}>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 animate-reveal" {...appears(1)}>
           <Button size="lg" icon={<Share2 size={17} />} onClick={share} className="sm:col-span-2">
             Share
           </Button>
@@ -176,7 +154,7 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
           </Button>
         </div>
 
-        <div className="flex flex-col gap-2 animate-reveal" {...appears(6)}>
+        <div className="flex flex-col gap-2 animate-reveal" {...appears(2)}>
           <div className="flex justify-center gap-8 pt-1.5 border-t-2 border-bar-line">
             {/* The home page is only fetched when it is opened */}
             <TextLink tone="amber" {...dailyLink} prefetch={false}>
@@ -186,6 +164,7 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
               Archive
             </TextLink>
           </div>
+          <NextCaseCountdown />
           {credited.length > 0 && (
             <ul aria-label="Picture credits" className="flex flex-col gap-1.5 text-center text-[12px] leading-[1.5] text-muted break-words">
               {credited.map((picture) => (

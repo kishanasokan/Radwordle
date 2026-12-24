@@ -252,12 +252,12 @@ test('a Featured Case solved on the laptop is solved on the phone', async ({ bro
   await submitGuess(laptop, WRONG[0]);
   await submitGuess(laptop, 'Invented diagnosis alpha');
   const card = (page: Page) => page.getByRole('dialog', { name: 'Featured Case results' });
-  await expect(card(laptop)).toContainText('Congratulations');
+  await expect(card(laptop)).toContainText('Solved in 2 of 6');
   await expect.poll(() => unsent(laptop)).toBe(0);
 
   await waitAMinute(phone);
   await phone.goto('/featured');
-  await expect(card(phone)).toContainText('Congratulations');
+  await expect(card(phone)).toContainText('Solved in 2 of 6');
   await expect(card(phone).getByText('Weekly streak', { exact: true }).locator('xpath=preceding-sibling::*[1]')).toHaveText('1');
   expect(await phone.evaluate(() => localStorage.getItem('radiordle_featured_statistics'))).not.toContain('"played":1');
 });
