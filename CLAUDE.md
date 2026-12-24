@@ -62,7 +62,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
-- `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx` - Random puzzles and organ systems in the archive. A system is a hint, so the list is fetched in the browser, never on the server, and only finished days show theirs
+- `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx`, `SystemList.tsx` - Random puzzles and organ systems in the archive (`SystemList` is the one for phones). A system is a hint, so the list is fetched in the browser, never on the server, and no day names its own
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
@@ -381,7 +381,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1206 tests across 54 files)
+- **Tests** — `pnpm test` (1208 tests across 54 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -402,7 +402,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (248 tests across 32 files):
+**Test Structure** (249 tests across 32 files):
 ```
 e2e/
   fixtures/

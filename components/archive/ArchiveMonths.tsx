@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import {
   WEEKDAYS,
+  caseFill,
   caseStatus,
   firstDayOf,
   formatMonth,
@@ -16,20 +17,25 @@ import type { ArchiveViewProps } from './ArchiveWeeks';
 import type { Filter } from './ArchiveFilter';
 import DayTile from './DayTile';
 
-/** Seven days and the case. With only the cases showing, the days are thin strips of their colours. */
+/**
+ * Seven days and the case. With only the cases showing, the days are thin strips of their colours.
+ * There are eight columns each time, so that the browser can slide from one to the other. The margin
+ * hides the gap in front of an empty case column.
+ */
 const COLUMNS: Record<Filter, string> = {
   all: 'grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.3fr)]',
-  daily: 'grid-cols-7',
+  daily: 'grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,0fr)] -mr-1.5',
   featured: 'grid-cols-[repeat(7,minmax(0,.18fr))_minmax(0,5.5fr)]',
 };
+const GRID = 'grid gap-1.5 transition-[grid-template-columns,margin] duration-[220ms] ease-out motion-reduce:transition-none';
 
-const TILE = 'h-[58px] low:h-[50px] min-w-0 rounded-[11px]';
+const TILE = 'h-[58px] low:h-[50px] min-w-0 rounded-[11px] overflow-hidden';
 
 interface MonthProps extends ArchiveViewProps {
   month: number;
 }
 
-function Month({ month, today, progress, cases, filter, systems, isInSystem }: MonthProps) {
+function Month({ month, today, progress, cases, filter, isInSystem }: MonthProps) {
   const first = firstDayOf(month);
   const next = firstDayOf(month + 1);
   const isInMonth = (day: number) => day >= first && day < next;
@@ -58,7 +64,7 @@ function Month({ month, today, progress, cases, filter, systems, isInSystem }: M
       );
     }
     return (
-      <DayTile key={day} day={day} today={today} outcome={outcome} systems={systems?.get(day)} className={`${TILE} text-[16px]`}>
+      <DayTile key={day} day={day} today={today} outcome={outcome} className={`${TILE} text-[16px]`}>
         <span className="flex items-center gap-0.5">
           {date}
           {outcome?.won && <Check size={13} strokeWidth={3} aria-hidden="true" />}
@@ -70,11 +76,11 @@ function Month({ month, today, progress, cases, filter, systems, isInSystem }: M
   };
 
   const renderCase = (sunday: number): ReactNode => {
-    const caseNumber = cases.find(({ release_day }) => release_day === sunday)?.case_number;
+    const caseNumber = filter === 'daily' ? undefined : cases.find(({ release_day }) => release_day === sunday)?.case_number;
     if (caseNumber === undefined) return <span key={`case-${sunday}`} className={TILE} />;
     const outcome = progress.cases.get(caseNumber);
     const status = caseStatus(outcome);
-    const colour = !outcome ? 'text-warning' : outcome.won ? 'text-[#a8e6cf]' : 'text-[#ffb4a8]';
+    const colour = !outcome ? 'text-warning' : outcome.won ? 'text-[#a8e6cf]' : 'text-[#ff8f85]';
     return (
       <Link
         key={`case-${sunday}`}
@@ -82,7 +88,7 @@ function Month({ month, today, progress, cases, filter, systems, isInSystem }: M
         prefetch={false}
         aria-label={`Radiopaedia Featured Case #${caseNumber}, ${formatWeek(sunday)}, ${status}`}
         className={
-          `${TILE} flex border-2 border-purple bg-case-bar leading-[1.2] text-white hover:brightness-115 ` +
+          `${TILE} flex border-2 border-purple ${caseFill(outcome)} leading-[1.2] text-white hover:brightness-115 ` +
           'active:translate-y-px motion-reduce:active:translate-y-0 ' +
           (filter === 'featured' ? 'items-center gap-3 px-3.5' : 'flex-col items-center justify-center')
         }
@@ -100,16 +106,16 @@ function Month({ month, today, progress, cases, filter, systems, isInSystem }: M
         <h2 className="font-baloo-2 font-extrabold text-[22px] min-[90rem]:text-[24px] leading-[1.2] whitespace-nowrap">{formatMonth(month)}</h2>
         <span className="text-[12px] text-muted">{summary.join(' · ')}</span>
       </div>
-      <div aria-hidden="true" className={`grid gap-1.5 ${COLUMNS[filter]} pb-0.5 font-semibold text-[12px] text-center text-dim`}>
+      <div aria-hidden="true" className={`${GRID} ${COLUMNS[filter]} pb-0.5 font-semibold text-[12px] text-center text-dim`}>
         {WEEKDAYS.map((name) => (
           <span key={name}>{filter !== 'featured' && name}</span>
         ))}
-        {filter !== 'daily' && <span className="text-[#c9b2f5]">Case</span>}
+        <span className="text-[#c9b2f5]">{filter !== 'daily' && 'Case'}</span>
       </div>
-      <div className={`grid gap-1.5 ${COLUMNS[filter]}`}>
+      <div className={`${GRID} ${COLUMNS[filter]}`}>
         {getMonthWeeks(month).flatMap((sunday) => [
           ...Array.from({ length: 7 }, (_, i) => renderDay(sunday + i)),
-          ...(filter === 'daily' ? [] : [renderCase(sunday)]),
+          renderCase(sunday),
         ])}
       </div>
     </Panel>
@@ -123,7 +129,7 @@ interface ArchiveMonthsProps extends ArchiveViewProps {
   /** The later of the two months. Null is the current one. */
   month: number | null;
   onMonthChange: (month: number | null) => void;
-  /** What stands above the calendar. */
+  /** What stands below the calendars. */
   children: ReactNode;
 }
 
@@ -149,7 +155,6 @@ export default function ArchiveMonths({ month, onMonthChange, children, ...view 
 
   return (
     <main className="flex-1 min-w-0 flex flex-col gap-4">
-      {children}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex gap-2">
           {arrow('Earlier months', right - 1, left <= 0, <ChevronLeft size={20} />)}
@@ -189,6 +194,7 @@ export default function ArchiveMonths({ month, onMonthChange, children, ...view 
         <Month key={left} month={left} {...view} />
         <Month key={right} month={right} {...view} />
       </div>
+      {children}
     </main>
   );
 }
