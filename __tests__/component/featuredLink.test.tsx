@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import TopBar from '@/components/TopBar'
 import { useFeaturedLink } from '@/hooks/useFeaturedLink'
+import { restoreFeaturedGames } from '@/lib/featuredStorage'
 import type { NewestCase } from '@/types/featured'
 
 const router = vi.hoisted(() => ({ push: vi.fn(), prefetch: vi.fn() }))
@@ -87,6 +88,14 @@ describe('the Featured Case button', () => {
       expect(names(), event).toEqual(['Featured Case #12'])
       cleanup()
     }
+  })
+
+  it('loses its dot when the lost case is put back', () => {
+    render(<Header newestCase={CASE} />)
+    act(() => {
+      restoreFeaturedGames([{ case_number: 12, release_day: SUNDAY, won: true, guess_count: 2, played_live: true, played_at: '2026-12-21T12:00:00Z' }])
+    })
+    expect(names()).toEqual(['Featured Case #12'])
   })
 
   it('has no number and no dot for a case from an earlier week', () => {

@@ -159,13 +159,27 @@ const TABLES = {
   ),
 };
 
-/** Database functions that only read. */
-const FUNCTIONS = { archive_systems: archiveSystems };
+/** A player who has finished the three invented Featured Cases: the oldest lost, and the other two solved in their own week. */
+const RETURNING_PLAYER = 'returning-featured-player';
+const playerResults = [1, 2, 3].map((n) => ({
+  case_number: n,
+  release_day: featuredCase.release_day - (3 - n) * 7,
+  won: n > 1,
+  guess_count: n > 1 ? n : 6,
+  played_live: n > 1,
+  played_at: '2026-12-22T12:00:00.123456+00:00',
+}));
+
+/** Database functions that only read, by what they are asked. */
+const FUNCTIONS = {
+  archive_systems: () => archiveSystems,
+  featured_player_results: (params) => (params.get('p_hash') === RETURNING_PLAYER ? playerResults : []),
+};
 
 /** Where the site may add a finished game. */
 const RESULTS = ['game_results', 'featured_results'];
 
-const NOT_FILTERS = new Set(['select', 'order', 'limit', 'offset', 'columns']);
+const NOT_FILTERS = new Set(['select', 'order', 'limit', 'offset', 'columns', 'p_hash']);
 
 const FILTERS = {
   eq: (value, wanted) => String(value) === wanted,
@@ -224,7 +238,7 @@ export function createFakeSupabase() {
       return refuse(`write: ${req.method} ${url.pathname}`);
     }
 
-    const rows = TABLES[table] ?? FUNCTIONS[url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1]];
+    const rows = TABLES[table] ?? FUNCTIONS[url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1]]?.(url.searchParams);
     if (!rows) return reply(404, { code: 'PGRST205', message: `No fake data for ${url.pathname}` });
 
     let selected;

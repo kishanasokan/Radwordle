@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFeaturedGame } from '@/hooks/useFeaturedGame'
-import { getFeaturedGame, getFeaturedStatistics } from '@/lib/featuredStorage'
+import { getFeaturedGame, getFeaturedStatistics, restoreFeaturedGames } from '@/lib/featuredStorage'
 import type { FeaturedCase } from '@/types/featured'
 import { releasedCases } from '../fixtures/featured/cases'
 
@@ -309,6 +309,36 @@ describe('coming back to a case', () => {
     expect(play({ ...everyKind, series: [{ ...stack, slice_count: 60 }] }).game).toMatchObject({ slice: 59, picture: { picture_no: 1 } })
     const later = [{ ...stack, picture_no: 9 }, { ...stack, stage_order: 5 }]
     expect(play({ ...everyKind, series: later }).game).toMatchObject({ slice: 40, picture: { picture_no: 9 } })
+  })
+
+  describe('that the device had lost, while the page is open', () => {
+    const { case_number, release_day } = everyKind
+    const restore = (won: boolean, guess_count: number) =>
+      act(() => {
+        restoreFeaturedGames([{ case_number, release_day, won, guess_count, played_live: true, played_at: '2026-12-07T12:00:00Z' }])
+      })
+
+    it.each([[true, 1], [true, 3], [false, 6]])('shows how it went, and takes no more guesses (won: %s, guesses: %i)', (won, count) => {
+      const player = play(everyKind)
+      player.scroll(75)
+      restore(won, count)
+      expect(player.game).toMatchObject({ over: true, won, stage: count - 1, resumedGuesses: count })
+      expect(player.game.stages).toHaveLength(6)
+      expect(player.guess(WRONG[0])).toBeNull()
+      player.show(2)
+      player.leave()
+      expect(getFeaturedGame(case_number)).toMatchObject({ finished: true, won, lastPictureNo: 2 })
+      expect(submitFeaturedResult).not.toHaveBeenCalled()
+    })
+
+    it('goes on with the game on screen once a guess was made', () => {
+      const player = play(everyKind)
+      player.guess(WRONG[0])
+      restore(true, 3)
+      expect(player.game).toMatchObject({ over: false, guesses: [{ name: WRONG[0] }] })
+      player.guess(ANSWER)
+      expect(getFeaturedGame(case_number)).toMatchObject({ finished: true, guesses: [{ name: WRONG[0] }, { name: ANSWER }] })
+    })
   })
 
   it('keeps nothing of a preview', () => {

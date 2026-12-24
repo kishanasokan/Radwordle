@@ -228,3 +228,14 @@ export async function waitForGameLoad(page: Page): Promise<void> {
   await page.locator('img[alt*="Puzzle"]').first().waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('input[placeholder="Diagnosis..."]:visible').first().waitFor({ state: 'visible', timeout: 5000 });
 }
+
+/**
+ * Makes this test a visitor of its own for /api/featured-stats. All tests come from the same address, and
+ * together they pass its limit.
+ */
+export async function countAsOwnVisitor(page: Page): Promise<void> {
+  const visitor = crypto.randomUUID();
+  await page.route('**/api/featured-stats*', (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': visitor } })
+  );
+}

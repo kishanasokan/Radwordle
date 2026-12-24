@@ -210,4 +210,71 @@ describe('StatsModal', () => {
     expect(screen.getByText('Play a game to see your distribution!')).toBeInTheDocument()
     expect(screen.queryByText('How You Compare')).toBeNull()
   })
+
+  describe('with a Featured Case out', () => {
+    const view = (name: string) => screen.getByRole('button', { name })
+    const popup = (onClose = vi.fn()) => <StatsModal isOpen onClose={onClose} stats={getStatistics()} hasFeatured />
+    const save = (stats: object) => localStorage.setItem('radiordle_featured_statistics', JSON.stringify(stats))
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T15:00:00-05:00') }) // day 359
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('opens on the daily, with the same numbers as without it', () => {
+      const { container, rerender } = render(<StatsModal isOpen onClose={vi.fn()} stats={getStatistics()} />)
+      expect(screen.queryByRole('group')).toBeNull()
+      expect(container).not.toHaveTextContent('Featured')
+      const text = container.textContent
+      rerender(popup())
+      expect(container.textContent).toBe(text!.replace('Your Statistics', 'Your StatisticsDailyFeatured Case'))
+      expect(view('Daily')).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('has its own numbers, for six guesses, and changes nothing', async () => {
+      save({ played: 9, won: 8, distribution: [1, 2, 3, 1, 0, 1], weeklyStreak: 4, bestWeeklyStreak: 5, lastLiveSolvedRelease: 349 })
+      const before = JSON.stringify(localStorage)
+      const user = userEvent.setup()
+      const { container } = render(popup())
+      await user.click(view('Featured Case'))
+      expect(view('Featured Case')).toHaveAttribute('aria-pressed', 'true')
+      expect(['Played', 'Win %', 'Weekly streak', 'Best streak'].map(number)).toEqual(['9', '89', '4', '5'])
+      expect(screen.getByText('Guess Distribution').nextElementSibling).toHaveTextContent(/^112233415061$/)
+      expect(screen.queryByText('Max Streak')).toBeNull()
+      expect(screen.queryByText('How You Compare')).toBeNull()
+      expect(container.querySelector('[data-mode="featured"]')).toContainElement(screen.getByRole('dialog'))
+
+      await user.click(view('Daily'))
+      expect(number('Max Streak')).toBe('22')
+      expect(container.querySelector('[data-mode]')).toBeNull()
+      expect(JSON.stringify(localStorage)).toBe(before)
+    })
+
+    it('shows the weekly streak as it is today, after a missed week', async () => {
+      save({ played: 3, won: 3, distribution: [3, 0, 0, 0, 0, 0], weeklyStreak: 3, bestWeeklyStreak: 3, lastLiveSolvedRelease: 342 })
+      render(popup())
+      await userEvent.click(view('Featured Case'))
+      expect(['Weekly streak', 'Best streak'].map(number)).toEqual(['0', '3'])
+    })
+
+    it('works before the first case', async () => {
+      render(popup())
+      await userEvent.click(view('Featured Case'))
+      expect(['Played', 'Win %', 'Weekly streak', 'Best streak'].map(number)).toEqual(['0', '0', '0', '0'])
+      expect(screen.getByText('Finish a Featured Case to see your distribution!')).toBeInTheDocument()
+    })
+
+    it('opens on the daily again the next time', async () => {
+      const onClose = vi.fn()
+      const { rerender } = render(popup(onClose))
+      await userEvent.click(view('Featured Case'))
+      await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(onClose).toHaveBeenCalledTimes(1)
+      rerender(<StatsModal isOpen={false} onClose={onClose} stats={getStatistics()} hasFeatured />)
+      rerender(popup(onClose))
+      expect(view('Daily')).toHaveAttribute('aria-pressed', 'true')
+    })
+  })
 })

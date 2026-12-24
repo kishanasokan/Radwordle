@@ -5,10 +5,13 @@ import {
   getFeaturedPrompts,
   getFeaturedStatistics,
   isPlayedLive,
+  restoreFeaturedGames,
   saveFeaturedGame,
   saveFeaturedPrompts,
+  subscribeToFeaturedRestores,
   type FeaturedGame,
 } from '@/lib/featuredStorage'
+import type { FeaturedPlayerResult } from '@/types/featured'
 
 const SUNDAY = 342 // December 6, 2026: the day case 1 comes out
 const release = (caseNumber: number) => SUNDAY + (caseNumber - 1) * 7
@@ -176,6 +179,111 @@ describe('isPlayedLive', () => {
     [-1, true], // a clock that runs a little behind, just after midnight
   ])('a game started %i days after the Sunday: %s', (days, live) => {
     expect(isPlayedLive({ releaseDay: SUNDAY, startedDay: SUNDAY + days })).toBe(live)
+  })
+})
+
+describe('putting back lost games', () => {
+  /** What the database keeps of the finished games on this device. */
+  const sentResults = (): FeaturedPlayerResult[] =>
+    Object.keys(localStorage).filter((key) => key.includes('_case_')).flatMap((key) => {
+      const case_number = Number(key.split('_').at(-1))
+      const saved = getFeaturedGame(case_number)!
+      if (!saved.finished) return []
+      return [{
+        case_number, release_day: saved.releaseDay, won: saved.won, guess_count: saved.guesses.length,
+        played_live: isPlayedLive(saved), played_at: '2026-12-23T12:00:00.123456+00:00',
+      }]
+    })
+
+  it('gives the same stats as before, and they go on from there', () => {
+    win(1, { guesses: 3 })
+    win(2, { startedAfter: 6 })
+    lose(3)
+    win(4, { guesses: 6 })
+    win(5)
+    win(3 + 3, { startedAfter: 9 }) // from the archive
+    saveFeaturedGame(7, game(7, { guesses: wrong(2) }))
+    const before = localStorage.getItem('radiordle_featured_statistics')
+    const results = sentResults()
+    expect(results).toHaveLength(6)
+
+    localStorage.clear()
+    expect(restoreFeaturedGames(results)).toBe(true)
+    expect(localStorage.getItem('radiordle_featured_statistics')).toBe(before)
+    expect(streaks(5)).toEqual([2, 2])
+    expect(sentResults()).toEqual(results)
+
+    win(7)
+    expect(statsInWeek(7)).toMatchObject({ played: 7, won: 6, weeklyStreak: 1, bestWeeklyStreak: 2 })
+  })
+
+  it('leaves the names out, because only the number of guesses is known', () => {
+    win(1, { guesses: 3 })
+    const results = sentResults()
+    localStorage.clear()
+    restoreFeaturedGames(results)
+    expect(getFeaturedGame(1)).toEqual({
+      releaseDay: SUNDAY,
+      guesses: [{ name: '', result: 'incorrect' }, { name: '', result: 'incorrect' }, { name: '', result: 'correct' }],
+      startedAt: Date.parse('2026-12-23T12:00:00.123Z'),
+      startedDay: SUNDAY,
+      finished: true,
+      won: true,
+      slices: {},
+    })
+  })
+
+  it('never changes a case that has a guess on this device', () => {
+    win(1)
+    win(2, { guesses: 2 })
+    const results = sentResults()
+    localStorage.clear()
+    lose(1)
+    saveFeaturedGame(2, game(2, { guesses: wrong(1) }))
+    const saved = JSON.stringify(localStorage)
+    expect(restoreFeaturedGames(results)).toBe(false)
+    expect(JSON.stringify(localStorage)).toBe(saved)
+  })
+
+  it('keeps the stats on this device when nothing came back', () => {
+    const stats = '{"played":3,"won":3,"distribution":[0,3,0,0,0,0],"weeklyStreak":3,"bestWeeklyStreak":3,"lastLiveSolvedRelease":349}'
+    localStorage.setItem('radiordle_featured_statistics', stats)
+    expect(restoreFeaturedGames([])).toBe(false)
+    expect(localStorage.getItem('radiordle_featured_statistics')).toBe(stats)
+  })
+
+  it('fills a case that was only looked at, and keeps the picture that was open', () => {
+    win(1)
+    const results = sentResults()
+    localStorage.clear()
+    saveFeaturedGame(1, game(1, { lastPictureNo: 2, slices: { 2: 9 } }))
+    expect(restoreFeaturedGames(results)).toBe(true)
+    expect(getFeaturedGame(1)).toMatchObject({ finished: true, won: true, lastPictureNo: 2, slices: { 2: 9 } })
+  })
+
+  it('tells open pages only when something came back', () => {
+    const update = vi.fn()
+    const unsubscribe = subscribeToFeaturedRestores(update)
+    win(1)
+    const results = sentResults()
+    restoreFeaturedGames(results)
+    restoreFeaturedGames([])
+    expect(update).not.toHaveBeenCalled()
+    localStorage.clear()
+    restoreFeaturedGames(results)
+    expect(update).toHaveBeenCalledTimes(1)
+    unsubscribe()
+    localStorage.clear()
+    restoreFeaturedGames(results)
+    expect(update).toHaveBeenCalledTimes(1)
+  })
+
+  it('doesn’t say that games came back when the browser refuses to save', () => {
+    win(1)
+    const results = sentResults()
+    localStorage.clear()
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
+    expect(restoreFeaturedGames(results)).toBe(false)
   })
 })
 

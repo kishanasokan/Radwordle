@@ -215,6 +215,16 @@ for (const { device, viewport, cardWidth } of [
       await openFromBar('Stats');
       const stats = page.getByRole('dialog', { name: 'Your statistics' });
       expect(await problems(stats)).toEqual([]);
+      // The Featured Case's numbers take the daily's place in purple, and the popup and its switch stay put
+      const featured = stats.getByRole('button', { name: 'Featured Case' });
+      const places = async () => JSON.stringify([await box(stats), await box(featured)], (_, n) => (typeof n === 'number' ? Math.round(n) : n));
+      const before = await places();
+      const daily = await stats.evaluate((element) => getComputedStyle(element).backgroundColor);
+      await featured.click();
+      await expect(stats.getByText('Weekly streak')).toBeVisible();
+      await expect(stats).not.toHaveCSS('background-color', daily);
+      expect(await problems(stats)).toEqual([]);
+      expect(await places()).toBe(before);
       await stats.getByRole('button', { name: 'Close' }).click();
 
       await openFromBar('Feedback');

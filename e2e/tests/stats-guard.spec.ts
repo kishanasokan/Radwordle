@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { extractCorrectAnswer, getInput, getSubmitButton, waitForGameLoad } from '../fixtures/helpers';
+import { countAsOwnVisitor, extractCorrectAnswer, getInput, getSubmitButton, waitForGameLoad } from '../fixtures/helpers';
 import { FAKE_SUPABASE_URL } from '../fixtures/fakeSupabaseAddress';
 import {
   ARCHIVE_LOST_DAY,
@@ -85,6 +85,7 @@ for (const { device, viewport } of [
         }
       });
 
+      await countAsOwnVisitor(page);
       await test.step('save the earlier history', async () => {
         await page.goto('/favicon.png'); // same address as the site, without running its code
         await page.evaluate(savePlayerData, seeded);
@@ -195,7 +196,9 @@ for (const { device, viewport } of [
 
         await expectUnchanged(page, afterArchive);
         const ownKeys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('radiordle_featured_')));
-        expect(ownKeys.sort()).toEqual(['radiordle_featured_case_3', 'radiordle_featured_prompts', 'radiordle_featured_statistics']);
+        expect(ownKeys.sort()).toEqual([
+          'radiordle_featured_case_3', 'radiordle_featured_looked_up', 'radiordle_featured_prompts', 'radiordle_featured_statistics',
+        ]);
         expect(new URL(writes[2].url).pathname).toBe('/rest/v1/featured_results');
         expect(writes[2].body).toMatchObject({ case_number: 3, won: true, guess_count: 2, player_hash: PLAYER_HASH });
       });
