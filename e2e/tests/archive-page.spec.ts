@@ -50,7 +50,9 @@ const filter = (page: Page, name: string) => page.locator(`button:text-is("${nam
 
 /** Links and buttons that are cut off, too small to tap or on top of each other. */
 const findProblems = (page: Page, selector = 'main a, main button, aside a, aside button, [role=group] button') =>
-  page.evaluate((selector) => {
+  page.evaluate(async (selector) => {
+    // The calendar's columns slide when the filter changes
+    await Promise.all(document.getAnimations().map((animation) => animation.finished));
     const controls = [...document.querySelectorAll<HTMLElement>(selector)]
       .filter((control) => control.offsetParent)
       .map((control) => ({ name: control.getAttribute('aria-label') ?? control.textContent, box: control.getBoundingClientRect(), control }));
@@ -104,6 +106,19 @@ test.describe('desktop', () => {
     await expect(page.locator('main:visible h2')).toHaveText(['December 2025', 'January 2026']);
     await expect(page.locator('a[href="/archive/5"]:visible')).toHaveAccessibleName('Day 6, January 3, 2026, won');
     await expect(page.locator('a[href="/archive/6"]:visible')).toHaveAccessibleName('Day 7, January 4, 2026, lost');
+  });
+
+  test('slides the days into thin strips, and at once for players who turned motion off', async ({ page }) => {
+    await open(page);
+    const slides = () => page.evaluate(() => document.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'grid-template-columns').length);
+    const choose = async (name: string) => {
+      // In the same frame, before the slide can end
+      await filter(page, name).evaluate((button: HTMLElement) => button.click());
+      return slides();
+    };
+    expect(await choose('Featured Case')).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await choose('All')).toBe(0);
   });
 
   test('opens a day, and is still on the same months on the way back', async ({ page }) => {

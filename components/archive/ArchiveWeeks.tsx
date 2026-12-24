@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
-import { caseStatus, formatWeek, getWeeks, type ArchiveProgress, type Outcome } from '@/lib/archive';
+import { caseFill, caseStatus, formatWeek, getWeeks, type ArchiveProgress, type Outcome } from '@/lib/archive';
 import type { FeaturedArchiveCase } from '@/types/featured';
 import type { Filter } from './ArchiveFilter';
 import DayTile from './DayTile';
@@ -24,8 +24,9 @@ function CaseBanner({ caseNumber, outcome }: { caseNumber: number; outcome: Outc
       href={`/featured/${caseNumber}`}
       prefetch={false}
       className={
-        'flex items-center justify-between gap-1.5 h-11 px-2.5 rounded-xl border-2 border-purple bg-case-bar text-white ' +
-        'touch-manipulation hover:brightness-115 active:translate-y-px motion-reduce:active:translate-y-0'
+        'flex items-center justify-between gap-1.5 h-11 px-2.5 rounded-xl border-2 border-purple text-white ' +
+        'touch-manipulation hover:brightness-115 active:translate-y-px motion-reduce:active:translate-y-0 ' +
+        caseFill(outcome)
       }
     >
       <span className="font-baloo-2 font-bold text-[14px] whitespace-nowrap">Radiopaedia Featured Case · #{caseNumber}</span>

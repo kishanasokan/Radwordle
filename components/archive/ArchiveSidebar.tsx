@@ -117,7 +117,7 @@ export default function ArchiveSidebar({ today, progress, cases, filter, control
       )}
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 low:gap-y-1.5 mt-auto pt-1 text-[12px] text-muted">
         <LegendItem colour="bg-success">Won</LegendItem>
-        <LegendItem colour="bg-error">{latestCase ? 'Lost or missed' : 'Lost'}</LegendItem>
+        <LegendItem colour="bg-error">Lost</LegendItem>
         <LegendItem colour="border-2 border-line bg-panel">Not played</LegendItem>
         {latestCase && <LegendItem colour="border-2 border-purple bg-case-bar">Featured Case</LegendItem>}
       </div>

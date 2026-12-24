@@ -53,6 +53,9 @@ export const countWins = (outcomes: ReadonlyMap<number, Outcome>) => [...outcome
 /** "3/6", "Missed" or "Play". */
 export const caseStatus = (outcome: Outcome | undefined) => (!outcome ? 'Play' : outcome.won ? `${outcome.guesses}/6` : 'Missed');
 
+/** A case's colour. A missed one is as dark as an unplayed daily, so that it still looks open to a tap. */
+export const caseFill = (outcome: Outcome | undefined) => (outcome && !outcome.won ? 'bg-panel' : 'bg-case-bar');
+
 // ── The calendar ─────────────────────────────────────────────────────────────
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
