@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## This branch is the launch rehearsal
+
+It is never merged. `lib/rehearsal.ts` explains what differs from the real site. It runs at a private address and saves only in the database schema `rehearsal`. Fixes go to `feature/featured-case` first, and are merged from there into this branch.
+
 ## Project Overview
 
 RadWordle is a medical diagnosis guessing game where players identify radiological conditions from X-ray images. Similar to Wordle, players have 6 guesses with progressive hints revealed after each incorrect guess.
