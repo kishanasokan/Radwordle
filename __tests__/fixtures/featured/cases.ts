@@ -82,6 +82,7 @@ function allCases(today: number): FeaturedCase[] {
     featuredCase(4, thisWeek + 7, { answer: BETA, series: [series(4, 1, 'Next week')] }),
     featuredCase(3, thisWeek, {
       answer: ALPHA,
+      preview_path: 'featured/c903-sample/preview-v1.webp',
       series: [
         series(3, 1, 'CT Axial', { slice_count: 120, start_slice: 40, caption: 'Invented study description', caption_stage_order: 4 }),
         series(3, 2, 'XR', { kind: 'single', stage_order: 2, width: 1600, height: 1200 }),

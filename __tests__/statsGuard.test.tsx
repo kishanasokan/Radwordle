@@ -136,12 +136,13 @@ async function visit(page: ReactElement) {
 }
 
 const newestCase = { case_number: 3, release_day: weekStart(TODAY) }
+const caseIntro = { ...newestCase, pictures: 'a CT series', strip: null }
 
 const daily = (day = TODAY) => (
-  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={false} newestCase={newestCase} />
+  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={false} newestCase={newestCase} caseIntro={caseIntro} />
 )
 const archive = (day: number) => (
-  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={true} newestCase={newestCase} />
+  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={true} newestCase={newestCase} caseIntro={caseIntro} />
 )
 
 /** Makes one guess, `seconds` after the previous one. */
@@ -343,6 +344,39 @@ describe('stats guard', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/featured'))
     expect(await readPlayerData()).toEqual(midGame)
     expect(mockSubmitGameResult).not.toHaveBeenCalled()
+  })
+
+  it('the popups about the Featured Case change nothing the daily has, and stay off archive days', async () => {
+    const user = userEvent.setup()
+    const closeResults = async () => user.click(within(screen.getByRole('dialog', { name: 'Game results' })).getByRole('button', { name: 'Close' }))
+    const noPopup = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    }
+    await visit(archive(ARCHIVE_WON_DAY))
+    await closeResults()
+    await noPopup()
+
+    await visit(daily())
+    await guess('Invented answer', 6)
+    await screen.findByRole('dialog', { name: 'Game results' })
+    await waitFor(() => expect(localStorage.getItem(dayKey(TODAY))).toContain('isFirstSolver'))
+    const finished = await readPlayerData()
+
+    await closeResults()
+    const feature = await screen.findByRole('dialog', { name: 'Radiopaedia Featured Case' })
+    await user.click(within(feature).getByRole('button', { name: 'Not now' }))
+    await noPopup()
+
+    localStorage.setItem('radiordle_featured_prompts', '{"featureSeen":true,"lastReminderCase":2,"remindersOff":false}')
+    await visit(daily())
+    await closeResults()
+    const reminder = await screen.findByRole('dialog', { name: 'This week’s Featured Case is here' })
+    await user.click(within(reminder).getByRole('button', { name: 'Turn off weekly reminders' }))
+    await user.click(within(reminder).getByRole('button', { name: 'Not now' }))
+    expect(localStorage.getItem('radiordle_featured_prompts')).toBe('{"featureSeen":true,"lastReminderCase":3,"remindersOff":true}')
+    expect(await readPlayerData()).toEqual(finished)
+    expect(mockSubmitGameResult).toHaveBeenCalledOnce()
   })
 
   it('a Featured Case, won, lost, half played or reopened, changes nothing the daily has', async () => {

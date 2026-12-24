@@ -42,6 +42,8 @@ interface GameClientProps {
   isArchive: boolean;
   /** Where the results card's Featured Case link leads. Left out while no case is out. */
   featuredLink?: FeaturedLinkProps;
+  /** The player closed the results card. */
+  onResultsClose?: () => void;
   onGameStateChange: (state: GameState) => void;
   onTypingStateChange?: (isTyping: boolean) => void;
 }
@@ -64,6 +66,7 @@ export default function GameClient({
   description,
   isArchive,
   featuredLink,
+  onResultsClose,
   onGameStateChange,
   onTypingStateChange,
 }: GameClientProps) {
@@ -289,7 +292,8 @@ export default function GameClient({
   const handleCloseModal = useCallback(() => {
     play('tap');
     setShowModal(false);
-  }, [play]);
+    onResultsClose?.();
+  }, [play, onResultsClose]);
 
   if (!gameState) return null;
 
