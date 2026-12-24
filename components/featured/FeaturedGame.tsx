@@ -16,6 +16,7 @@ import FullScreenView from './FullScreenView';
 import GuessBar from './GuessBar';
 import PicturePath from './PicturePath';
 import PictureViewer from './PictureViewer';
+import StudyRow from './StudyRow';
 
 const TOAST_MS = 2600;
 /** The new clue's sound follows the guess's, and the results give the last bubble time to land. As on the daily. */
@@ -43,14 +44,15 @@ interface FeaturedGameProps {
 }
 
 /**
- * A Featured Case to play (FEATURED_PLAN.md §6.3). Give it the case number as its `key`.
+ * A Featured Case to play (FEATURED_PLAN.md §6.3, §6.4). Give it the case number as its `key`.
  *
  * On phones the page is as tall as the screen: the picture and the guess bar stay in place, and the
- * clues scroll between them. From 640px the page itself scrolls. C10 adds the desktop layout.
+ * clues scroll between them. From 640px the page itself scrolls. From 1024px there are two columns, and
+ * the whole case fits the window.
  */
 export default function FeaturedGame({ featuredCase, conditions, notice, imageBase }: FeaturedGameProps) {
   const { case_number, series, answer, citation, radiopaedia_url } = featuredCase;
-  const { guesses, won, over, stage, stages, picture, isOpen, isGuessed, submitGuess, showPicture } = useFeaturedGame(
+  const { guesses, won, over, stage, stages, picture, isOpen, isNew, isGuessed, submitGuess, showPicture } = useFeaturedGame(
     featuredCase,
     conditions
   );
@@ -119,74 +121,101 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
 
   return (
     <FeaturedShell caseNumber={case_number} onStats={over ? openResults : undefined}>
-      <main className="actual-size flex-1 min-h-0 flex flex-col px-5 pt-2 sm:px-7 sm:pt-5">
-        <div className="flex-1 min-h-0 flex flex-col w-full sm:max-w-[660px] sm:mx-auto">
-          {notice && <p className="flex-shrink-0 mb-1.5 text-center text-[13px] font-semibold leading-[1.2] text-muted keyboard:hidden">{notice}</p>}
+      {/* From 1024px: the picture with its row of studies on the left, and on the right a column of the
+          same height with the title, the six stages and the guess bar. It fits a window of 640px high;
+          a lower one scrolls. Under 1024px both `contents` columns fall away, and it is one column. */}
+      <main className="actual-size flex-1 min-h-0 flex flex-col px-5 pt-2 keyboard:pt-[max(8px,env(safe-area-inset-top))] sm:px-7 sm:pt-5 lg:py-5 lg:low:py-3.5 lg:justify-center lg:items-center">
+        <div
+          className={
+            'flex-1 min-h-0 flex flex-col w-full sm:max-w-[660px] sm:mx-auto ' +
+            'lg:grid lg:flex-none lg:w-auto lg:max-w-none lg:h-[calc(var(--picture)+94px)] lg:gap-x-10 ' +
+            'lg:grid-cols-[var(--picture)_minmax(0,520px)] lg:grid-rows-[minmax(0,1fr)] ' +
+            '[--picture:min(49vw,650px,max(100vh,640px)-242px)] low:[--picture:min(49vw,650px,max(100vh,640px)-230px)]'
+          }
+        >
+          <div className="contents lg:relative lg:flex lg:flex-col lg:gap-3.5">
+            {notice && (
+              <p className="flex-shrink-0 mb-1.5 text-center text-[13px] font-semibold leading-[1.2] text-muted keyboard:hidden lg:hidden">
+                {notice}
+              </p>
+            )}
+            {picture && viewer && (
+              <>
+                <div className="flex-shrink-0 mb-2.5 keyboard:hidden lg:hidden">
+                  <PicturePath series={series} current={picture} isOpen={isOpen} onPick={pick} animate={guesses.length > 0} />
+                </div>
+                {/* 5:4 across the page. On a low screen it gives up some height, so a clue still has room below it */}
+                <div
+                  className={
+                    'w-full aspect-[5/4] max-sm:shrink-[999] max-sm:min-h-[110px] ' +
+                    'sm:flex-shrink-0 sm:w-[max(320px,min(100%,125vh-500px))] sm:self-center lg:w-full lg:aspect-square'
+                  }
+                >
+                  <PictureViewer {...viewer} ring={guesses.at(-1)?.result} onExpand={() => setFullScreenWithTap(true)} />
+                </div>
+                <div className="max-lg:hidden">
+                  <StudyRow series={series} current={picture} isOpen={isOpen} isNew={isNew} onPick={pick} animate={guesses.length > 0} />
+                </div>
+              </>
+            )}
 
-          {picture && viewer && (
-            <>
-              <div className="flex-shrink-0 mb-2.5 keyboard:hidden">
-                <PicturePath series={series} current={picture} isOpen={isOpen} onPick={pick} animate={guesses.length > 0} />
-              </div>
-              {/* 5:4 across the page. On a low screen it gives up some height, so a clue still has room below it */}
-              <div
-                className={
-                  'w-full aspect-[5/4] max-sm:shrink-[999] max-sm:min-h-[110px] ' +
-                  'sm:flex-shrink-0 sm:w-[max(320px,min(100%,125vh-500px))] sm:self-center'
-                }
-              >
-                <PictureViewer {...viewer} ring={guesses.at(-1)?.result} onExpand={() => setFullScreenWithTap(true)} />
-              </div>
-            </>
-          )}
-
-          <div className="flex-shrink-0 flex items-center justify-between gap-3 my-3 sm:my-4 keyboard:my-1.5">
-            <h2 className="font-baloo-2 font-extrabold text-[20px] sm:text-[30px] leading-[1.1] keyboard:hidden">What&apos;s the Diagnosis?</h2>
-            {/* Wider screens have this button in the header. Its margins keep the line as low as the text */}
-            <span className="sm:hidden -my-2.5 -mr-2.5 keyboard:hidden">
-              <SoundButton plain />
-            </span>
+            <div
+              role="status"
+              className="fixed inset-x-4 bottom-[104px] sm:bottom-auto sm:top-[190px] lg:absolute lg:top-10 z-[70] flex justify-center pointer-events-none"
+            >
+              {toast && (
+                <span
+                  key={guesses.length}
+                  className={`px-[18px] py-2.5 rounded-xl shadow-float animate-pop font-baloo-2 font-bold text-[14px] sm:text-[18px] leading-[1.2] text-center ${TOASTS[toast].className}`}
+                >
+                  {TOASTS[toast].text}
+                </span>
+              )}
+            </div>
           </div>
 
-          <ClueList stages={stages} guessCount={guesses.length} over={over} />
+          <section className="contents lg:col-start-2 lg:flex lg:flex-col lg:gap-3.5 lg:min-h-0">
+            <div className="flex-shrink-0 flex items-center justify-between gap-3 my-3 sm:my-4 lg:my-0 keyboard:my-1.5">
+              <h2 className="flex-shrink-0 font-baloo-2 font-extrabold text-[20px] sm:text-[30px] leading-[1.1] keyboard:hidden">What&apos;s the Diagnosis?</h2>
+              {/* Wider screens have this button in the header. Its margins keep the line as low as the text */}
+              <span className="sm:hidden -my-2.5 -mr-2.5 keyboard:hidden">
+                <SoundButton plain />
+              </span>
+              {notice && <p className="max-lg:hidden text-right text-[14px] font-semibold leading-[1.2] text-muted">{notice}</p>}
+            </div>
 
-          <footer
-            className={
-              'relative z-20 flex-shrink-0 mt-auto pb-[max(12px,env(safe-area-inset-bottom))] bg-ground sm:sticky sm:bottom-0 sm:pb-5 ' +
-              'before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gradient-to-t before:from-ground before:to-transparent before:pointer-events-none'
-            }
-          >
-            {over ? (
-              <>
-                <div className="flex items-center justify-between gap-3.5">
-                  <p className="text-[14px] leading-[1.4] text-muted">
-                    {won ? `Solved in ${guesses.length}.` : `The answer was ${answer.trim()}.`}
-                  </p>
-                  <Button size="lg" onClick={openResults} className="flex-shrink-0">
-                    See results
-                  </Button>
-                </div>
-                <p className="mt-1 text-center text-[10px] leading-[1.4] text-[#c9b2f5]">
-                  <a href={radiopaedia_url} target="_blank" rel="noopener" className="inline-block py-1.5 underline">
-                    {citation}
-                  </a>
-                </p>
-              </>
-            ) : (
-              <GuessBar conditions={conditions} guessNumber={guesses.length + 1} isGuessed={isGuessed} onGuess={guess} />
-            )}
-          </footer>
-        </div>
+            <ClueList stages={stages} guessCount={guesses.length} over={over} />
 
-        <div role="status" className="fixed inset-x-4 bottom-[104px] sm:bottom-auto sm:top-[190px] z-[70] flex justify-center pointer-events-none">
-          {toast && (
-            <span
-              key={guesses.length}
-              className={`px-[18px] py-2.5 rounded-xl shadow-float animate-pop font-baloo-2 font-bold text-[14px] sm:text-[18px] leading-[1.2] text-center ${TOASTS[toast].className}`}
+            {/* On desktop it stays as tall as the guess bar when the case ends, so the clues don't move */}
+            <footer
+              className={
+                'relative z-20 flex-shrink-0 mt-auto pb-[max(12px,env(safe-area-inset-bottom))] bg-ground sm:sticky sm:bottom-0 sm:pb-5 ' +
+                'before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gradient-to-t before:from-ground before:to-transparent before:pointer-events-none ' +
+                'lg:relative lg:mt-0 lg:pb-0 lg:min-h-[83px] lg:before:hidden'
+              }
             >
-              {TOASTS[toast].text}
-            </span>
-          )}
+              {over ? (
+                <>
+                  <div className="flex items-center justify-between gap-3.5">
+                    <p className="text-[14px] lg:text-[15px] leading-[1.4] text-muted">
+                      {won ? `Solved in ${guesses.length}.` : `The answer was ${answer.trim()}.`}
+                    </p>
+                    <Button size="lg" onClick={openResults} className="flex-shrink-0">
+                      See results
+                    </Button>
+                  </div>
+                  <p className="mt-1 lg:mt-0 text-center lg:text-left text-[10px] lg:text-[12px] leading-[1.4] text-[#c9b2f5]">
+                    <a href={radiopaedia_url} target="_blank" rel="noopener" className="inline-block py-1.5 underline">
+                      {citation}
+                    </a>
+                    <span className="max-lg:hidden"> · CC BY-NC-SA 3.0</span>
+                  </p>
+                </>
+              ) : (
+                <GuessBar conditions={conditions} guessNumber={guesses.length + 1} isGuessed={isGuessed} onGuess={guess} />
+              )}
+            </footer>
+          </section>
         </div>
       </main>
 

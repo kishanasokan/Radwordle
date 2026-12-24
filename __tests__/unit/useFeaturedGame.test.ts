@@ -207,6 +207,18 @@ describe('the picture on screen', () => {
     expect(player.game.picture?.picture_no).toBe(2)
   })
 
+  it('counts the others as new until the player looks at them, but none that was open from the start', () => {
+    const newOnes = ({ game }: ReturnType<typeof play>) => series.filter(game.isNew).map((p) => p.picture_no)
+    const series = everyKind.series.map((p) => (p.picture_no === 1 ? p : { ...p, stage_order: 1 }))
+    const player = play({ ...everyKind, series })
+    expect(newOnes(player)).toEqual([])
+    player.guess(WRONG[0])
+    expect(newOnes(player)).toEqual([3])
+    player.show(3)
+    expect(newOnes(player)).toEqual([])
+    expect(allOpen.series.some(play(allOpen).game.isNew)).toBe(false)
+  })
+
   it('is free to choose from the start when every picture is open', () => {
     const player = play(allOpen)
     player.show(3)

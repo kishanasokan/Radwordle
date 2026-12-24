@@ -25,10 +25,10 @@ export default function PageBackground({ label, featured = false }: PageBackgrou
   const ruler = `absolute w-3 border-[var(--scan-line)] ${featured ? 'top-[126px] bottom-7' : 'top-[84px] bottom-16'}`;
   const ticks = { background: 'repeating-linear-gradient(180deg, var(--scan-line) 0 1px, transparent 1px 24px)' };
   // On two lines where one would run behind the game: always on the Featured page, and in a low
-  // window on the daily. Some of those are also too narrow for them.
+  // window on the daily. Where even that would reach the game, there are none.
   const corner =
     `${TEXT} flex gap-x-[22px] text-[12px] font-medium leading-[1.6] ` +
-    (featured ? 'flex-col' : 'low:flex-col low:max-[1408px]:[@media(min-height:701px)]:hidden');
+    (featured ? 'flex-col max-[1419px]:[@media(min-height:796px)]:hidden' : 'low:flex-col low:max-[1408px]:[@media(min-height:701px)]:hidden');
   const top = featured ? 'top-[122px]' : 'top-[88px]';
   const bottom = featured ? 'bottom-[26px]' : 'bottom-[30px]';
 
