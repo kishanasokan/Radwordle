@@ -140,28 +140,27 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
 
         <div className="flex flex-col gap-1.5 text-center animate-reveal" {...appears(2)}>
           <p className="text-[14px] text-muted">The correct answer was</p>
-          <p className="font-baloo-2 font-extrabold text-[23px] sm:text-[28px] leading-[1.15] text-[#c9b2f5] text-balance break-words">{answer.trim()}</p>
+          <p className="font-baloo-2 font-extrabold text-[23px] sm:text-[28px] leading-[1.15] text-balance break-words">{answer.trim()}</p>
           <p className="text-[12px] leading-[1.4] italic text-muted text-balance break-words">{citation}</p>
         </div>
 
-        <div className="animate-reveal" {...appears(3)}>
-          <FeaturedStatRow stats={stats} />
-        </div>
-
-        <section className="animate-reveal" {...appears(4)}>
-          <h3 className="mb-3 text-center font-baloo-2 font-bold text-[16px] leading-none text-muted">Guess Distribution</h3>
-          <FeaturedDistribution stats={stats} highlight={won ? guesses.length : null} delay={groupMs(4)} />
-        </section>
-
         <p
           className="px-3 py-2.5 rounded-2xl border-2 border-line bg-panel-2 text-center text-[15px] leading-[1.4] text-white/85 text-balance animate-reveal"
-          {...appears(5)}
+          {...appears(3)}
         >
           <Community caseNumber={case_number} guessCount={guesses.length} won={won} />
         </p>
 
+        <div className="on-white flex flex-col gap-4 sm:low:gap-3 px-3 py-4 sm:px-5 sm:low:py-3 rounded-2xl animate-reveal" {...appears(4)}>
+          <FeaturedStatRow stats={stats} />
+          <section>
+            <h3 className="mb-3 text-center font-baloo-2 font-bold text-[16px] leading-none text-muted">Guess Distribution</h3>
+            <FeaturedDistribution stats={stats} highlight={won ? guesses.length : null} delay={groupMs(4)} />
+          </section>
+        </div>
+
         {/* Phones: Share and Copy side by side, Full case below them. Wider: Share on top. */}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 animate-reveal" {...appears(6)}>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 animate-reveal" {...appears(5)}>
           <Button size="lg" icon={<Share2 size={17} />} onClick={share} className="sm:col-span-2">
             Share
           </Button>
@@ -174,7 +173,7 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
           </Button>
         </div>
 
-        <div className="flex flex-col gap-2 animate-reveal" {...appears(7)}>
+        <div className="flex flex-col gap-2 animate-reveal" {...appears(6)}>
           <div className="flex justify-center gap-8 pt-1.5 border-t-2 border-bar-line">
             {/* The home page is only fetched when it is opened */}
             <TextLink tone="amber" href="/" prefetch={false}>
