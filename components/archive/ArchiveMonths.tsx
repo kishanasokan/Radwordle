@@ -35,7 +35,7 @@ interface MonthProps extends ArchiveViewProps {
   month: number;
 }
 
-function Month({ month, today, progress, cases, filter, systems, isInSystem }: MonthProps) {
+function Month({ month, today, progress, cases, filter, isInSystem }: MonthProps) {
   const first = firstDayOf(month);
   const next = firstDayOf(month + 1);
   const isInMonth = (day: number) => day >= first && day < next;
@@ -64,7 +64,7 @@ function Month({ month, today, progress, cases, filter, systems, isInSystem }: M
       );
     }
     return (
-      <DayTile key={day} day={day} today={today} outcome={outcome} systems={systems?.get(day)} className={`${TILE} text-[16px]`}>
+      <DayTile key={day} day={day} today={today} outcome={outcome} className={`${TILE} text-[16px]`}>
         <span className="flex items-center gap-0.5">
           {date}
           {outcome?.won && <Check size={13} strokeWidth={3} aria-hidden="true" />}
@@ -129,7 +129,7 @@ interface ArchiveMonthsProps extends ArchiveViewProps {
   /** The later of the two months. Null is the current one. */
   month: number | null;
   onMonthChange: (month: number | null) => void;
-  /** What stands above the calendar. */
+  /** What stands below the calendars. */
   children: ReactNode;
 }
 
@@ -155,7 +155,6 @@ export default function ArchiveMonths({ month, onMonthChange, children, ...view 
 
   return (
     <main className="flex-1 min-w-0 flex flex-col gap-4">
-      {children}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex gap-2">
           {arrow('Earlier months', right - 1, left <= 0, <ChevronLeft size={20} />)}
@@ -195,6 +194,7 @@ export default function ArchiveMonths({ month, onMonthChange, children, ...view 
         <Month key={left} month={left} {...view} />
         <Month key={right} month={right} {...view} />
       </div>
+      {children}
     </main>
   );
 }
