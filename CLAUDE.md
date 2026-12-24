@@ -13,6 +13,7 @@ cd radwordle              # Main application directory
 pnpm install              # Install dependencies
 pnpm dev                  # Start development server (http://localhost:3000)
 pnpm dev:fake             # The same, on made-up data: no database, no keys, nothing saved
+pnpm dev:phone            # The same, for a phone on the same Wi-Fi. Prints the address to open
 pnpm build                # Production build
 pnpm lint                 # Run ESLint
 pnpm test                 # Run all tests (vitest)
@@ -329,7 +330,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (501 tests across 29 files)
+- **Tests** — `pnpm test` (504 tests across 30 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
