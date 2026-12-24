@@ -27,10 +27,11 @@ export default function NewCode({ code, onDone }: { code: string; onDone: () => 
           <span className="inline-block whitespace-nowrap">{secret}</span>
         </p>
         <div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button
               size="lg"
               variant="quiet"
+              className="flex-1"
               icon={saved === 'Copied' ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
               onClick={async () => setSaved((await copyText(code)) ? 'Copied' : 'This browser can’t copy it. Select the code above, or write it down.')}
             >
@@ -39,6 +40,7 @@ export default function NewCode({ code, onDone }: { code: string; onDone: () => 
             <Button
               size="lg"
               variant="quiet"
+              className="flex-1"
               icon={<Download size={18} aria-hidden="true" />}
               onClick={() => {
                 downloadText('radiordle-sync-code.txt', toFile(code));

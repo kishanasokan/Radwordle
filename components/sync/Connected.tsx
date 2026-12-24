@@ -83,11 +83,12 @@ export default function Connected({ connection, onAction }: { connection: Connec
           <p className="text-[14px] leading-[1.5] text-muted">
             Type it on another device to connect that one. If you’ve lost it, make a new one here. Without the code or a connected device, nobody can open your progress, not even us.
           </p>
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="quiet" onClick={() => onAction('rename')}>
+          {/* Halves where both texts fit. On a very narrow phone each is as wide as its text needs */}
+          <div className="flex flex-wrap gap-3">
+            <Button variant="quiet" className="flex-1" onClick={() => onAction('rename')}>
               Change
             </Button>
-            <Button variant="quiet" onClick={() => onAction('replace')}>
+            <Button variant="quiet" className="flex-1" onClick={() => onAction('replace')}>
               Make a new code
             </Button>
           </div>
