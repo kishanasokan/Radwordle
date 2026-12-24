@@ -23,7 +23,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C14 Archive
 - [ ] C15 Popups
 - [ ] C16 Stats modal and recovery
-- [ ] S01 Combining rules
+- [x] S01 Combining rules
 - [ ] S02 Sync database and server routes
 - [ ] S03 Sync on the device
 - [ ] S04 Save progress page and sync codes
@@ -688,7 +688,7 @@ Each device keeps its own original counts, untouched. The combined numbers are w
 All rules live in one pure, tested file, `lib/sync/combine.ts`. The server stores plain facts and does no arithmetic. Every rule gives the same answer whatever order devices connect or come online in.
 
 **Facts stored for each device** (a device's existing player hash is its label here; it never grants access):
-- **Starting point:** its daily counts, archive counts, current streak, best streak and last played day, copied **once** when it first connects and never updated. If the same hash connects again (cleared browser, then recovered stats), the first starting point stays, so nothing counts twice.
+- **Starting point:** its daily counts, archive counts, current streak, best streak and last played day, copied each time it connects and never updated. **Only the first one of a hash is counted.** If the same hash connects again (cleared browser, then recovered stats), nothing counts twice. A later starting point is used for the streak only, so that connecting again can't lower it either.
 - **Games:** one record per mode (`daily`, `archive`, `featured`) and day, marked as finished before or after the starting point. A repeated send changes nothing.
 
 **Totals**
@@ -699,11 +699,18 @@ All rules live in one pure, tested file, `lib/sync/combine.ts`. The server store
 **Daily streak**
 - Keep today's behaviour exactly: a win adds 1, a loss resets to 0, and **a missed day does not reset it** (`updateStatistics` never checks for gaps).
 - Never rebuild a streak from history. Old history is incomplete, and `calculateStatsFromResults` does break a streak on a missed day, so rebuilding would lower real players' streaks.
-- For each device, start from its streak at its starting point, then apply every daily finished after connecting, on any device, for days later than its last played day, in day order. The shown streak is the **highest** of these. Best streak is the highest value ever reached or brought in.
+- For each starting point, take its streak, then apply every daily finished on any connected device **after that starting point**, for days later than its last played day, in day order. The shown streak is the **highest** of these. Best streak is the highest value ever reached or brought in. A loss from before a device connected therefore never ends that device's streak.
 
 **Promise to test:** right after connecting, combined played, won, current streak and best streak are never lower than on any of the connected devices.
 
-**Featured Case:** its results are complete from the first week, so its stats and weekly streak are worked out again from all saved cases using the C11 rules. No starting point is needed.
+**Featured Case:** its results are complete from the first week, so its stats and weekly streak are worked out again from all saved cases using the C11 rules. No starting point is needed. One exception to the promise follows from that: if this week's case was lost on one device and not played on the other, the weekly streak ends when they are combined, as it would have on one device. Played, won and the best weekly streak never drop.
+
+**In code (S01):** `combineProgress(facts)` gives the combined daily, archive and Featured Case numbers, in the same shapes the site already shows. `furthestGame()` picks which device's version of a game to keep. `findModes()` tells dailies from archive games in old day records.
+- A finished day that the first starting point can't contain, because it has more games of that result than its counts say, is added. This covers lost stats with saved days, and Safari and its Dock app on a Mac, which share a player hash.
+- A result sent in the first hour after midnight for the day before is `unknown`, because it can be a daily left open since the evening.
+- **S02 must** store the time of each starting point by the server's clock, correct `finished_at` for a device's wrong clock and never store one later than the moment it arrives, and save a starting point and the games sent with it in one step. Those games, and only those, get `before_start`.
+- **S03 must** give games sent while connected no `before_start`, also after connecting again. A device that chose "Use only my saved progress" sends its guess time without what it had at that moment. If the player's `game_results` can't be read, wait with connecting: every old game would be `unknown` and none could be recognised on another device.
+- **S03 must** also cover a browser that was cleared while disconnected, which no longer has the games it hadn't sent. When a known hash connects again, send the games in its own `game_results` that are newer than its first starting point and missing from the profile. Otherwise they are only in its recovered stats, and the combined count is lower.
 
 | Example | Combined result |
 |---|---|
@@ -725,8 +732,8 @@ The second choice connects the device with a zero starting point and doesn't upl
 |---|---|
 | `sync_profiles` | `id`, `code_name` (chosen part), `code_key` and `google_key` (each unique, nullable), `google_hint` (`k•••@gmail.com`), `created_at`, `last_seen_at`, `deleted_at`, `combined_into`. At least one key is always set |
 | `sync_devices` | `id`, `profile_id`, `token_key` (unique), `name` ("iPhone, Safari"), `created_at`, `last_seen_at` |
-| `sync_sources` | One per profile and player hash: the starting point, and latest guess-time totals |
-| `sync_plays` | Primary key profile, player hash, mode, day (or case number). `finished`, `won`, `guess_count`, guesses, results, hints shown, seconds, `finished_at`, `before_start`, `rev` (rising number, so a device fetches only what is new) |
+| `sync_sources` | One each time a device connects to a profile: player hash, time, the starting point, and latest guess-time totals. Never changed, except for the guess time |
+| `sync_plays` | Primary key profile, player hash, mode (`daily`, `archive`, `featured` or `unknown`), day (or case number). `finished`, `won`, `guess_count`, guesses, results, hints shown, seconds, `finished_at`, `before_start`, for a Featured Case also its release day and the day it was started, `rev` (rising number, so a device fetches only what is new) |
 
 - Row-level security is on with **no policies and no grants** for `anon` or `authenticated`. The tables are reachable only through a few `security definer` functions with `set search_path = ''`.
 - No existing table is altered or referenced by a foreign key.
