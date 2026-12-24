@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import PlainBackground from '@/components/PlainBackground';
 import AboutFeedbackButton from '@/components/AboutFeedbackButton';
 import LegalModals from '@/components/LegalModals';
 
@@ -11,14 +10,8 @@ export const metadata: Metadata = {
   description: 'Learn about Radiordle, the daily radiology puzzle game designed for medical students, radiology residents, and healthcare professionals.',
 };
 
-/**
- * Glass content card used across the About screen (design foundation:
- * radiordle-screens.jsx `AboutCard`). Flat translucent white wash + a light
- * blur + hairline border — reads as glass while staying cheap.
- */
+/** Content card used across the About screen. */
 function AboutCard({ title, children }: { title: string; children: ReactNode }) {
-  // Flat translucent fill (no backdrop-blur) so the long, scrolling About page
-  // stays smooth — the glow background behind it is dark enough to read as glass.
   return (
     <section className="rounded-2xl p-6 sm:p-7 bg-white/[0.06] border border-white/10">
       <h2 className="text-2xl text-white font-baloo-2 font-bold mb-4">{title}</h2>
@@ -55,9 +48,6 @@ const TEAM = [
 export default function AboutPage() {
   return (
     <div className="min-h-screen-safe relative overflow-y-auto overflow-x-hidden" style={{ minHeight: 'var(--full-vh)' }}>
-      {/* Plain dark base */}
-      <PlainBackground />
-
       {/* Content */}
       <div className="relative z-10 min-h-screen-safe flex flex-col" style={{ minHeight: 'var(--full-vh)' }}>
         {/* Header */}

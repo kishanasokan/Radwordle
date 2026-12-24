@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     // google: "your-google-verification-code",
   },
   other: {
-    "theme-color": "#1a2e5a",
+    "theme-color": "#111b38",
     "apple-mobile-web-app-capable": "yes",
     "apple-mobile-web-app-status-bar-style": "black-translucent",
   },
