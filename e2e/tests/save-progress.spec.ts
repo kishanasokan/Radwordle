@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { longTimePlayer } from '../../__tests__/fixtures/playerData';
 import { getDayNumber } from '../../lib/gameLogic';
-import { closeDevices, connect, createCode, enterCode, LAPTOP, openDevice, PHONE, waitAMinute } from '../fixtures/syncDevices';
+import {
+  button, checkLayout, closeDevices, connect, createCode, enterCode, LAPTOP, numbers, openDevice, otherPlayer, PHONE, readOwn, title, waitAMinute,
+} from '../fixtures/syncDevices';
 
 /**
  * The Save progress page (FEATURED_PLAN.md S04, §9.7), against the real routes and a real Postgres.
@@ -14,22 +16,6 @@ test.describe.configure({ timeout: 90_000 });
 test.afterEach(closeDevices);
 
 const player = () => longTimePlayer(getDayNumber()).localStorage;
-/** 5 dailies, all won, on days that the other player doesn't have. */
-const otherPlayer = () => ({
-  radiordle_player_hash: 'other-player',
-  radiordle_statistics: '{"gamesPlayed":5,"gamesWon":5,"currentStreak":5,"maxStreak":5,"guessDistribution":{"1":5},"lastPlayedDay":200}',
-});
-
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const title = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
-/** The numbers in the box with this heading. */
-const numbers = (page: Page, heading: string) =>
-  page.getByRole('heading', { name: heading, exact: true }).locator('xpath=..').locator('p.font-extrabold').allTextContents();
-/** Everything that was on the device before. The two left out are worked out again on every visit. */
-const readOwn = (page: Page) =>
-  page.evaluate(() =>
-    Object.fromEntries(Object.entries(localStorage).filter(([key]) => !/sync|play_log|featured_(statistics|looked_up)/.test(key)))
-  );
 const isBackToItself = async (page: Page, own: string[]) => {
   await expect(title(page, 'Save your progress')).toBeVisible();
   expect(await numbers(page, 'This device')).toEqual(own);
@@ -230,30 +216,12 @@ test('without the server it says that the games are safe, and “Try again” wo
 
 test('it fits every width, works by keyboard, and is not for search engines', async ({ browser }) => {
   const page = await openDevice(browser, LAPTOP, player());
-  const checkLayout = async (step: string) => {
-    for (const width of [320, 390, 768, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
-      const problems = await page.evaluate(() => {
-        const main = document.querySelector('main')!;
-        const box = main.getBoundingClientRect();
-        const small = [...main.querySelectorAll('button, input')].filter((control) => control.getBoundingClientRect().height < 43.5);
-        const wide = [...main.querySelectorAll('*')].filter((part) => part.getClientRects().length > 0 && !part.closest('.sr-only') && (part.getBoundingClientRect().right > box.right + 1 || part.scrollWidth > part.clientWidth + 1 && part.clientWidth > 0));
-        return [
-          ...(document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : []),
-          ...(box.width > 561 ? [`the column is ${box.width}px`] : []),
-          ...small.map((control) => `${control.textContent} is too low`),
-          ...wide.map((part) => `${part.tagName} is too wide: ${part.textContent}`),
-        ];
-      });
-      expect(problems, `${step} at ${width}px`).toEqual([]);
-    }
-  };
   await page.goto('/sync');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.locator('meta[name="googlebot"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/sync$/);
   await expect(title(page, 'Save your progress')).toBeVisible();
-  await checkLayout('start');
+  await checkLayout(page, 'start');
 
   // From here on only with the keyboard
   const press = async (name: string | RegExp) => {
@@ -267,18 +235,18 @@ test('it fits every width, works by keyboard, and is not for search engines', as
   await press('Create a code');
   await page.keyboard.press('Tab');
   await page.keyboard.type('A-very-long-name-123');
-  await checkLayout('create');
+  await checkLayout(page, 'create');
   await page.keyboard.press('Enter');
   await expect(title(page, 'Your sync code')).toBeFocused();
-  await checkLayout('code');
+  await checkLayout(page, 'code');
   await press(/saved my code/);
   await expect(title(page, 'Your progress is saved')).toBeFocused();
-  await checkLayout('connected');
+  await checkLayout(page, 'connected');
   for (const name of ['Change', 'Make a new code', 'Disconnect this device', 'Delete saved progress']) {
     await press(name);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Your progress is saved');
-    await checkLayout(name);
+    await checkLayout(page, name);
     await press(/^(Back|Cancel)$/);
     await expect(title(page, 'Your progress is saved')).toBeFocused();
   }

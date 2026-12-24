@@ -1,7 +1,7 @@
 import { easternDay, getDayNumber } from '@/lib/gameLogic';
 import { getPlayerHash } from '@/lib/localStorage';
 import { checkBackupStorageOnly, getOrCreatePlayerHash } from '@/lib/playerIdentity';
-import { askServer, complete, isProgress, syncNow, type Reply } from './client';
+import { askServer, complete, isProgress, syncAgain, syncNow, type Reply } from './client';
 import { findModes } from './combine';
 import { caseToSend, dayToSend, getOwnCases, getOwnDays, loggedToSend, placeGames } from './deviceGames';
 import { readOwnResults, type OwnResults } from './ownResults';
@@ -28,19 +28,53 @@ export type Failure =
   /** The chosen part of a new code needs 3 to 20 letters, numbers or hyphens. */
   | 'wrong-name'
   | 'already-connected'
+  /** The sign-in with Google was too long ago, or was used already. */
+  | 'sign-in-again'
+  /** What the Google account opens isn't what the page has shown any more. Looking again tells what it is now. */
+  | 'changed'
   /** The server says that this device isn't connected any more. */
   | 'disconnected';
 export type Failed = { ok: false; reason: Failure };
 const fail = (reason: Failure): Failed => ({ ok: false, reason });
 
-const REASONS: Record<number, Failure> = { 404: 'wrong-code', 409: 'deleted', 429: 'too-many-tries' };
+const REASONS: Record<number, Failure> = { 404: 'wrong-code', 409: 'deleted', 410: 'sign-in-again', 429: 'too-many-tries' };
 const failWith = (reply: Reply | null) => fail(REASONS[reply?.status ?? 0] ?? 'unreachable');
 
+interface Found {
+  saved: SavedProgress;
+  clockIsAhead: number;
+}
+
 /** What a code opens, to show both sides before anything is combined. Connects nothing. */
-export async function lookUpCode(code: string): Promise<{ ok: true; saved: SavedProgress; clockIsAhead: number } | Failed> {
+export async function lookUpCode(code: string): Promise<({ ok: true } & Found) | Failed> {
   if (!isSyncOn()) return fail('unreachable');
   const reply = await askServer('POST', 'check', { code });
   return reply?.status === 200 && isProgress(reply.body) ? { ok: true, saved: reply.body, clockIsAhead: reply.clockIsAhead } : failWith(reply);
+}
+
+/** Goes to Google's sign-in page, which leads back to /sync?google=done. Gives an answer only when the player is still here. */
+export async function startGoogle(): Promise<{ ok: true } | Failed> {
+  const reply = isSyncOn() ? await askServer('POST', 'google', {}) : null;
+  if (reply?.status !== 200 || typeof reply.body.url !== 'string') return fail('unreachable');
+  window.location.assign(reply.body.url);
+  // The browser's Back button can bring this page back as it was
+  await new Promise((resolve) => {
+    window.addEventListener('pageshow', resolve, { once: true });
+    setTimeout(resolve, LEAVING_MS);
+  });
+  return { ok: true };
+}
+const LEAVING_MS = 10 * 1000;
+
+/** The account the player has just signed in with, and what is saved with it, or null. Connects nothing. */
+export async function lookUpGoogle(): Promise<{ ok: true; hint: string; saved: SavedProgress | null; clockIsAhead: number } | Failed> {
+  if (!isSyncOn()) return fail('unreachable');
+  // The page compares it with what this device is connected to, so that has to be up to date
+  if (getConnection()) await syncAgain();
+  const reply = await askServer('POST', 'google/check', {});
+  const { googleHint, saved } = (reply?.body ?? {}) as { googleHint?: unknown; saved?: SavedProgress | null };
+  if (reply?.status !== 200 || typeof googleHint !== 'string' || (saved !== null && !isProgress(saved!))) return failWith(reply);
+  return { ok: true, hint: googleHint, saved, clockIsAhead: reply.clockIsAhead };
 }
 
 /** Saves this device's progress under a new code, which is only ever in this answer. */
@@ -48,6 +82,15 @@ export async function createCode(codeName: string): Promise<{ ok: true; code: st
   const result = await connect('profile', { codeName }, { onlySaved: false });
   if (!result.ok) return result;
   return { ok: true, code: String(result.answer.code) };
+}
+
+/**
+ * Saves this device's progress with the Google account the player has just signed in with. `startOver`
+ * leaves behind what the player had deleted there.
+ */
+export async function createWithGoogle({ startOver = false } = {}): Promise<{ ok: true } | Failed> {
+  const result = await connect('profile', { google: true, startOver }, { onlySaved: false });
+  return result.ok ? { ok: true } : result;
 }
 
 interface ConnectOptions {
@@ -62,6 +105,16 @@ export async function connectWithCode(code: string, { onlySaved, restore = false
   if (!found.ok) return found;
   if (found.saved.deletedAt !== null && !restore) return fail('deleted');
   const result = await connect('connection', { code, restore }, { onlySaved, found });
+  return result.ok ? { ok: true } : result;
+}
+
+/** The same with the Google account that the player has just signed in with. */
+export async function connectWithGoogle({ onlySaved, restore = false }: ConnectOptions): Promise<{ ok: true } | Failed> {
+  const found = await lookUpGoogle();
+  if (!found.ok) return found;
+  const { saved, clockIsAhead } = found;
+  if (!saved || (saved.deletedAt !== null && !restore)) return fail('changed');
+  const result = await connect('connection', { google: true, restore }, { onlySaved, found: { saved, clockIsAhead } });
   return result.ok ? { ok: true } : result;
 }
 
@@ -98,8 +151,8 @@ const NOTHING: Omit<SentStart, 'playerHash'> = {
 
 async function connect(
   route: string,
-  body: object,
-  { onlySaved, found }: { onlySaved: boolean; found?: { saved: SavedProgress; clockIsAhead: number } }
+  body: Record<string, unknown>,
+  { onlySaved, found }: { onlySaved: boolean; found?: Found }
 ): Promise<{ ok: true; answer: Record<string, unknown> } | Failed> {
   if (!isSyncOn()) return fail('unreachable');
   if (getConnection()) return fail('already-connected');
@@ -125,7 +178,8 @@ async function connect(
   const games = onlySaved || !found ? ownGames : [...ownGames, ...getLostGames(own, playerHash, found, ownGames)];
   const start: SentStart = { playerHash, ...(onlySaved ? NOTHING : statistics) };
   const reply = await askServer('POST', route, { ...body, clock: Date.now(), start, games });
-  if (route === 'profile' && reply?.status === 400) return fail('wrong-name');
+  if (body.codeName && reply?.status === 400) return fail('wrong-name');
+  if (body.google && reply?.status === 409) return fail('changed');
   if (reply?.status !== 200 && reply?.status !== 201) return failWith(reply);
 
   // The server has connected this device. If the rest can't be fetched or saved, that is undone
@@ -194,7 +248,7 @@ const HOUR_MS = 60 * 60 * 1000;
 function getLostGames(
   { results, puzzleOnDay }: OwnResults,
   playerHash: string,
-  { saved, clockIsAhead }: { saved: SavedProgress; clockIsAhead: number },
+  { saved, clockIsAhead }: Found,
   ownGames: SentGame[]
 ): SentGame[] {
   const points = saved.startingPoints.filter((point) => point.playerHash === playerHash);

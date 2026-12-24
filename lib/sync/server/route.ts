@@ -1,12 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { TooManyAttempts, limitAttempts } from './attempts';
-import { NotConnected } from './database';
+import { NotConnected, type GoogleAccount } from './database';
+import type { StartedSignIn } from './google';
+import { seal, unseal } from './keys';
 import { BadRequest } from './read';
 
 /** The rules that every route under /api/sync follows (FEATURED_PLAN.md §9.5). */
 
 const COOKIE = 'radiordle_sync';
+const GOOGLE_COOKIE = 'radiordle_google';
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+/** For signing in at Google, and again for answering what the page asks after that. */
+const SIGN_IN_SECONDS = 15 * 60;
 /** Vercel takes at most 4.5 MB. Ten years of dailies and archive games are about 2 MB. */
 const MAX_BODY_LENGTH = 4_000_000;
 
@@ -17,9 +22,9 @@ export const answer = (body: object, status = 200, headers?: Record<string, stri
   NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 const fail = (status: number, error: string, headers?: Record<string, string>) => answer({ error }, status, headers);
 
-/** The token in it is the only thing that connects a device. Page scripts can't read it. */
-function setCookie(response: NextResponse, token: string, maxAge: number) {
-  response.cookies.set(COOKIE, token, {
+/** Page scripts can't read it, and other sites can't send it along with a request of theirs. */
+function setCookie(response: NextResponse, name: string, value: string, maxAge: number) {
+  response.cookies.set(name, value, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -29,11 +34,11 @@ function setCookie(response: NextResponse, token: string, maxAge: number) {
   return response;
 }
 
-/** Answers, and connects this device or keeps it connected for another year. */
-export const answerDevice = (token: string, body: object, status = 200) => setCookie(answer(body, status), token, ONE_YEAR_SECONDS);
+/** Answers, and connects this device or keeps it connected for another year. The token is the only thing that does. */
+export const answerDevice = (token: string, body: object, status = 200) => setCookie(answer(body, status), COOKIE, token, ONE_YEAR_SECONDS);
 
 /** Answers a device that has just been disconnected. */
-export const answerDisconnected = () => setCookie(answer({ ok: true }), '', 0);
+export const answerDisconnected = () => setCookie(answer({ ok: true }), COOKIE, '', 0);
 
 export const answerFile = (name: string, content: object) =>
   new NextResponse(JSON.stringify(content, null, 2), {
@@ -44,8 +49,11 @@ export const answerFile = (name: string, content: object) =>
     },
   });
 
+export const turnedOff = () => fail(503, 'Sync is turned off.');
 export const codeFailed = () => fail(404, CODE_FAILED);
 export const isDeleted = () => fail(409, 'This progress was deleted. It can still be restored.');
+/** What the Google account opens is no longer what the page has shown, so it has to look again. */
+export const hasChanged = () => fail(409, 'This has changed in the meantime.');
 
 export function getToken(request: NextRequest): string {
   const token = request.cookies.get(COOKIE)?.value;
@@ -57,6 +65,32 @@ export function getToken(request: NextRequest): string {
 export const tryCode = <T>(request: NextRequest, attempt: () => Promise<T | null>) =>
   limitAttempts(request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown', attempt);
 
+// ── Google ───────────────────────────────────────────────────────────────────
+
+/**
+ * What the browser keeps while the player signs in, and after that whose account it was. It is one
+ * cookie, so a sign-in can't be finished twice. It is sealed, because the key of an account opens what is
+ * saved with it.
+ */
+type GoogleCookie = { started: StartedSignIn } | { account: GoogleAccount };
+
+export const keepGoogle = (response: NextResponse, value: GoogleCookie) =>
+  setCookie(response, GOOGLE_COOKIE, seal(value, SIGN_IN_SECONDS * 1000), SIGN_IN_SECONDS);
+export const forgetGoogle = (response: NextResponse) => setCookie(response, GOOGLE_COOKIE, '', 0);
+
+export function readGoogleCookie(request: NextRequest): Partial<{ started: StartedSignIn; account: GoogleAccount }> {
+  return (unseal(request.cookies.get(GOOGLE_COOKIE)?.value ?? '') as GoogleCookie | null) ?? {};
+}
+
+class NotSignedIn extends Error {}
+
+/** The account with which the player has just signed in. */
+export function getGoogleAccount(request: NextRequest): GoogleAccount {
+  const { account } = readGoogleCookie(request);
+  if (!account) throw new NotSignedIn();
+  return account;
+}
+
 type Context = { params: Promise<Record<string, string>> };
 type Handler = (request: NextRequest, context: Context) => Promise<NextResponse>;
 
@@ -65,11 +99,12 @@ export const syncRoute =
   (handler: Handler): Handler =>
   async (request, context) => {
     // Not "not connected": devices keep their connection until sync is back on
-    if (process.env.NEXT_PUBLIC_SYNC_ENABLED !== 'true') return fail(503, 'Sync is turned off.');
+    if (process.env.NEXT_PUBLIC_SYNC_ENABLED !== 'true') return turnedOff();
     try {
       return await handler(request, context);
     } catch (error) {
-      if (error instanceof NotConnected) return setCookie(fail(401, 'This device isn’t connected.'), '', 0);
+      if (error instanceof NotConnected) return setCookie(fail(401, 'This device isn’t connected.'), COOKIE, '', 0);
+      if (error instanceof NotSignedIn) return fail(410, 'This sign-in is over. Continue with Google again.');
       if (error instanceof BadRequest) return fail(400, error.message);
       if (error instanceof TooManyAttempts) return fail(429, CODE_FAILED, { 'Retry-After': String(error.retryAfterSeconds) });
       console.error('Sync failed:', error instanceof Error ? error.message : error);

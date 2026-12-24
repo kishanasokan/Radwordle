@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react';
  * Button: a flat face on a solid 4px bottom edge, which it presses into.
  *
  * Amber is the main action, purple leads to the Featured Case, pale leads to a page about the case on
- * another site, red deletes something, quiet is everything else. While `aria-disabled`, a button keeps
+ * another site, red deletes something, white is for Google's logo, quiet is everything else. While `aria-disabled`, a button keeps
  * the focus and does nothing. Renders a `<Link>` when `href` is given. Sizes are final on-screen sizes, whatever the page zoom.
  *
  * Only the face moves. The outer element keeps its place, so the button can't slip out from under
@@ -16,6 +16,7 @@ const VARIANTS = {
   purple: { face: 'bg-purple text-white', edge: 'before:bg-purple-edge' },
   pale: { face: 'bg-pale text-pale-ink', edge: 'before:bg-pale-edge' },
   red: { face: 'bg-error text-white', edge: 'before:bg-error-edge' },
+  white: { face: 'bg-white text-[#1f1f1f]', edge: 'before:bg-[#9aa3b5]' },
   quiet: { face: 'bg-quiet text-white', edge: 'before:bg-quiet-edge' },
 };
 

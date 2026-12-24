@@ -27,7 +27,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] S02 Sync database and server routes. **Its migration isn't on the live database yet:** that waits for a backup and Kishan's approval (§4.4)
 - [x] S03 Sync on the device
 - [x] S04 Save progress page and sync codes. **Kishan still has to look at** the page on a phone and on desktop, and approve its privacy text
-- [ ] S05 Google sign-in
+- [x] S05 Google sign-in, tested with a stand-in for Google. **Still open:** Kishan's Google setup (§8, item 5), then signing in on real devices, and approving the privacy text. No player sees a Google button before the setup is on the website
 - [x] S06 Privacy page
 - [x] A01 Organ system data (loaded in C17)
 - [x] A02 Random puzzle and organ systems in the archive
@@ -608,7 +608,7 @@ Never modify or delete existing stats keys or tables.
 - **Build:** the migration; routes under `app/api/sync/` to create, connect by code, fetch, send, rename or replace the code, remove a device, disconnect, download and delete; `lib/sync/server/keys.ts`.
 - **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local copy of the live version (§4.4), the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. Then the migration is applied to the live database as §4.4 says.
 - **In code:** `supabase/migrations/20261224120000_progress_sync.sql`, `lib/sync/saved.ts` (what devices and the server send each other), `lib/sync/server/` and the routes. What S03 to S05 need to know is in §9.4 and §9.5.
-  - The migration also has what S05 needs (`sync_add_google`, `sync_combine`), because it goes on the live database only once. `lib/sync/server/combineProfiles.ts` uses them and is tested, but no route calls it yet.
+  - The migration also has what S05 needs (`sync_add_google`, `sync_combine`), because it goes on the live database only once.
   - The tests run the real migration on a real Postgres inside the test run (PGlite, a dev-only tool), so CI checks every access rule. The same tests also passed on a copy of the live version, behind its real API.
 
 ### S03 Sync on the device
@@ -633,6 +633,10 @@ Never modify or delete existing stats keys or tables.
 - **Read:** §9.9, §9.5, §9.7.
 - **Build:** the start and callback routes, the buttons, adding Google to a code profile and the reverse, and combining two profiles.
 - **Done when:** every proof in §9.9 that applies to this chunk passes, and tests with a fake Google cover a wrong `state`, `nonce`, audience and expired token, a cancelled sign-in, an account already connected elsewhere, and a failure halfway through combining two profiles (nothing is lost). Kishan signs in on a real iPhone in Safari **and in the installed home-screen app**, on Android and on desktop. If the installed iPhone app can't finish the sign-in, that app shows the sync code first.
+- **In code:** `lib/sync/server/google.ts` (what the site asks Google and how it checks the answer), the routes under `app/api/sync/google/`, and in `components/sync/` the steps `BackFromGoogle`, `SaveWithGoogle` and `CombineProfiles`. How it works is in §9.5 and §9.7.
+  - `e2e/fixtures/fakeGoogle.mjs` stands in for Google in the tests, in `pnpm dev:fake` and in `pnpm dev:phone`. `pnpm dev:google` is `dev:fake` with the real Google and the setup in `.env.local`: use it to try the setup before anything is on the website.
+  - **Still to do, once the setup exists:** sign in on a real iPhone in Safari and in the installed app, on Android and on desktop.
+  - Google refuses addresses such as `http://192.168.1.20:3000`, so a phone can't use the real one before the site is on a web address. `pnpm dev:phone` can show already whether the installed iPhone app finds its way back from another site.
 
 ### S06 Privacy page
 - **Effort:** high. **Needs:** nothing. Do it before Kishan's Google setup, which needs the page.
@@ -661,7 +665,7 @@ See §11.10.
 1. Kishan takes a fresh backup of the live database. Check that the featured, sync and archive migrations are all in it (§4.4).
 2. `featured:check all`, then `featured:upload all --live`. The cases are saved as drafts, which players can't see. Any of the 38 new guess-list names still missing are added now, and the live daily shows those at once. Play at least the first 8 weeks at `/featured/preview/<week>`.
 3. `featured:schedule --start <Sunday> --live`. If the start isn't January 17, first run the clash check in §8, item 2.
-4. Put `organ_systems.csv` in `FEATURED_DATA_DIR`, then `pnpm archive:systems check --live` and `load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on.
+4. Put `organ_systems.csv` in `FEATURED_DATA_DIR`, then `pnpm archive:systems check --live` and `load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on, and the two for Google if its setup is done.
 - **Done when:** `featured:status --live` shows at least 8 filled Sundays. The other puzzles can be uploaded later in batches.
 
 ### C18 Device and regression pass
@@ -672,7 +676,7 @@ See §11.10.
 
 ### C19 Go-live
 - **Effort:** high.
-- Open the PR `feature/featured-case → main` with the full test output. Kishan checks that `featured:status --live` is filled, takes a database backup, merges before the start Sunday, and checks the site that Sunday. If something is wrong with sync only, turn `NEXT_PUBLIC_SYNC_ENABLED` off and redeploy; everyone sees their device's own stats again. For anything else, reverting the merge brings the old site back; the new tables can stay. **Claude Code does not merge.**
+- Open the PR `feature/featured-case → main` with the full test output. Kishan checks that `featured:status --live` is filled, takes a database backup, merges before the start Sunday, and checks the site that Sunday. If something is wrong with sync only, turn `NEXT_PUBLIC_SYNC_ENABLED` off and redeploy; everyone sees their device's own stats again. If only Google sign-in is wrong, or its setup isn't finished, leave out the two Google settings: the sync codes go on working. The privacy policy then needs its text about Google taken out. For anything else, reverting the merge brings the old site back; the new tables can stay. **Claude Code does not merge.**
 
 ## 8. Decided defaults and open items
 
@@ -686,6 +690,10 @@ Open items for Kishan (the plan works with the defaults shown):
 3. **Logo.** Settled in C06: `public/radiopaedia-mark.png` is the symbol cut from the logo Kishan supplied. Its lower half is dark purple, so it sits on a small white rounded square.
 4. **Sync code style.** Decided December 23: the player picks the first part, the site makes the rest (§9.1).
 5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
+   - Add `radiordle.org` to the authorized domains before the callback addresses. Google shows the client secret only once.
+   - **The callback addresses:** `https://www.radiordle.org/api/sync/google/callback` (radiordle.org sends players there), `https://radiordle.org/api/sync/google/callback` and, for `pnpm dev:google`, `http://localhost:3000/api/sync/google/callback`.
+   - **The branding check waits for the launch.** `/privacy` and the text about Google aren't on the live site before C19, and Google also wants the home page to link to the privacy policy. Until it passes, players can sign in, but Google's page shows radiordle.org in place of the name and logo.
+   - Only `openid` and `email` are asked for, so there is no list of test users, no warning page and no limit on the number of players.
 6. **Organ systems.** Settled December 23: a puzzle can have more than one (§10.2). Nothing is needed before A01.
 7. **Privacy wording.** Kishan approves it in S06.
 8. **The new look.** Approved by Kishan on December 23. Details in §11.
@@ -796,6 +804,9 @@ The second choice connects the device with a zero starting point and doesn't upl
 | `GET progress?after=<rev>`, `POST progress` | What is new. Sends games, and answers the same way |
 | `POST code` | Changes the chosen part, or the whole code with `makeNew: true` |
 | `DELETE devices/<id>`, `GET download` | Removes another device. The player's own copy |
+| `POST google`, `GET google/callback` | The address of Google's sign-in page. Where Google sends the player back to, which goes on to `/sync?google=done`, `cancelled` or `failed` |
+| `POST google/check` | Which account has signed in, and what it opens, or `null`. `POST profile` and `POST connection` take `google: true` in place of a code, and `POST profile` also `startOver: true` to leave deleted progress behind |
+| `POST google/add`, `POST google/combine` | Adds the account to this device's progress, also with `startOver`. Combines what the account opens into it |
 
 **S03 and S04 must**
 - Send `clock` (`Date.now()`) with games, and all games from before connecting in the one request that connects.
@@ -819,6 +830,13 @@ The second choice connects the device with a zero starting point and doesn't upl
 **Google sign-in** is done directly in route handlers: authorization code flow with PKCE, `state` and `nonce`, no new dependency. The ID token comes straight from Google's token endpoint; check `iss`, `aud`, `exp` and `nonce`. Supabase Auth isn't used, because without a paid custom domain Google's screen would name `<project>.supabase.co` instead of radiordle.org, and it would keep every player's email address.
 - Ask only for `openid email`. Keep the Google account ID as a key and the shortened address as a hint. Don't keep the full email, name, photo or any Google token.
 - If the Google account is already connected to a profile, connect this device to it, after the question in §9.3. If this device belongs to a different profile, offer to combine the two profiles, following §9.9.
+
+**In code (S05):**
+- **To turn it on:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, next to the two settings for sync. Without both, the routes answer 503 and the page has no word about Google. The page is made when the site is built, so deploy again after adding them.
+- **Signing in and connecting are two steps,** because the page has to ask first (§9.3). In between, the account waits in a cookie, `radiordle_google`: 15 minutes, `HttpOnly`, only sent to `/api/sync`, and gone once it is used. It is encrypted with a key made from `SYNC_PEPPER`, because the hash in it opens the account's progress. The same cookie first holds the `state`, `nonce` and PKCE secret.
+- The server never logs what Google answers, apart from its error code.
+- 410 means that the sign-in is over or was used, so the player signs in again. 409 means that the account opens something else than the page showed, such as after an answer that got lost, so the page looks again.
+- The page tells two profiles apart by the time they were made.
 
 ### 9.6 On the device
 - New keys only (besides `radiordle_sound`, which sync ignores): `radiordle_sync_backup` (§9.9), `radiordle_play_log` (mode, day, won, number of guesses, finished time and seconds of each game finished from this release on) and `radiordle_sync_state` (last saved copy, `rev`, connected or not). The log is kept for every player, stays on the device until they connect, and is what makes later combining exact.
@@ -861,7 +879,21 @@ The second choice connects the device with a zero starting point and doesn't upl
 - Deleting and downloading first send what is left. If that fails, nothing is deleted and the page says so.
 - A code is only ever in the server's answer and on the page. The device keeps the chosen part alone.
 - While sync is off, `/sync` doesn't exist and nothing links to it.
-- **S05 adds** the Google button to `NotConnected.tsx` and "Add Google" to `Connected.tsx`. The server already sends `googleHint`. The page says that a lost code can't be read by anyone: suggest adding Google there (§9.9).
+
+**In code (S05):**
+
+| Back from Google | The page |
+|---|---|
+| Nothing is saved with the account yet | Asks before it saves: the player may have picked another account than last time |
+| It has saved progress, and this device isn't connected | The question of §9.3, as with a code |
+| This device is connected, and the account has nothing | Adds the account without a question |
+| Both have progress of their own | Shows both sides, then combines them or keeps them apart |
+| What it had was deleted | Offers to bring it back, or to leave it deleted and go on without it |
+| Cancelled, failed or too late | Says so, and that nothing has changed |
+
+- A player with only Google can add a code, for a shared computer. The code is shown once, as always.
+- The texts name what the player has: "your code", "your Google account" or both.
+- There is no way yet to take an account off again without deleting the saved progress. It needs one more database function, so decide it before the migration goes on the live database.
 
 ### 9.8 Privacy
 The privacy policy says game data "never leaves your device unless you choose to share your results", while finished games are already sent with an anonymous ID. Correct that sentence, and add what sync stores, why, for how long (until the player deletes it, then 30 more days) and how to delete it. The policy is a popup today. Google needs a public address on the same site, so give it its own page, `/privacy`, and keep the popup link working. Kishan approves the wording.

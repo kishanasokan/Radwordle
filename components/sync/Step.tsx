@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
+import Button from '@/components/ui/Button';
 
 interface StepProps {
   title: string;
@@ -44,6 +45,39 @@ export default function Step({ title, notice, takesFocus, icon, children }: Step
         )}
       </div>
       {children}
+    </div>
+  );
+}
+
+interface ChoiceProps {
+  action: string;
+  variant?: ComponentProps<typeof Button>['variant'];
+  isBusy: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+/** One of the answers to a question, with what it does under it. */
+export function Choice({ action, variant = 'quiet', isBusy, onClick, children }: ChoiceProps) {
+  const help = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <Button size="lg" variant={variant} aria-disabled={isBusy} aria-describedby={help} onClick={onClick}>
+        {action}
+      </Button>
+      <p id={help} className="text-center text-[14px] leading-[1.5] text-muted text-balance">
+        {children}
+      </p>
+    </div>
+  );
+}
+
+/** All the answers to a question, and what became of the one that was chosen. */
+export function Choices({ problem, children }: { problem: string | null; children: ReactNode }) {
+  return (
+    <div>
+      <div className="flex flex-col gap-5">{children}</div>
+      <Problem>{problem}</Problem>
     </div>
   );
 }

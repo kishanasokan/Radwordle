@@ -39,6 +39,13 @@ describe('Privacy policy', () => {
     expect(screen.getByText(/This list stays in your browser/)).toBeInTheDocument()
   })
 
+  it('says what is kept of a Google account', () => {
+    render(<PrivacyPage />)
+    expect(screen.getByText(/we don’t keep your email address, only a shortened form of it/)).toBeInTheDocument()
+    expect(screen.getByText(/a scrambled version of your Google account’s ID/)).toBeInTheDocument()
+    expect(screen.getByText(/a third cookie remembers that sign-in for up to 15 minutes/)).toBeInTheDocument()
+  })
+
   it('opens the feedback form for contact', async () => {
     render(<PrivacyPage />)
     await userEvent.click(screen.getByRole('button', { name: 'Send Feedback' }))
