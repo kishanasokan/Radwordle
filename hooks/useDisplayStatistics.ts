@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from 'react';
 import type { FeaturedStatistics } from '@/lib/featuredStorage';
 import type { Statistics } from '@/lib/localStorage';
-import { getDisplayFeaturedStatistics, getDisplayStatistics } from '@/lib/sync/display';
+import type { CombinedProgress } from '@/lib/sync/combine';
+import { getDisplayFeaturedStatistics, getDisplayProgress, getDisplayStatistics } from '@/lib/sync/display';
 import { getSyncChanges, subscribeToSync } from '@/lib/sync/state';
 
 /** Goes up when the numbers to show, or the saved games, can have changed through another device. */
@@ -19,4 +20,10 @@ export function useDisplayStatistics(): Statistics {
 export function useDisplayFeaturedStatistics(today?: number): FeaturedStatistics {
   useSyncChanges();
   return getDisplayFeaturedStatistics(today);
+}
+
+/** The daily, the archive and the Featured Case together. */
+export function useDisplayProgress(): CombinedProgress {
+  useSyncChanges();
+  return getDisplayProgress();
 }

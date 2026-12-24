@@ -3,8 +3,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { longTimePlayer } from '../../__tests__/fixtures/playerData';
 import { getDayNumber } from '../../lib/gameLogic';
 import {
-  button, closeDevices, connect, devicesOf, goToGoogle, HINT, LAPTOP, newAccount, numbers, openDevice, otherPlayer, PHONE, readOwn, saveProgress,
-  signIn, title, waitAMinute,
+  button, closeDevices, connect, devicesOf, goToGoogle, HINT, LAPTOP, newAccount, numbers, openDevice, otherGames, otherPlayer, PHONE, readOwn,
+  saveProgress, signIn, title, waitAMinute,
 } from '../fixtures/syncDevices';
 
 /**
@@ -24,15 +24,29 @@ const isBackToItself = async (page: Page, own: string[]) => {
 };
 const OWN = ['40', '98', '17'];
 
+/** Five finished Featured Cases, the last from this week. */
+function fiveCases() {
+  const lastSunday = getDayNumber() - ((getDayNumber() + 1) % 7);
+  const wins = [1, 2, 3, 4, 5].map((caseNumber) => {
+    const releaseDay = lastSunday - 7 * (5 - caseNumber);
+    const guesses = [{ name: 'Made-up condition', result: 'correct' }];
+    return [`radiordle_featured_case_${caseNumber}`, JSON.stringify({ releaseDay, guesses, startedAt: Date.now(), startedDay: releaseDay, finished: true, won: true, slices: {} })];
+  });
+  const statistics = { played: 5, won: 5, distribution: [5, 0, 0, 0, 0, 0], weeklyStreak: 5, bestWeeklyStreak: 5, lastLiveSolvedRelease: lastSunday };
+  return { ...Object.fromEntries(wins), radiordle_featured_statistics: JSON.stringify(statistics) };
+}
+
 test('the button is there until this device is synced, and then the stats lead to the page', async ({ browser }) => {
-  const laptop = await openDevice(browser, LAPTOP, player());
+  const laptop = await openDevice(browser, LAPTOP, { ...player(), ...fiveCases() });
   await laptop.goto('/');
   await laptop.getByRole('link', { name: 'Save progress' }).locator('visible=true').click();
   await expect(laptop).toHaveURL('/sync');
   expect(await numbers(laptop, 'This device')).toEqual(OWN);
+  await expect(otherGames(laptop, 'This device')).toHaveText('2Archive games5Featured Cases');
   await goToGoogle(laptop, newAccount());
   await button(laptop, 'Save this progress').click();
   await expect(laptop.getByText('Synced just now')).toBeVisible();
+  await expect(otherGames(laptop, 'All your devices together')).toHaveText('2Archive games5Featured Cases');
 
   await laptop.goto('/');
   await button(laptop, 'Stats').locator('visible=true').click();
@@ -52,7 +66,7 @@ test('both sides are shown first, and then the two are combined', async ({ brows
   await expect(title(phone, 'Combine your progress?')).toBeFocused();
   expect(await numbers(phone, 'This device')).toEqual(['5', '5']);
   expect(await numbers(phone, 'Your saved progress')).toEqual(['40', '17']);
-  await expect(phone.getByText('Also 2 archive games')).toBeVisible();
+  await expect(otherGames(phone, 'Your saved progress')).toHaveText('2Archive games');
   expect(await readOwn(phone)).toEqual(before);
   await waitAMinute(laptop);
   await laptop.reload();

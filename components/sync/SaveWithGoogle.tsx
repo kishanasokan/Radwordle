@@ -2,8 +2,7 @@
 
 import Button from '@/components/ui/Button';
 import Panel from '@/components/ui/Panel';
-import { getFeaturedStatistics } from '@/lib/featuredStorage';
-import { getArchiveStatistics, getStatistics } from '@/lib/localStorage';
+import { getOwnProgress } from '@/lib/sync/display';
 import ProgressSide from './ProgressSide';
 import { Choice, Choices } from './Step';
 
@@ -24,7 +23,7 @@ export default function SaveWithGoogle({ hint, isBusy, problem, onSave, onOtherA
       <Panel className="px-4 py-3 text-center text-[15px] leading-[1.5] break-words text-balance">
         You’re signed in as {hint}. Nothing is saved with this account yet.
       </Panel>
-      <ProgressSide title="This device" daily={getStatistics()} archive={getArchiveStatistics()} featured={getFeaturedStatistics()} />
+      <ProgressSide title="This device" {...getOwnProgress()} />
       <Choices problem={isBusy ? 'One moment…' : problem}>
         <Choice variant="amber" isBusy={isBusy} action="Save this progress" onClick={onSave}>
           Not your games? Then go back, and start on the device you play on.

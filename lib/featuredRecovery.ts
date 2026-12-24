@@ -1,6 +1,7 @@
 import { hasFeaturedStatistics, restoreFeaturedGames } from './featuredStorage';
 import { getPlayerHash } from './localStorage';
 import { checkBackupStorageOnly } from './playerIdentity';
+import { notify } from './sync/state';
 
 /** Set on the device once the database has answered, whatever the answer was. */
 const LOOKED_UP_KEY = 'radiordle_featured_looked_up';
@@ -33,6 +34,8 @@ export async function recoverFeaturedGames(): Promise<boolean> {
     const { results } = await response.json();
     const hasRestored = restoreFeaturedGames(results);
     localStorage.setItem(LOOKED_UP_KEY, 'true');
+    // The Save progress page can be open, with their number on it
+    if (hasRestored) notify();
     return hasRestored;
   } catch (error) {
     // Offline, or the player went to another page. The next page tries again

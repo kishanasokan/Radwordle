@@ -850,7 +850,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 - `components/SyncProvider.tsx` listens to `GamePage`'s existing `onGameStateChange`. It records a finish only when it sees a game go from unfinished to finished, never when an old result is opened. **The game loop in `GameClient.tsx` doesn't change.**
 - **Send:** after each guess (1 second delay) and at the finish. If offline, keep it in the log and retry on the next load, on `online`, and when the tab is shown again. The game never waits for sync.
 - **Fetch:** on load and when the tab is shown again, at most once a minute. If today's game arrives from another device before the player has guessed here, the game reloads with it, with no sounds or animations. If they have guessed here, leave the game alone; the combining rules handle it.
-- **Showing numbers:** `getDisplayStatistics()` returns `getStatistics()` unchanged when not connected, and the combined numbers when connected. It counts games not yet sent, so a win shows at once. The stats modal, the results card and the archive totals use it.
+- **Showing numbers:** `getDisplayStatistics()` returns `getStatistics()` unchanged when not connected, and the combined numbers when connected. It counts games not yet sent, so a win shows at once. The stats modal, the results card and the archive totals use it. `getDisplayProgress()` adds the archive and the Featured Case, for the Save progress page.
 - If the server says the device is no longer connected, go back to its own numbers and show "Sync is off on this device" once.
 - `NEXT_PUBLIC_SYNC_ENABLED` turns everything off, including the page and buttons, without a rollback.
 
@@ -877,7 +877,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 | State | Content |
 |---|---|
-| Not connected | Title "Save your progress". Line "Keep your streak and stats on every device." This device's played, win % and streak. **Continue with Google** in an amber frame tagged "Recommended", with "Everything you’ve played on this device comes along. Nothing here is lost." |
+| Not connected | Title "Save your progress". Line "Keep your streak and stats on every device." This device's played, win % and streak, and under them how many archive games and Featured Cases it has, as large as the rest (Kishan, December 24; left out at 0). The box has the same row in every other step and once synced. **Continue with Google** in an amber frame tagged "Recommended", with "Everything you’ve played on this device comes along. Nothing here is lost." |
 | Asking to combine | The two sides and two buttons from §9.3. Only when both sides have games |
 | Synced | "Synced 2 minutes ago". Combined stats. Google account, with **Use another account too**, and **Remove** when there are several. Device list with **Remove**. **Stop syncing this device**. **Delete saved progress** |
 | Offline or failed | "Can’t reach the server. Your games are safe on this device and will sync later." with **Try again** |

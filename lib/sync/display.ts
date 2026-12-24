@@ -1,6 +1,6 @@
 import { getFeaturedGame, getFeaturedStatistics, type FeaturedStatistics } from '@/lib/featuredStorage';
 import { easternDay } from '@/lib/gameLogic';
-import { getStatistics, type Statistics } from '@/lib/localStorage';
+import { getArchiveStatistics, getStatistics, type Statistics } from '@/lib/localStorage';
 import { combineProgress, type CombinedProgress, type SyncFacts } from './combine';
 import { readOwnStatistics } from './ownStatistics';
 import { toFacts } from './saved';
@@ -56,6 +56,16 @@ function getCombinedProgress(today: number): CombinedProgress | null {
   }
   return last.numbers;
 }
+
+/** This device's own numbers, whether it is connected or not. */
+export const getOwnProgress = (today = easternDay(Date.now())): CombinedProgress => ({
+  daily: getStatistics(),
+  archive: getArchiveStatistics(),
+  featured: getFeaturedStatistics(today),
+});
+
+/** All the numbers to show, for the page that has the daily, the archive and the Featured Case together. */
+export const getDisplayProgress = (today = easternDay(Date.now())): CombinedProgress => getCombinedProgress(today) ?? getOwnProgress(today);
 
 export const getDisplayStatistics = (): Statistics => getCombinedProgress(easternDay(Date.now()))?.daily ?? getStatistics();
 
