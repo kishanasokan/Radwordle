@@ -43,9 +43,10 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/playerIdentity.ts` - Player hash management with 3-way redundant storage (localStorage/cookie/IndexedDB)
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
+- `lib/featuredRecovery.ts`, `app/api/featured-stats/` - The same for finished Featured Cases, on its own keys. `lib/rateLimit.ts` limits how often a visitor can use a server route
 - `app/fonts/` - Inter and Baloo 2, stored here with their licences. Don't use `next/font/google`: it makes builds fail at random
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
-- `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics
+- `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics. Once a Featured Case is out, the popup has a switch to its stats
 - `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
 - `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button with its dot, the link on the results card and the purple wipe. Without a released case none of it shows
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
@@ -54,7 +55,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
 - `components/DiagnosisAutocomplete.tsx` - Searchable dropdown for condition selection with keyboard navigation
 - `components/ArchiveBrowser.tsx`, `components/archive/`, `lib/archive.ts` - The archive: every past daily and Featured Case with how the player did. A list of weeks under 1024px, a sidebar and two months from there. It only reads what is saved
-- `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, shows toast on success
+- `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, for the daily and the Featured Case. Shows toast on success
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
@@ -299,9 +300,11 @@ __tests__/
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats
   integration/
     localStorage.test.ts              # All localStorage functions
+    featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
     api/
       feedback.test.ts                 # POST /api/feedback
       player-stats.test.ts             # GET /api/player-stats
+      featured-stats.test.ts           # GET /api/featured-stats
       set-player-id.test.ts            # POST/GET /api/set-player-id
   component/
     DiagnosisAutocomplete.test.tsx     # Filtering, keyboard nav, validation
@@ -311,7 +314,7 @@ __tests__/
     ArchiveSystems.test.tsx            # The archive's random puzzle button and organ systems
     CookieConsent.test.tsx             # Consent flow
     LabPanel.test.tsx                  # Lab results card
-    ResultsModal.test.tsx              # Results card and stats popup: numbers, Learn More, share text, links
+    ResultsModal.test.tsx              # Results card and stats popup: numbers, Featured Case switch, Learn More, share text, links
     featuredLink.test.tsx              # The Featured Case button: name, dot, purple wipe, prefetching
     ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
     FeaturedResultsModal.test.tsx      # Featured Case results card: numbers, path of stages, share text, credits, countdown
@@ -347,7 +350,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (693 tests across 40 files)
+- **Tests** — `pnpm test` (732 tests across 42 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -364,7 +367,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (206 tests across 27 files):
+**Test Structure** (212 tests across 28 files):
 ```
 e2e/
   fixtures/
@@ -396,6 +399,7 @@ e2e/
     featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
     featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
     featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, purple wipe, results card links
+    featured-recovery.spec.ts        # Lost Featured Cases come back, alone or with the daily's stats
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
 
@@ -444,6 +448,10 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 - `attemptStatsRecovery()` - Auto-runs on load, session-limited
 - `forceStatsRecovery()` - Manual trigger (for future "Recover Stats" button)
 
+### Featured Case recovery (`lib/featuredRecovery.ts`)
+
+Runs beside the daily's recovery, and neither waits for or touches the other. It restores the finished cases, and the stats are worked out from them. Each device with a player ID asks once, because lost cases look the same as none. It must only read the player ID, never create or restore it: the daily's recovery runs only while the ID is missing from localStorage.
+
 ### Recovery API (`/api/player-stats`)
 
 - Calculates stats from `game_results` table by `player_hash`
@@ -472,6 +480,7 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 | `radiordle_featured_case_[N]` | One Featured Case: guesses, pictures, result |
 | `radiordle_featured_statistics` | Featured Case stats and weekly streak. Read them with `getFeaturedStatistics()` |
 | `radiordle_featured_prompts` | What the Featured Case popups remember (C15) |
+| `radiordle_featured_looked_up` | `true` once this device has asked the server for lost Featured Cases |
 
 ### Known Limitations
 

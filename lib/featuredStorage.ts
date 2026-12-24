@@ -1,8 +1,8 @@
 import { getDayNumber, isFeaturedLive, weekStart } from './gameLogic';
-import type { FeaturedGuess } from '@/types/featured';
+import type { FeaturedGuess, FeaturedPlayerResult } from '@/types/featured';
 
 /**
- * What the device keeps about the weekly Featured Case (FEATURED_PLAN.md §4.2). All three keys are its
+ * What the device keeps about the weekly Featured Case (FEATURED_PLAN.md §4.2). The keys are its
  * own: nothing here reads or writes a key of the daily game.
  */
 const CASE_PREFIX = 'radiordle_featured_case_';
@@ -152,6 +152,57 @@ export function getFeaturedStatisticsOn(today: number, stats: FeaturedStatistics
   // This week's case can still be solved, so last week's keeps the streak alive
   const isAlive = lastLiveSolvedRelease !== null && lastLiveSolvedRelease >= weekStart(today) - 7;
   return isAlive ? stats : { ...stats, weeklyStreak: 0 };
+}
+
+// ── Putting back what was lost ───────────────────────────────────────────────
+
+/** Whether this device knows the player's stats, even if they are all 0. */
+export const hasFeaturedStatistics = () => read(STATISTICS_KEY) !== null;
+
+let restores = 0;
+const onRestore = new Set<() => void>();
+
+/** For useSyncExternalStore: goes up when lost games are put back, so an open page can show them. */
+export const getFeaturedRestores = () => restores;
+export function subscribeToFeaturedRestores(update: () => void) {
+  onRestore.add(update);
+  return () => void onRestore.delete(update);
+}
+
+/**
+ * Puts back finished games that this device no longer has, and works out the stats again. A case with a
+ * guess on this device stays as it is. Returns whether any game came back.
+ *
+ * The database gives how a game ended and not its guesses. So they come back without a name, and a
+ * close one as wrong.
+ */
+export function restoreFeaturedGames(results: FeaturedPlayerResult[]): boolean {
+  const restored = results.filter(({ case_number, release_day, won, guess_count, played_live, played_at }) => {
+    const saved = getFeaturedGame(case_number);
+    if (saved?.guesses.length) return false;
+    const guesses = Array.from({ length: guess_count }, (_, i): FeaturedGuess => ({
+      name: '',
+      result: won && i === guess_count - 1 ? 'correct' : 'incorrect',
+    }));
+    const game: FeaturedGame = {
+      releaseDay: release_day,
+      guesses,
+      // Only the end is known. The day decides whether it counts as played live
+      startedAt: Date.parse(played_at),
+      startedDay: played_live ? release_day : release_day + 7,
+      finished: true,
+      won,
+      lastPictureNo: saved?.lastPictureNo,
+      slices: saved?.slices ?? {},
+    };
+    return write(CASE_PREFIX + case_number, game);
+  });
+  // Also when nothing was lost: with zeros saved, the site doesn't look again
+  write(STATISTICS_KEY, workOutStatistics(getOutcomes()));
+  if (restored.length === 0) return false;
+  restores += 1;
+  onRestore.forEach((update) => update());
+  return true;
 }
 
 // ── Popups ───────────────────────────────────────────────────────────────────

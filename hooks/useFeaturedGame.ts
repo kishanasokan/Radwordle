@@ -3,7 +3,14 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { submitFeaturedResult } from '@/lib/featured';
 import { startIndex } from '@/lib/featuredImages';
-import { getFeaturedGame, isPlayedLive, saveFeaturedGame, type FeaturedGame } from '@/lib/featuredStorage';
+import {
+  getFeaturedGame,
+  getFeaturedRestores,
+  isPlayedLive,
+  saveFeaturedGame,
+  subscribeToFeaturedRestores,
+  type FeaturedGame,
+} from '@/lib/featuredStorage';
 import { checkAnswer, getDayNumber } from '@/lib/gameLogic';
 import { getOrCreatePlayerHash } from '@/lib/playerIdentity';
 import type { Condition } from '@/lib/supabase';
@@ -37,8 +44,6 @@ type Progress = Pick<FeaturedGame, 'guesses' | 'lastPictureNo' | 'slices'>;
 const isWon = (guesses: FeaturedGuess[]) => guesses.at(-1)?.result === 'correct';
 const isOver = (guesses: FeaturedGuess[]) => isWon(guesses) || guesses.length === FEATURED_GUESSES;
 
-const neverChanges = () => () => {};
-
 /** Adds a finished game to everyone's results. The page never waits for it. */
 async function sendResult(result: Omit<FeaturedResultInput, 'player_hash'>) {
   const player_hash = await getOrCreatePlayerHash().catch(() => null);
@@ -67,12 +72,15 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
   const firstPicture = (stage: number) => series.find((picture) => picture.stage_order === stage);
 
   // The server can't know what is on the device. So the page starts out as the server drew it, and
-  // picks up the saved game right after
-  const onDevice = useSyncExternalStore(neverChanges, () => true, () => false);
-  const saved = useMemo(() => (onDevice && !preview ? getFeaturedGame(case_number) : null), [onDevice, preview, case_number]);
+  // picks up the saved game right after. It looks again if lost games are put back
+  const restores = useSyncExternalStore(subscribeToFeaturedRestores, getFeaturedRestores, () => null);
+  const saved = useMemo(() => (restores !== null && !preview ? getFeaturedGame(case_number) : null), [restores, preview, case_number]);
   /** The game since the player first did something on this visit. */
   const [played, setPlayed] = useState<Progress | null>(null);
-  const progress: Progress = played ?? saved ?? { guesses: [], lastPictureNo: firstPicture(0)?.picture_no, slices: {} };
+  /** Only a game put back while the page was open has more guesses than the one on screen. */
+  const isBehind = (game: Progress) => game.guesses.length < (saved?.guesses.length ?? 0);
+  const progress: Progress =
+    (played && !isBehind(played) ? played : saved) ?? { guesses: [], lastPictureNo: firstPicture(0)?.picture_no, slices: {} };
   const { guesses, slices } = progress;
 
   const won = isWon(guesses);
@@ -108,7 +116,7 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
   // Two things can happen before the page is drawn again, such as a scroll and a guess, and the second
   // must build on the first
   const latest = useRef<Progress>(null);
-  const getLatest = () => latest.current ?? progress;
+  const getLatest = () => (latest.current && !isBehind(latest.current) ? latest.current : progress);
   const change = (next: Partial<Progress>) => {
     latest.current = { ...getLatest(), ...next };
     setPlayed(latest.current);

@@ -96,6 +96,9 @@ const conditions = ['Invented answer ', 'Fracture', 'Hernia', 'Edema', 'Abscess'
 }))
 
 const fetchMock = vi.fn()
+const LOOKUP = `/api/featured-stats?hash=${PLAYER_HASH}`
+const requests = () =>
+  fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${new URL(url, 'http://localhost').pathname}`)
 let seeded: PlayerData
 
 beforeEach(async () => {
@@ -105,7 +108,7 @@ beforeEach(async () => {
   sessionStorage.clear()
   indexedDB = new IDBFactory()
   mockSubmitGameResult.mockReset().mockResolvedValue({ isFirstSolver: false })
-  fetchMock.mockReset().mockResolvedValue(new Response('{"success":true}'))
+  fetchMock.mockReset().mockImplementation(async (url) => Response.json(url === LOOKUP ? { results: [] } : { success: true }))
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(console, 'error').mockImplementation(() => {}) // the unreadable day is reported on every read
 
@@ -197,10 +200,9 @@ describe('stats guard', () => {
 
     expect(await readPlayerData()).toEqual(seeded)
     expect(mockSubmitGameResult).not.toHaveBeenCalled()
-    // Stats recovery must stay idle when there are stats. The archive reads its organ systems, once
-    expect(fetchMock.mock.calls.map(([url, init]) => `${init.method} ${new URL(url).pathname}`)).toEqual([
-      'GET /rest/v1/rpc/archive_systems',
-    ])
+    // Stats recovery must stay idle when there are stats. Featured Cases are looked up once, because the
+    // device can't tell whether they were lost or never played. The archive reads its organ systems, once
+    expect(requests()).toEqual(['GET /api/featured-stats', 'GET /rest/v1/rpc/archive_systems'])
   })
 
   it('a daily win changes only the daily stats and that day', async () => {
@@ -350,8 +352,8 @@ describe('stats guard', () => {
 
   it('a Featured Case, won, lost, half played or reopened, changes nothing the daily has', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
-    fetchMock.mockImplementation(async (_, init) =>
-      init?.method === 'POST' ? new Response(null, { status: 201 }) : Response.json([])
+    fetchMock.mockImplementation(async (url, init) =>
+      init?.method === 'POST' ? new Response(null, { status: 201 }) : Response.json(url === LOOKUP ? { results: [] } : [])
     )
     const [thisWeek, lastWeek, older] = releasedCases(TODAY)
     const listed = [...conditions, { ...conditions[0], id: 'featured', name: thisWeek.answer }, { ...conditions[0], id: 'sixth', name: 'Tumor' }]
@@ -371,7 +373,8 @@ describe('stats guard', () => {
 
     expect(await readPlayerData()).toEqual(seeded)
     expect(Object.keys(localStorage).filter((key) => key.includes('featured')).sort()).toEqual([
-      'radiordle_featured_case_1', 'radiordle_featured_case_2', 'radiordle_featured_case_3', 'radiordle_featured_statistics',
+      'radiordle_featured_case_1', 'radiordle_featured_case_2', 'radiordle_featured_case_3', 'radiordle_featured_looked_up',
+      'radiordle_featured_statistics',
     ])
 
     // Only its own table is written, once per finished case, with the player's existing ID
@@ -382,5 +385,27 @@ describe('stats guard', () => {
       { case_number: 3, won: true, played_live: true, player_hash: PLAYER_HASH },
       { case_number: 2, won: false, played_live: false, player_hash: PLAYER_HASH },
     ])
+  })
+
+  it('putting back lost Featured Cases, and looking at their stats, changes nothing the daily has', async () => {
+    const results = releasedCases(TODAY).map(({ case_number, release_day }) => (
+      { case_number, release_day, won: case_number > 1, guess_count: case_number > 1 ? 2 : 6, played_live: true, played_at: '2026-12-22T12:00:00Z' }
+    ))
+    fetchMock.mockImplementation(async (url) => Response.json(url === LOOKUP ? { results } : []))
+    await visit(daily())
+    expect(screen.getByText('Your Featured Case stats have been restored!')).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: 'Stats' })[0])
+    const popup = within(await screen.findByRole('dialog', { name: 'Your statistics' }))
+    expect(popup.getByText('Max Streak').previousElementSibling).toHaveTextContent('22')
+    await user.click(popup.getByRole('button', { name: 'Featured Case' }))
+    expect(popup.getByText('Weekly streak').previousElementSibling).toHaveTextContent('2')
+    await user.click(popup.getByRole('button', { name: 'Close' }))
+    await visit(<ArchiveBrowser cases={archiveCases} builtOn={TODAY} />)
+
+    expect(await readPlayerData()).toEqual(seeded)
+    expect(requests().filter((request) => request.includes('/api/'))).toEqual(['GET /api/featured-stats'])
+    expect(mockSubmitGameResult).not.toHaveBeenCalled()
   })
 })

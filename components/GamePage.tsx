@@ -258,6 +258,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
         isOpen={showStats}
         onClose={closeStats}
         stats={stats}
+        hasFeatured={!!newestCase}
       />
 
       {/* Feedback Modal */}

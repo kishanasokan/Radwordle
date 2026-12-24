@@ -11,6 +11,7 @@ import Panel from '@/components/ui/Panel';
 import SoundButton from '@/components/ui/SoundButton';
 import StatRow from '@/components/ui/StatRow';
 import Toast from '@/components/ui/Toast';
+import ViewSwitch from '@/components/ui/ViewSwitch';
 import { useSound } from '@/hooks/useSound';
 import { SOUNDS, type SoundName } from '@/lib/sound';
 
@@ -126,6 +127,7 @@ function Sounds() {
 
 function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [view, setView] = useState('daily');
 
   return (
     <main data-mode={mode} className="flex-1 min-w-0 bg-ground text-white px-5 py-8 sm:px-10">
@@ -200,6 +202,18 @@ function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
 
         <Section title="Bubbles in motion" note="Tap the button to play each step.">
           <LiveBubbles />
+        </Section>
+
+        <Section title="Switch">
+          <ViewSwitch
+            label="Example"
+            options={[
+              { value: 'daily', label: 'Daily' },
+              { value: 'featured', label: 'Featured Case', purple: true },
+            ]}
+            value={view}
+            onChange={setView}
+          />
         </Section>
 
         <Section title="Statistics">

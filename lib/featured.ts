@@ -5,6 +5,7 @@ import type {
   FeaturedArchiveCase,
   FeaturedCase,
   FeaturedCaseStats,
+  FeaturedPlayerResult,
   FeaturedResultInput,
   FeaturedResultOutput,
   NewestCase,
@@ -213,4 +214,14 @@ export async function submitFeaturedResult(result: FeaturedResultInput): Promise
     return { saved: false, isFirstSolver: false };
   }
   return { saved: true, isFirstSolver };
+}
+
+/** Every case this player has finished, to put back on a device that lost them. Throws when they can't be read. */
+export async function getPlayerResults(playerHash: string): Promise<FeaturedPlayerResult[]> {
+  const { data, error } = await supabase.rpc('featured_player_results', { p_hash: playerHash }, { get: true });
+  if (error) {
+    console.error('Error getting featured results of a player:', error);
+    throw error;
+  }
+  return data;
 }

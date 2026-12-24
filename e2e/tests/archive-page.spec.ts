@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { longTimePlayer, readPlayerData, savePlayerData } from '../../__tests__/fixtures/playerData';
 import { getDayNumber, weekStart } from '../../lib/gameLogic';
+import { countAsOwnVisitor } from '../fixtures/helpers';
 
 /** The archive page (plan §6.11). The made-up data has three Featured Cases: this week's is #3. */
 
@@ -20,6 +21,7 @@ const finishedCase = (releaseDay: number, guesses: number, won: boolean) =>
 
 /** Opens the archive as a long-time player who solved case 2 and missed case 1. */
 async function open(page: Page) {
+  await countAsOwnVisitor(page);
   await page.goto('/favicon.png'); // same address as the site, without running its code
   await page.evaluate(savePlayerData, longTimePlayer(today));
   await page.evaluate(

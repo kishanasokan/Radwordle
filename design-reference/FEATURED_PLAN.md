@@ -22,7 +22,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C13 Daily page changes
 - [x] C14 Archive
 - [ ] C15 Popups
-- [ ] C16 Stats modal and recovery
+- [x] C16 Stats modal and recovery
 - [x] S01 Combining rules
 - [ ] S02 Sync database and server routes
 - [ ] S03 Sync on the device
@@ -212,6 +212,7 @@ New keys only:
 - `radiordle_featured_case_<caseNumber>`: `{ releaseDay, guesses: [{name, result}], startedAt, startedDay, finished, won, lastPictureNo, slices: {pictureNo: sliceIndex} }` (keyed by picture number, because re-uploading a case gives its series new ids). `releaseDay` was added in C11, so the stats can be worked out from the saved cases alone. `slices` holds only pictures the player has opened. A saved result never changes, and a tab with fewer guesses can't overwrite one with more
 - `radiordle_featured_statistics`: `{ played, won, distribution: [6 numbers], weeklyStreak, bestWeeklyStreak, lastLiveSolvedRelease }`
 - `radiordle_featured_prompts`: `{ featureSeen: bool, lastReminderCase: number, remindersOff: bool }`
+- `radiordle_featured_looked_up` (C16): `true` once this device has asked for lost cases. In sessionStorage, `radiordle_featured_recovery_refused` stops it from asking again on the same visit after an error
 - `radiordle_viewer_hint` (C05): `seen` once the zoom hint has shown. A device setting like the sound choice, not player data
 
 ### 4.3 The puzzle file (C03)
@@ -580,6 +581,12 @@ Never modify or delete existing stats keys or tables.
 - **Read:** the existing `StatsModal`, `StatsRecoveryProvider`, `/api/player-stats`.
 - **Build:** a Daily / Featured Case switch at the top of the stats modal (daily view unchanged); `/api/featured-stats` that rebuilds featured stats by calling `featured_player_results(hash)` with the anon key (no service key on the website), rate-limited like `/api/player-stats`; the recovery fills featured keys **only when they are empty** and never touches daily keys. Restore the saved cases as well as the stats: the next finished game works the stats out from the saved cases (§3.5), so stats restored on their own would drop.
 - **Done when:** clearing only featured keys restores them; clearing daily keys still triggers the existing daily recovery unchanged.
+- **In code:** `lib/featuredRecovery.ts` asks `/api/featured-stats`, and `restoreFeaturedGames()` in `lib/featuredStorage.ts` saves the cases and works out the stats.
+  - A player who never finished a case looks the same as one who lost them, so each device with a player ID asks once. Stats of zero are then saved too.
+  - A case with a guess on the device is never replaced. A page that is already open shows a restored game right away.
+  - The database function gives how a game ended, not its guesses. A restored case therefore has the right result, number of guesses and streak, but its guesses have no name and a close one shows as wrong. When sync combines two copies of a case (S03), keep the one that has the names.
+  - It only reads the player ID. `getOrCreatePlayerHash()` would put the ID back in localStorage, and the daily's recovery only runs while it is missing there.
+  - `lib/rateLimit.ts` is the limit for new server routes, such as those of S02. `/api/player-stats` keeps its own.
 
 ### S01 Combining rules
 - **Effort:** extra high. **Needs:** C11.
