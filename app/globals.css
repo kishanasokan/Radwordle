@@ -11,18 +11,11 @@
   --foreground: #171717;
 
   /* Semantic color tokens */
-  --color-surface: #3d4d68;
+  --color-surface: #3d4d68; /* the archive list, until C14 */
   --color-surface-hover: #4a5b7a;
   --color-success: #407763;
   --color-warning: #f6d656;
   --color-error: #9e4a4a;
-  --color-accent: #f59e0b;
-  --color-accent-light: #fbbf24;
-  --color-page-bg: #1a2e5a;
-  --color-page-bg-mid: #233b6e;
-  --color-page-bg-dark: #0f172a;
-  --color-modal-bg: #1e3a5f;
-  --color-footer-bg: #1a2744;
 
   /* Softer image-border "ring" colors (result feedback on the X-ray card) */
   --color-ring-success: #5a9d86;
@@ -41,6 +34,10 @@
   --dim: #8b9cc4;
   --quiet: #2a3b69;
   --quiet-edge: #18244a;
+  --pale: #a9c5f2; /* the button that leads to another site */
+  --pale-edge: #6184bd;
+  --pale-ink: #10203f;
+  --graph: #3d5190; /* bars of the guess distribution */
   --scrim: rgba(5, 6, 16, 0.82);
   --scan-line: rgba(150, 185, 255, 0.2);
   --scan-text: rgba(170, 200, 255, 0.34);
@@ -53,6 +50,7 @@
   --case-bar: #5a369f; /* the bar that names the Featured Case */
   --wipe: #3a1f6b; /* covers the page between the daily and the Featured Case */
   --teal: #5fc2a2; /* the path of pictures that are open */
+  --graph-won: #4f9179; /* the bar of the game just won */
   --ink: #1a1a1a;
   --shadow-float: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
@@ -72,6 +70,10 @@ html:has(> body > [data-mode='featured']) {
   --dim: #a48fd2;
   --quiet: #3d2a6c;
   --quiet-edge: #22153f;
+  --pale: #d3c2f8;
+  --pale-edge: #8f74c9;
+  --pale-ink: #1a0d30;
+  --graph: #6748ad;
   --scrim: rgba(6, 3, 14, 0.82);
   --scan-line: rgba(185, 150, 245, 0.24);
   --scan-text: rgba(205, 185, 255, 0.38);
@@ -85,13 +87,6 @@ html:has(> body > [data-mode='featured']) {
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-error: var(--color-error);
-  --color-accent: var(--color-accent);
-  --color-accent-light: var(--color-accent-light);
-  --color-page-bg: var(--color-page-bg);
-  --color-page-bg-mid: var(--color-page-bg-mid);
-  --color-page-bg-dark: var(--color-page-bg-dark);
-  --color-modal-bg: var(--color-modal-bg);
-  --color-footer-bg: var(--color-footer-bg);
   --color-ring-success: var(--color-ring-success);
   --color-ring-warning: var(--color-ring-warning);
   --color-ring-error: var(--color-ring-error);
@@ -106,6 +101,11 @@ html:has(> body > [data-mode='featured']) {
   --color-dim: var(--dim);
   --color-quiet: var(--quiet);
   --color-quiet-edge: var(--quiet-edge);
+  --color-pale: var(--pale);
+  --color-pale-edge: var(--pale-edge);
+  --color-pale-ink: var(--pale-ink);
+  --color-graph: var(--graph);
+  --color-graph-won: var(--graph-won);
   --color-scrim: var(--scrim);
   --color-amber: var(--amber);
   --color-amber-edge: var(--amber-edge);
@@ -232,38 +232,6 @@ body {
   }
 }
 
-/* Cookie consent slide-up animation */
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out forwards;
-}
-
-/* Stats recovery notification slide-down animation */
-@keyframes slide-down {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-.animate-slide-down {
-  animation: slide-down 0.3s ease-out forwards;
-}
-
 /* ---- New look motion (FEATURED_PLAN.md §11.6). Only transform and opacity move. ---- */
 
 /* A wrong or close guess: its bubble nudges sideways */
@@ -299,6 +267,20 @@ body {
 }
 .animate-rise {
   animation: rise 260ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+/* The results card: the squares turn over one after another, then the bars grow */
+@keyframes flip {
+  from { transform: rotateX(90deg); }
+}
+.animate-flip {
+  animation: flip 260ms ease-out backwards;
+}
+@keyframes grow {
+  from { transform: scaleX(0); }
+}
+.animate-grow {
+  animation: grow 450ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 /* Another picture opens in the viewer */
@@ -341,33 +323,6 @@ body {
   animation: backdrop-fade-in 140ms ease-out forwards;
 }
 
-/* Distribution bar fill — width animates from 0 via CSS transition on mount */
-@keyframes bar-fill {
-  from {
-    width: 0%;
-  }
-}
-
-.animate-bar-fill {
-  animation: bar-fill 0.5s ease-out backwards;
-}
-
-/* Image zoom modal — scale-up entrance */
-@keyframes zoom-modal-enter {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.animate-zoom-modal-enter {
-  animation: zoom-modal-enter 0.2s ease-out forwards;
-}
-
 /* Zoom hint toast — fade in, hold, fade out */
 @keyframes zoom-hint {
   0% { opacity: 0; transform: translateY(0.5rem); }
@@ -380,32 +335,14 @@ body {
   animation: zoom-hint 5s ease-out forwards;
 }
 
-/* =========================================================
-   Redesign keyframes (design foundation — used by later chunks:
-   toasts, modals, hint reveal)
-   ========================================================= */
-@keyframes toastIn {
-  from { opacity: 0; transform: translate(-50%, -10px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes modalEnter {
-  from { opacity: 0; transform: scale(0.95) translateY(10px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-@keyframes hintReveal {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 /* The new look's reduced motion: nothing moves, and fades take 120ms at most. */
 @media (prefers-reduced-motion: reduce) {
   .animate-nudge,
   .animate-pop,
-  .animate-dot {
+  .animate-dot,
+  .animate-flip,
+  .animate-grow,
+  .animate-zoom-hint {
     animation: none;
   }
   .animate-fill,

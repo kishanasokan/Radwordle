@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import ResultsModal from '@/components/ResultsModal'
+import StatsModal from '@/components/StatsModal'
+import { getStatistics } from '@/lib/localStorage'
+import { longTimePlayer } from '../fixtures/playerData'
+
+const { mockGetGlobalStats, mockGetPuzzleGuessDistribution } = vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co'
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
+  return { mockGetGlobalStats: vi.fn(), mockGetPuzzleGuessDistribution: vi.fn() }
+})
+
+vi.mock('@/lib/supabase', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/supabase')>()),
+  getGlobalStats: mockGetGlobalStats,
+  getPuzzleGuessDistribution: mockGetPuzzleGuessDistribution,
+}))
+
+const LEARN_LINK = 'https://example.com/articles/invented-answer?lang=us#images'
+
+const props = {
+  isWon: true,
+  guessCount: 3,
+  guesses: ['Fracture', 'Invented other thing', 'Invented answer '],
+  correctAnswer: 'Invented answer ',
+  citation: 'Case courtesy of Invented Author',
+  learnLink: LEARN_LINK,
+  description: 'An invented condition.',
+  dayNumber: 359,
+  puzzleNumber: 360,
+  isArchive: false,
+  onClose: vi.fn(),
+  onCopied: vi.fn(),
+}
+const lost = { ...props, isWon: false, guessCount: 5, guesses: ['Fracture', 'Hernia', 'Edema', 'Abscess', 'Stenosis'] }
+
+/** The number shown with a label, such as "Played". */
+const number = (label: string) => screen.getByText(label).previousElementSibling?.textContent
+
+const DISTRIBUTION = { 1: 20, 2: 30, 3: 15, 4: 7, 5: 3 }
+
+beforeEach(() => {
+  localStorage.clear()
+  localStorage.setItem('radiordle_statistics', longTimePlayer(359).localStorage.radiordle_statistics)
+  mockGetGlobalStats.mockResolvedValue({ totalGames: 100, guessDistribution: DISTRIBUTION })
+  mockGetPuzzleGuessDistribution.mockResolvedValue({ distribution: DISTRIBUTION, totalAttempts: 100 })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('ResultsModal', () => {
+  it("shows the player's numbers exactly as they are saved", async () => {
+    render(<ResultsModal {...props} />)
+    expect(number('Played')).toBe('40')
+    expect(number('Win %')).toBe('98')
+    expect(number('Streak')).toBe('17')
+    expect(number('Max Streak')).toBe('22')
+    expect(number('Win Rate')).toBe('98%')
+    expect(number('Avg Guess #')).toBe('2.6')
+    expect(number('Avg Time')).toBe('26.7s')
+    await waitFor(() => expect(screen.getByText(/^You beat/)).toHaveTextContent('You beat 35% of players on this puzzle'))
+    expect(screen.getByText('Top 65%')).toBeInTheDocument()
+  })
+
+  it('keeps the citation, and opens the text about the condition only when asked', async () => {
+    render(<ResultsModal {...props} />)
+    expect(screen.getByText('Case courtesy of Invented Author')).toBeInTheDocument()
+    const about = screen.getByRole('button', { name: 'About this condition' })
+    expect(about).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('An invented condition.')).toBeNull()
+    await userEvent.click(about)
+    expect(about).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('An invented condition.')).toBeInTheDocument()
+  })
+
+  it("Learn More leads to the puzzle's own link, unchanged, in a new tab", () => {
+    render(<ResultsModal {...props} />)
+    const link = screen.getByRole('link', { name: 'Learn More' })
+    expect(link.getAttribute('href')).toBe(LEARN_LINK)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('leaves out what a puzzle does not have', () => {
+    render(<ResultsModal {...props} citation={null} description={null} learnLink="not a link" />)
+    expect(screen.queryByRole('link', { name: 'Learn More' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'About this condition' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+  })
+
+  it('a loss has no comparison, as before', () => {
+    render(<ResultsModal {...lost} />)
+    expect(screen.getByRole('heading', { name: /Game Over/ })).toBeInTheDocument()
+    expect(screen.queryByText('How You Compare')).toBeNull()
+    expect(mockGetPuzzleGuessDistribution).not.toHaveBeenCalled()
+  })
+
+  it('says how each guess did to screen readers', () => {
+    render(<ResultsModal {...props} />)
+    expect(screen.getByRole('img', { name: 'Your guesses: incorrect, close, correct' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['a daily win', props, '🩻 Radiordle Day 360 3/5\n🟥🟨🟩⬛⬛\nhttps://radiordle.org'],
+    ['an archive loss', { ...lost, isArchive: true }, '🩻 Radiordle Archive Day 360 X/5\n🟥🟥🟥🟥🟥\nhttps://radiordle.org'],
+  ])('copies and shares the same text as before for %s', async (_, game, text) => {
+    const user = userEvent.setup()
+    const share = vi.fn().mockResolvedValue(undefined)
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+
+    render(<ResultsModal {...game} />)
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith(text)
+    expect(props.onCopied).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    expect(share).toHaveBeenCalledWith({ title: 'Radiordle', text })
+
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
+  it('says that an archive game does not count', () => {
+    render(<ResultsModal {...props} isArchive />)
+    expect(screen.getByText('Archive puzzles are not included in your statistics.')).toBeInTheDocument()
+  })
+})
+
+describe('StatsModal', () => {
+  it('shows the same numbers as the results card', async () => {
+    render(<StatsModal isOpen onClose={vi.fn()} stats={getStatistics()} />)
+    expect(['Played', 'Win %', 'Streak', 'Max Streak', 'Win Rate', 'Avg Guess #', 'Avg Time'].map(number)).toEqual([
+      '40', '98', '17', '22', '98%', '2.6', '26.7s',
+    ])
+    await waitFor(() => expect(screen.getByText(/^You beat/)).toHaveTextContent(/% of players based on guess count$/))
+  })
+
+  it('works before the first game', () => {
+    localStorage.clear()
+    render(<StatsModal isOpen onClose={vi.fn()} stats={getStatistics()} />)
+    expect(number('Win %')).toBe('0')
+    expect(screen.getByText('Play a game to see your distribution!')).toBeInTheDocument()
+    expect(screen.queryByText('How You Compare')).toBeNull()
+  })
+})

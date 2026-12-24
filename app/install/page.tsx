@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import InstallScreen from '@/components/InstallScreen';
+import PageHeader from '@/components/PageHeader';
 
 export const metadata: Metadata = {
   title: 'Install - Radiordle',
@@ -8,11 +9,9 @@ export const metadata: Metadata = {
 
 export default function InstallPage() {
   return (
-    <div className="min-h-screen-safe relative overflow-y-auto overflow-x-hidden" style={{ minHeight: 'var(--full-vh)' }}>
-      {/* Content */}
-      <div className="relative z-10 min-h-screen-safe flex flex-col mx-auto w-full max-w-lg" style={{ minHeight: 'var(--full-vh)' }}>
-        <InstallScreen />
-      </div>
+    <div className="actual-size text-white">
+      <PageHeader />
+      <InstallScreen />
     </div>
   );
 }
