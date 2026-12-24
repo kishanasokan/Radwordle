@@ -53,7 +53,7 @@ export default function FeaturedPopup({ variant, intro, link, weeklyStreak, remi
           {isFeature ? (
             <>
               <p className="text-[15px] leading-normal text-white/85">
-                Each week we feature a full, real-world case from Radiopaedia. Scroll through the imaging, read the clinical clues, and make your diagnosis in six guesses.
+                Each week we feature a full, challenging, real-world case from Radiopaedia. Scroll through the imaging, read the clinical clues, and make your diagnosis in six guesses.
               </p>
               <p className="text-[13px] leading-[1.45] text-muted">
                 It runs alongside the daily puzzle with its own stats, so your daily streak isn’t affected.
@@ -61,11 +61,11 @@ export default function FeaturedPopup({ variant, intro, link, weeklyStreak, remi
             </>
           ) : (
             <p className="text-[15px] leading-normal text-white/85">
-              Case #{intro.case_number} includes {intro.pictures}.
+              Case #{intro.case_number} is a new, challenging case from Radiopaedia, with scrollable imaging and clinical clues.
               {weeklyStreak > 0 && (
                 <>
                   {' '}
-                  You’re on a <span className="whitespace-nowrap">{weeklyStreak}-week</span> weekly streak.
+                  You’re on a <span className="whitespace-nowrap">{weeklyStreak}-week</span> streak.
                 </>
               )}
             </p>
