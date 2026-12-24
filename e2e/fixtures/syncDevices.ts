@@ -92,7 +92,10 @@ export const title = (page: Page, name: string | RegExp) => page.getByRole('head
 export const devicesOf = (page: Page) => page.getByRole('heading', { name: 'Your devices' }).locator('xpath=..').getByRole('listitem');
 /** The numbers in the box with this heading. */
 export const numbers = (page: Page, heading: string) =>
-  page.getByRole('heading', { name: heading, exact: true }).locator('xpath=..').locator('p.font-extrabold').allTextContents();
+  page.getByRole('heading', { name: heading, exact: true }).locator('xpath=following-sibling::div[1]').locator('p.font-extrabold').allTextContents();
+/** The archive games and Featured Cases under them. */
+export const otherGames = (page: Page, heading: string) =>
+  page.getByRole('heading', { name: heading, exact: true }).locator('xpath=following-sibling::div[2]');
 
 /** Everything that was on the device before. The two left out are worked out again on every visit. */
 export const readOwn = (page: Page) =>

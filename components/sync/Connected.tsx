@@ -6,10 +6,11 @@ import Button from '@/components/ui/Button';
 import Panel from '@/components/ui/Panel';
 import StatRow from '@/components/ui/StatRow';
 import { useSyncFailed } from '@/hooks/useConnection';
-import { useDisplayStatistics } from '@/hooks/useDisplayStatistics';
+import { useDisplayProgress } from '@/hooks/useDisplayStatistics';
 import { syncAgain, syncNow } from '@/lib/sync/client';
 import type { SyncAccount, SyncDevice } from '@/lib/sync/saved';
 import type { Connection } from '@/lib/sync/state';
+import OtherGames from './OtherGames';
 import { timeAgo } from './words';
 
 const CLOCK_MS = 10 * 1000;
@@ -57,7 +58,7 @@ interface ConnectedProps {
 }
 
 export default function Connected({ connection, onAction }: ConnectedProps) {
-  const stats = useDisplayStatistics();
+  const { daily, archive, featured } = useDisplayProgress();
   const { accounts, devices } = connection.saved;
   const [now, setNow] = useState(() => Date.now());
 
@@ -75,12 +76,13 @@ export default function Connected({ connection, onAction }: ConnectedProps) {
         <h2 className="text-center font-baloo-2 font-bold text-[16px] leading-none text-muted">All your devices together</h2>
         <StatRow
           stats={[
-            { label: 'Played', value: stats.gamesPlayed },
-            { label: 'Win %', value: winRate(stats) },
-            { label: 'Streak', value: stats.currentStreak },
-            { label: 'Max Streak', value: stats.maxStreak },
+            { label: 'Played', value: daily.gamesPlayed },
+            { label: 'Win %', value: winRate(daily) },
+            { label: 'Streak', value: daily.currentStreak },
+            { label: 'Max Streak', value: daily.maxStreak },
           ]}
         />
+        <OtherGames archive={archive} featured={featured} />
       </Panel>
 
       <Section title={accounts.length > 1 ? 'Your Google accounts' : 'Your Google account'}>

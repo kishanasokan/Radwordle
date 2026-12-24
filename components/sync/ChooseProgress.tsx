@@ -2,9 +2,8 @@
 
 import Button from '@/components/ui/Button';
 import Panel from '@/components/ui/Panel';
-import { getFeaturedStatistics } from '@/lib/featuredStorage';
-import { getArchiveStatistics, getStatistics } from '@/lib/localStorage';
 import { combineProgress } from '@/lib/sync/combine';
+import { getOwnProgress } from '@/lib/sync/display';
 import { toFacts, type SavedProgress } from '@/lib/sync/saved';
 import ProgressSide from './ProgressSide';
 import { Choice, Choices } from './Step';
@@ -34,7 +33,7 @@ export default function ChooseProgress({ saved, hint, isBusy, problem, onChoose,
         <p className="-mt-2.5 text-center text-[16px] leading-[1.5] text-muted break-words">You’re signed in as {hint}.</p>
       )}
       <div className="grid sm:grid-cols-2 gap-3">
-        <ProgressSide title="This device" daily={getStatistics()} archive={getArchiveStatistics()} featured={getFeaturedStatistics()} />
+        <ProgressSide title="This device" {...getOwnProgress()} />
         <ProgressSide title="Your saved progress" {...combineProgress(toFacts(saved))} />
       </div>
 

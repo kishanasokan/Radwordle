@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import StatsRecoveryProvider from '@/components/StatsRecoveryProvider'
 import { getFeaturedGame, getFeaturedStatistics, saveFeaturedGame } from '@/lib/featuredStorage'
+import { subscribeToSync } from '@/lib/sync/state'
 import type { FeaturedPlayerResult } from '@/types/featured'
 import { PLAYER_HASH, longTimePlayer, readPlayerData, savePlayerData, type PlayerData } from '../fixtures/playerData'
 
@@ -91,6 +92,18 @@ describe('a player who lost only the Featured Case data', () => {
     expect(getFeaturedGame(3)?.guesses).toHaveLength(2)
     expect(await readPlayerData()).toEqual(daily)
     expect(asked).toEqual([`/api/featured-stats?hash=${PLAYER_HASH}`])
+  })
+
+  it('tells an open page, such as Save progress, only when cases came back', async () => {
+    const onChange = vi.fn()
+    const stop = subscribeToSync(onChange)
+    await load()
+    expect(onChange).toHaveBeenCalledTimes(1)
+    clearFeatured()
+    featuredAnswer = () => Response.json({ results: [] })
+    await load()
+    expect(onChange).toHaveBeenCalledTimes(1)
+    stop()
   })
 
   it('gets them back again after another loss in the same visit', async () => {
