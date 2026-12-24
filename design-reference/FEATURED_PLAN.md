@@ -112,6 +112,7 @@ Anyone can read every file, branch, commit message and PR on GitHub.
 6. For the archive (§10): Another random puzzle on the archive results card (A02).
 7. For the redesign (§11): layout, styling and sound calls in `GamePage`, `GameClient`, `DiagnosisAutocomplete`, `TopBar`, `ImageZoomModal`, the modals, and the About, Install and archive pages (D02 to D07).
 8. The time at which the daily results card opens (D05), and when the annotated image and the home page's own data are downloaded (D01).
+9. Where `app/layout.tsx` loads the two fonts from: `app/fonts/` in this repo, so a build never waits on Google Fonts. The fonts themselves must stay the same.
 
 If a chunk seems to need any other daily change, stop and ask Kishan.
 

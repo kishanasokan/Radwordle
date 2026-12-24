@@ -1,24 +1,8 @@
 import type { Metadata } from "next";
-import { Inter, Baloo_2 } from "next/font/google";
 import "./globals.css";
+import { inter, baloo2 } from "./fonts";
 import CookieConsent from "@/components/CookieConsent";
 import StatsRecoveryProvider from "@/components/StatsRecoveryProvider";
-
-// Body font (design system)
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// Display font — headings, wordmark, buttons
-const baloo2 = Baloo_2({
-  variable: "--font-baloo-2",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: {
