@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { useSound } from '@/hooks/useSound';
-import type { WipeLinkProps } from '@/hooks/useWipeLink';
+import { isOpeningCovered, type WipeLinkProps } from '@/hooks/useWipeLink';
 import FeedbackModal from '../FeedbackModal';
 import PageBackground from '../PageBackground';
 import FeaturedHeader from './FeaturedHeader';
@@ -29,6 +29,8 @@ interface FeaturedShellProps {
 export default function FeaturedShell({ caseNumber, dailyLink, onStats, children }: FeaturedShellProps) {
   const { play } = useSound();
   const page = useRef<HTMLDivElement>(null);
+  /** From the daily the wipe already covers the page, and fades by itself. */
+  const [hasOwnCover] = useState(() => !isOpeningCovered());
   usePhoneKeyboard(page, !!onStats);
   const [showFeedback, setShowFeedback] = useState(false);
   // Counts the taps, so that another tap shows the message for its full time again
@@ -84,8 +86,10 @@ export default function FeaturedShell({ caseNumber, dailyLink, onStats, children
 
       <FeedbackModal isOpen={showFeedback} onClose={closeFeedback} pageContext={`featured/case-${caseNumber}`} />
 
-      {/* The daily's button ends on this same colour (C13), so the two pages join up */}
-      <div aria-hidden="true" data-testid="entry-overlay" className="fixed inset-0 z-[110] bg-wipe pointer-events-none animate-enter" />
+      {/* The colour of the wipe, for a visit that doesn't come from the daily */}
+      {hasOwnCover && (
+        <div aria-hidden="true" data-testid="entry-overlay" className="fixed inset-0 z-[110] bg-wipe pointer-events-none animate-enter" />
+      )}
     </div>
   );
 }

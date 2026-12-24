@@ -109,7 +109,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
   usePhoneKeyboard(pageRef, gameState?.isComplete ?? false);
 
   // When a popup about the Featured Case may come. Never while the player is guessing
-  const isUncovered = !showStats && !showFeedback && !showZoom && !featured.wipe;
+  const isUncovered = !showStats && !showFeedback && !showZoom && !featured.isLeaving;
   const isUntouched = gameState !== null && !gameState.isComplete && !hasNewGuess && !guessBoxFocused;
   const moment = resultsClosed ? 'results' : isUntouched ? 'arrival' : null;
   const prompts = useFeaturedPrompts(caseIntro, !isArchive && isUncovered ? moment : null);
@@ -326,7 +326,6 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
         />
       )}
 
-      {featured.wipe}
     </div>
   );
 }

@@ -41,13 +41,13 @@ function subscribe(onChange: () => void) {
  * - `action`: the header's button (TopBar), with a dot until this week's case is finished.
  * - `cardLink`: the results card's link (TextLink), with the same dot.
  * - `link`: for any other link that leads there.
- * - `wipe`: must be on the page (useWipeLink).
+ * - `isLeaving`: a wipe to it has begun (useWipeLink).
  *
  * Without a case there is nowhere to go, so then there are no links.
  */
 export function useFeaturedLink(newestCase: NewestCase | null | undefined) {
   const router = useRouter();
-  const { link: wipeLink, wipe } = useWipeLink(HREF, 'purple');
+  const { link: wipeLink, isLeaving } = useWipeLink(HREF, 'purple');
   const hasDot = useSyncExternalStore(
     subscribe,
     () => !!newestCase && isUnplayed(newestCase),
@@ -66,6 +66,6 @@ export function useFeaturedLink(newestCase: NewestCase | null | undefined) {
     link,
     cardLink: { ...link, dot },
     action: { ...link, variant: 'purple' as const, label: 'Featured Case', shortLabel: 'Featured', dot },
-    wipe,
+    isLeaving,
   };
 }

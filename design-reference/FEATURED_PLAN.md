@@ -433,9 +433,8 @@ Grouped by panel (uppercase 11 px panel name). Each row: test name; value in lar
 ### 6.9 Motion summary
 | Moment | Animation | Time |
 |---|---|---|
-| Entering `/featured` from the daily's Featured Case button | Purple circle wipe grows from the button until it covers the page (`cubic-bezier(.65,0,.35,1)`), then navigate | 550 ms, navigate at 560 ms |
-| Going back with a **Daily puzzle** link, in the header or on the results card (Kishan, Dec 24: "super lightweight and even quicker") | The same circle in navy, then navigate; the navy fades out over the daily | 260 ms, navigate at 270 ms, fade 140 ms |
-| `/featured` first paint | Purple overlay fades out | 500 ms |
+| Going to `/featured` from the daily, or back with a **Daily puzzle** link in the header or on the results card (Kishan, Dec 24: "as smooth as possible", and the quick speed both ways) | A circle grows from the link until it covers the page (`cubic-bezier(.5,0,.5,1)`), purple on the way there and navy on the way back; then navigate; it fades out once the next page is drawn | 260 ms, fade 140 ms |
+| `/featured` opened any other way | Purple overlay fades out | 500 ms |
 | Wrong or close guess | The card for that guess nudges; toast | 280 ms; 2.6 s |
 | Stage unlock | see §3.2 | no delay, 220 ms fade, amber border on the newest card |
 | Picture switch | Crossfade from 12% opacity and 1.02 scale | 340 ms |
@@ -450,11 +449,11 @@ Under `prefers-reduced-motion: reduce`: no wipe (navigate at once), no shake, fa
 - Clicking Featured Case runs the purple wipe (§6.9).
 - **Daily results card:** keeps everything it has, gets the §11.6 reveal in D07, and in C13 gets two text links at the bottom under a divider: **Featured Case →** (purple, with the same dot; Kishan, Dec 24) and **Archive →** (amber).
 - Nothing about what the daily saves changes.
-- **In code (C13):** `hooks/useFeaturedLink.tsx` has all of it: `action` for `TopBar`, `cardLink` for the results card, `link` for any other link to `/featured`, and `wipe`, which the page must render. The popups (C15) use its `link`. The archive page's button stays a plain link, without the wipe or the dot (Kishan, Dec 24). `components/ui/TextLink.tsx` is the text link with an arrow.
+- **In code (C13):** `hooks/useFeaturedLink.tsx` has all of it: `action` for `TopBar`, `cardLink` for the results card, `link` for any other link to `/featured`, and `isLeaving`, so that no popup opens during the wipe. The popups (C15) use its `link`. The archive page's button stays a plain link, without the wipe or the dot (Kishan, Dec 24). `components/ui/TextLink.tsx` is the text link with an arrow.
   - The daily and archive day pages get the newest released case from `getNewestCase()`. **While no case is out, or when it can't be read, there is no button and no Featured Case link**, because `/featured` is a 404 until the first Sunday.
   - The dot stays until the case is finished, so it also shows on a half-played one (Kishan confirmed, Dec 24). In a week without a new case there is no dot. The player's device decides that, because an archive day can have been made up to weeks before it is opened.
   - From 768 px the button says "Featured Case", and "Featured" below that.
-  - `hooks/useWipeLink.tsx` is the wipe itself, for both ways. The circle is 512 px and only scaled up, so nothing is drawn again while it grows. The daily has no code for the way back: the page that is left behind leaves a cover that removes itself.
+  - `hooks/useWipeLink.tsx` is the wipe itself, for both ways. **It lagged on Kishan's phone (Dec 24), so keep it this light:** the circle is 512 px and only scaled up, so nothing is drawn again while it grows; it is added outside React, so the game isn't drawn again before it starts; a flat colour takes its place before the next page opens, and only fades once that page has been drawn. `pnpm dev` shows a still colour for a second or more on the first click, while it builds the next page. Judge the speed on a production build.
   - The results card's link has the wipe too. A new tab (Ctrl or Cmd click) and reduced motion skip it.
   - `/featured` is not downloaded with the daily. It is fetched when the pointer, finger or keyboard focus reaches a link to it, so it is ready when the purple has covered the page.
 
@@ -1059,7 +1058,7 @@ Only `transform` and `opacity` animate. Feedback starts in the same frame as the
 | Menu, modal | Rises 16 px; backdrop fades 140 ms | 260 ms |
 | Results | Opens 900 ms after the last guess; squares flip 70 ms apart, then bars grow | about 1 s |
 
-Changes to §3.2 and §6.9: the Featured page uses this table for press, wrong, unlock and results, **with no 380 ms wait before a new stage and no 2.2 s ring** (the amber border marks the newest card). It keeps the 0.34 s picture crossfade and the 550 ms purple wipe. The results card replaces the 1200 ms delay with 900 ms, and stat numbers show at once instead of counting up. Reduced motion: no movement, fades of 120 ms at most.
+Changes to §3.2 and §6.9: the Featured page uses this table for press, wrong, unlock and results, **with no 380 ms wait before a new stage and no 2.2 s ring** (the amber border marks the newest card). It keeps the 0.34 s picture crossfade and the wipe (§6.9). The results card replaces the 1200 ms delay with 900 ms, and stat numbers show at once instead of counting up. Reduced motion: no movement, fades of 120 ms at most.
 
 ### 11.7 Sound (D03)
 - `lib/sound.ts`, generated in the browser with Web Audio. No audio files and no new dependency. Take the notes from `Sounds.dc.html`: tap, wrong, close, new hint, correct, out of guesses, results. The Featured game uses the same set.

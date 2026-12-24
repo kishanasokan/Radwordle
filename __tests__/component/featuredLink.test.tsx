@@ -4,7 +4,7 @@ import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-l
 import TopBar from '@/components/TopBar'
 import TextLink from '@/components/ui/TextLink'
 import { useFeaturedLink } from '@/hooks/useFeaturedLink'
-import { useWipeLink } from '@/hooks/useWipeLink'
+import { isOpeningCovered, useWipeLink } from '@/hooks/useWipeLink'
 import { restoreFeaturedGames } from '@/lib/featuredStorage'
 import type { NewestCase } from '@/types/featured'
 
@@ -27,26 +27,21 @@ function Header({ newestCase }: { newestCase?: NewestCase | null }) {
     <>
       <TopBar onStats={() => {}} onFeedback={() => {}} action={featured.action} />
       {featured.cardLink && <TextLink tone="purple" {...featured.cardLink}>Featured Case</TextLink>}
-      {featured.wipe}
+      {featured.isLeaving && <p>Leaving</p>}
     </>
   )
 }
 
 /** The Featured Case's header, as FeaturedGame builds it. */
 function BackHeader() {
-  const { link, wipe } = useWipeLink('/', 'navy')
-  return (
-    <>
-      <TopBar onStats={() => {}} onFeedback={() => {}} action={{ ...link, variant: 'amber', label: 'Daily puzzle', shortLabel: 'Daily' }} />
-      {wipe}
-    </>
-  )
+  const { link } = useWipeLink('/', 'navy')
+  return <TopBar onStats={() => {}} onFeedback={() => {}} action={{ ...link, variant: 'amber', label: 'Daily puzzle', shortLabel: 'Daily' }} />
 }
 
 const buttons = () => screen.queryAllByRole('link', { name: /Featured|Daily/ })
 const names = () => [...new Set(buttons().map((button) => button.getAttribute('aria-label') ?? button.textContent))]
 const wipe = () => screen.queryByTestId('wipe')
-const circle = () => wipe()!.firstElementChild as HTMLElement
+const circle = () => wipe()?.firstElementChild as HTMLElement
 const save = (game: object) =>
   localStorage.setItem(KEY, JSON.stringify({ releaseDay: SUNDAY, guesses: [], slices: {}, startedDay: SUNDAY, finished: false, won: false, ...game }))
 
@@ -133,46 +128,110 @@ describe('the Featured Case button', () => {
   })
 })
 
-describe('on the way to the Featured Case', () => {
-  it('covers the page in purple from the button, then opens /featured once', () => {
-    render(<Header newestCase={CASE} />)
+describe('on the way', () => {
+  /** The circle has covered the page, which jsdom can't animate. */
+  const covered = () => fireEvent.animationEnd(circle())
+  const frames = () => act(() => void vi.advanceTimersByTime(40))
+
+  it.each([
+    { to: 'the Featured Case', Page: () => <Header newestCase={CASE} />, href: '/featured', color: 'bg-wipe' },
+    { to: 'the daily', Page: BackHeader, href: '/', color: 'bg-wipe-back' },
+  ])('to $to a circle covers the page, the next one opens under it, and then it fades', ({ Page, href, color }) => {
+    const { unmount } = render(<Page />)
     vi.spyOn(buttons()[1], 'getBoundingClientRect').mockReturnValue({ left: 100, top: 10, width: 60, height: 40 } as DOMRect)
     expect(click()).toBe(false)
     const { left, top, width, height } = circle().style
     expect([left, top].map(parseFloat)).toEqual([130 - parseFloat(width) / 2, 30 - parseFloat(height) / 2])
     // Reaches the corner that is farthest away
     expect((Number(circle().style.getPropertyValue('--cover')) * parseFloat(width)) / 2).toBeGreaterThan(Math.hypot(innerWidth, innerHeight))
-    act(() => void vi.advanceTimersByTime(300))
+    expect(circle()).toHaveClass('animate-wipe', color)
     click() // a second tap doesn't start again
-    act(() => void vi.advanceTimersByTime(259))
+    expect(document.querySelectorAll('[data-testid=wipe]')).toHaveLength(1)
+    expect(router.push).not.toHaveBeenCalled()
+
+    covered()
+    expect(wipe()).toHaveClass(color)
+    expect(circle()).toBeNull()
+    act(() => void vi.advanceTimersByTime(5000)) // a slow connection
+    expect(router.push.mock.calls).toEqual([[href]])
+    expect(wipe()).not.toHaveClass('animate-uncover')
+
+    unmount() // the next page is there
+    expect(isOpeningCovered()).toBe(true)
+    expect(wipe()).not.toHaveClass('animate-uncover') // not before it has been drawn
+    frames()
+    expect(wipe()).toHaveClass('animate-uncover', 'pointer-events-none')
+    fireEvent.animationEnd(wipe()!)
+    expect(wipe()).toBeNull()
+    expect(isOpeningCovered()).toBe(false)
+  })
+
+  it('opens the page even if the browser never says that the circle is done', () => {
+    render(<Header newestCase={CASE} />)
+    click()
+    act(() => void vi.advanceTimersByTime(599))
     expect(router.push).not.toHaveBeenCalled()
     act(() => void vi.advanceTimersByTime(1))
     expect(router.push.mock.calls).toEqual([['/featured']])
-    // The purple stays until the new page takes over
-    expect(wipe()).not.toBeNull()
+  })
+
+  it('tells the daily, so that no popup opens under it', () => {
+    render(<Header newestCase={CASE} />)
+    expect(screen.queryByText('Leaving')).toBeNull()
+    click()
+    expect(screen.getByText('Leaving')).toBeInTheDocument()
+    act(() => void window.dispatchEvent(new Event('pageshow')))
+    expect(screen.queryByText('Leaving')).toBeNull()
   })
 
   it('leaves the link to the browser for a new tab, and when motion is reduced', () => {
-    render(<Header newestCase={CASE} />)
-    for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) expect(click({ [key]: true }), key).toBe(true)
-    reducedMotion = true
-    expect(click()).toBe(true)
-    expect(wipe()).toBeNull()
+    for (const page of [<Header key="there" newestCase={CASE} />, <BackHeader key="back" />]) {
+      reducedMotion = false
+      render(page)
+      for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) expect(click({ [key]: true }), key).toBe(true)
+      reducedMotion = true
+      expect(click()).toBe(true)
+      expect(wipe()).toBeNull()
+      cleanup()
+    }
   })
 
-  it('goes nowhere when the player leaves first, and never leaves a page covered', () => {
-    const { unmount } = render(<Header newestCase={CASE} />)
+  it('goes nowhere when the player leaves first, and leaves no page covered', () => {
+    const { unmount } = render(<BackHeader />)
     click()
     unmount()
     vi.runAllTimers()
     expect(router.push).not.toHaveBeenCalled()
-
-    render(<Header newestCase={CASE} />)
-    click()
-    act(() => void window.dispatchEvent(new Event('pageshow')))
     expect(wipe()).toBeNull()
+
+    for (const isCovered of [false, true]) {
+      render(<BackHeader />)
+      click()
+      if (isCovered) covered()
+      // The browser brings the page back as it was left
+      act(() => void window.dispatchEvent(new Event('pageshow')))
+      expect(wipe()).toBeNull()
+      expect(click()).toBe(false) // and the link still works
+      expect(wipe()).not.toBeNull()
+      cleanup()
+    }
   })
 
+  it('can start again while the last one still fades', () => {
+    const { unmount } = render(<Header newestCase={CASE} />)
+    click()
+    covered()
+    unmount()
+    render(<BackHeader />)
+    click()
+    frames()
+    expect(document.querySelectorAll('[data-testid=wipe]')).toHaveLength(1)
+    expect(circle()).toHaveClass('bg-wipe-back')
+    expect(wipe()).not.toHaveClass('animate-uncover')
+  })
+})
+
+describe('the way to the Featured Case', () => {
   it('downloads the page only once the button is pointed at or focused', () => {
     render(<Header newestCase={CASE} />)
     expect(buttons().map((button) => button.dataset.prefetch)).toEqual(['false', 'false', 'false'])
@@ -180,51 +239,5 @@ describe('on the way to the Featured Case', () => {
     fireEvent.pointerEnter(buttons()[1])
     fireEvent.focus(buttons()[1])
     expect(router.prefetch.mock.calls).toEqual([['/featured'], ['/featured']])
-  })
-})
-
-describe('on the way back to the daily', () => {
-  const cover = () => document.querySelector('body > .animate-uncover')
-
-  it('covers the page in navy in half the time, and leaves a cover that removes itself', () => {
-    const { unmount } = render(<BackHeader />)
-    expect(click()).toBe(false)
-    expect(circle()).toHaveClass('bg-wipe-back')
-    act(() => void vi.advanceTimersByTime(269))
-    expect(router.push).not.toHaveBeenCalled()
-    act(() => void vi.advanceTimersByTime(1))
-    expect(router.push.mock.calls).toEqual([['/']])
-    expect(cover()).toBeNull()
-
-    unmount() // the daily is there
-    expect(cover()).toHaveClass('pointer-events-none')
-    fireEvent.animationEnd(cover()!)
-    expect(cover()).toBeNull()
-  })
-
-  it('leaves nothing behind when the player goes elsewhere, or the browser brings the page back', () => {
-    const { unmount } = render(<BackHeader />)
-    unmount()
-    expect(cover()).toBeNull()
-
-    const halfway = render(<BackHeader />)
-    click()
-    halfway.unmount()
-    expect(cover()).toBeNull()
-
-    const restored = render(<BackHeader />)
-    click()
-    act(() => void vi.advanceTimersByTime(300))
-    act(() => void window.dispatchEvent(new Event('pageshow')))
-    expect(wipe()).toBeNull()
-    restored.unmount()
-    expect(cover()).toBeNull()
-  })
-
-  it('goes there at once when motion is reduced', () => {
-    reducedMotion = true
-    render(<BackHeader />)
-    expect(click()).toBe(true)
-    expect(wipe()).toBeNull()
   })
 })

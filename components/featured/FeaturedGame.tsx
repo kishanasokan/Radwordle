@@ -59,7 +59,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
   const { guesses, resumedGuesses, won, over, stage, stages, picture, slice, isOpen, isNew, isGuessed, submitGuess, showPicture, showSlice } =
     useFeaturedGame(featuredCase, conditions, { today, preview });
   const { play } = useSound();
-  const daily = useWipeLink('/', 'navy');
+  const { link: dailyLink } = useWipeLink('/', 'navy');
   const [fullScreen, setFullScreen] = useState(false);
   const [toast, setToast] = useState<FeaturedGuess['result'] | null>(null);
   // A case finished on an earlier visit opens on its results, as the daily does
@@ -125,7 +125,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
   const openPictures = series.filter((other) => isOpen(other.stage_order));
 
   return (
-    <FeaturedShell caseNumber={case_number} dailyLink={daily.link} onStats={over ? openResults : undefined}>
+    <FeaturedShell caseNumber={case_number} dailyLink={dailyLink} onStats={over ? openResults : undefined}>
       {/* From 1024px: the picture with its row of studies on the left, and on the right a column of the
           same height with the title, the six stages and the guess bar. It fits a window of 640px high;
           a lower one scrolls. Under 1024px both `contents` columns fall away, and it is one column. */}
@@ -259,7 +259,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
             stages={stages}
             animate={resultsOpened !== null}
             today={today}
-            dailyLink={daily.link}
+            dailyLink={dailyLink}
             onClose={() => {
               play('tap');
               setResultsOpened(false);
@@ -267,7 +267,6 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
           />,
           document.body
         )}
-      {daily.wipe}
     </FeaturedShell>
   );
 }
