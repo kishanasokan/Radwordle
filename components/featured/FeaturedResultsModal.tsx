@@ -9,10 +9,9 @@ import { copyText, featuredShareText, shareText } from '@/lib/share';
 import { calculatePuzzlePercentile } from '@/lib/supabase';
 import type { FeaturedCase, FeaturedCaseStats, FeaturedGuess, FeaturedSeries } from '@/types/featured';
 import Button from '../ui/Button';
-import GuessDistribution from '../ui/GuessDistribution';
 import ModalShell from '../ui/ModalShell';
-import StatRow from '../ui/StatRow';
 import TextLink from '../ui/TextLink';
+import { FeaturedDistribution, FeaturedStatRow } from './FeaturedNumbers';
 import NextCaseCountdown from './NextCaseCountdown';
 import StagePath from './StagePath';
 
@@ -146,24 +145,12 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
         </div>
 
         <div className="animate-reveal" {...appears(3)}>
-          <StatRow
-            stats={[
-              { label: 'Played', value: stats.played },
-              { label: 'Win %', value: stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0 },
-              { label: 'Weekly streak', value: stats.weeklyStreak },
-              { label: 'Best streak', value: stats.bestWeeklyStreak },
-            ]}
-          />
+          <FeaturedStatRow stats={stats} />
         </div>
 
         <section className="animate-reveal" {...appears(4)}>
           <h3 className="mb-3 text-center font-baloo-2 font-bold text-[16px] leading-none text-muted">Guess Distribution</h3>
-          <GuessDistribution
-            distribution={Object.fromEntries(stats.distribution.map((count, i) => [i + 1, count]))}
-            maxGuesses={FEATURED_GUESSES}
-            highlight={won ? guesses.length : null}
-            delay={groupMs(4)}
-          />
+          <FeaturedDistribution stats={stats} highlight={won ? guesses.length : null} delay={groupMs(4)} />
         </section>
 
         <p

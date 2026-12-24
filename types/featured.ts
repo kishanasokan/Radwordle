@@ -123,3 +123,14 @@ export interface FeaturedCaseStats {
   /** Wins by number of guesses. */
   guessDistribution: { [guessCount: number]: number };
 }
+
+/** How one player's finished case went, as the database gives it back (featured_player_results). */
+export interface FeaturedPlayerResult {
+  case_number: number;
+  release_day: number;
+  won: boolean;
+  guess_count: number;
+  played_live: boolean;
+  /** When it was finished, as an ISO date. */
+  played_at: string;
+}

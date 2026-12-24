@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import ArchiveBrowser from '@/components/ArchiveBrowser'
+import { restoreFeaturedGames } from '@/lib/featuredStorage'
 import type { FeaturedArchiveCase } from '@/types/featured'
 
 vi.mock('next/link', () => ({
@@ -232,6 +233,15 @@ describe('without cases', () => {
 })
 
 describe('keeping up', () => {
+  it('shows lost Featured Cases as soon as they are put back', () => {
+    show()
+    act(() => {
+      restoreFeaturedGames([{ case_number: 12, release_day: 335, won: true, guess_count: 4, played_live: true, played_at: '2026-12-01T12:00:00Z' }])
+    })
+    expect(phone().getByRole('link', { name: /#12/ })).toHaveTextContent('4/6')
+    expect(sidebar().getByRole('link', { name: 'Review Case #12' })).toBeInTheDocument()
+  })
+
   it('starts with the day the page was made, and no progress, until it runs on the device', () => {
     const page = renderToString(<ArchiveBrowser cases={cases} builtOn={TODAY - 1} />)
     expect(page).toContain('Day 340, today, not played')

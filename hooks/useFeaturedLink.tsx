@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type ComponentProps, type CS
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getFeaturedGame } from '@/lib/featuredStorage';
+import { getFeaturedGame, subscribeToFeaturedRestores } from '@/lib/featuredStorage';
 import { getDayNumber, isFeaturedLive } from '@/lib/gameLogic';
 import type { NewestCase } from '@/types/featured';
 
@@ -23,13 +23,18 @@ function readStatus({ case_number, release_day }: NewestCase): Status {
   return getFeaturedGame(case_number)?.finished ? 'played' : 'unplayed';
 }
 
-/** Looks again when another tab saves a game, and when the browser brings back a page as it was left. */
+/**
+ * Looks again when another tab saves a game, when lost games are put back, and when the browser brings
+ * back a page as it was left.
+ */
 function subscribe(onChange: () => void) {
   window.addEventListener('storage', onChange);
   window.addEventListener('pageshow', onChange);
+  const unsubscribe = subscribeToFeaturedRestores(onChange);
   return () => {
     window.removeEventListener('storage', onChange);
     window.removeEventListener('pageshow', onChange);
+    unsubscribe();
   };
 }
 

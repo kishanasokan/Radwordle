@@ -62,7 +62,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           We use these results to show how you compare with other players and to restore your stats. The player ID isn’t connected to your name or email address, but it does link the games played in the same browser.
         </p>
         <p>
-          <strong>If your stats are missing</strong> but your browser still has your player ID, the site sends us the ID to look up your past results and restore your stats. To limit how often this can be done, the website’s server briefly remembers a scrambled code made from your IP address. That code isn’t saved in our database.
+          <strong>If your stats are missing</strong> but your browser still has your player ID, the site sends us the ID to look up your past results and restore your stats and finished Featured Cases. It also checks this once if you have never finished a Featured Case, because it can’t tell that from lost data. To limit how often this can be done, the website’s server briefly remembers a scrambled code made from your IP address. That code isn’t saved in our database.
         </p>
         <p>
           <strong>When you send feedback,</strong> we save your message, its category, the page or puzzle you sent it from, the date and time, and a scrambled code made from your IP address. The code limits how many messages can be sent in a day. Please don’t include patient information.
