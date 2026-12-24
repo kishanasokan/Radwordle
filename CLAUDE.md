@@ -57,7 +57,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Shares only `checkAnswer` with the daily game
-- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `PicturePath`, `ClueList` and `GuessBar`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. Nothing is saved until C11, and `FeaturedResultsModal` is a placeholder until C12
+- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. Nothing is saved until C11, and `FeaturedResultsModal` is a placeholder until C12
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
@@ -330,7 +330,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (504 tests across 30 files)
+- **Tests** — `pnpm test` (508 tests across 30 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -347,7 +347,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (134 tests across 21 files):
+**Test Structure** (153 tests across 22 files):
 ```
 e2e/
   fixtures/
@@ -373,7 +373,8 @@ e2e/
     viewer.spec.ts                   # Image viewer with mouse, keyboard and touch
     labs.spec.ts                     # Lab results card fits at every width
     featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
-    featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes
+    featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
+    featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
 ```
 
 **Key Patterns**:

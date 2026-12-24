@@ -11,16 +11,19 @@ const [everyKind] = releasedCases(342)
 const names = ['Wrong 1', 'Wrong 2', 'Wrong 3', 'Wrong 4', 'Wrong 5', 'Wrong 6', 'Invented diagnosis alpha']
 const conditions = names.map((name) => ({ id: name, name, category: '', aliases: null }))
 
-/** The clues after these guesses, newest first. */
-function clues(featuredCase: FeaturedCase, guesses: string[]) {
+const PHONE = 'Clues and guesses, newest first'
+const DESKTOP = 'Clues and guesses'
+
+/** The clues after these guesses. Both lists are there, because only the browser hides one. */
+function clues(featuredCase: FeaturedCase, guesses: string[], list = PHONE) {
   const { result } = renderHook(() => useFeaturedGame(featuredCase, conditions))
   guesses.forEach((name) => act(() => void result.current.submitGuess(name)))
   const { stages, over } = result.current
   render(<ClueList stages={stages} guessCount={guesses.length} over={over} />)
-  return screen.getAllByRole('listitem').filter((item) => item.parentElement!.matches('ol'))
+  return [...screen.getByRole('list', { name: list }).children]
 }
 
-describe('ClueList', () => {
+describe('ClueList under 1024px', () => {
   it('starts with the clue alone, and no blank bubbles', () => {
     const items = clues(everyKind, [])
     expect(items).toHaveLength(1)
@@ -55,6 +58,35 @@ describe('ClueList', () => {
     const items = clues(everyKind, ['Wrong 1', 'Invented diagnosis alpha'])
     expect(items).toHaveLength(5)
     expect(items[3]).toHaveTextContent('You guessed Invented diagnosis alphaCorrect')
+    items.forEach((item) => expect(item).not.toHaveClass('border-amber'))
+  })
+})
+
+describe('ClueList from 1024px', () => {
+  it('shows all six stages from the start, oldest first, the locked ones blank', () => {
+    const items = clues(everyKind, ['Wrong 1'], DESKTOP)
+    expect(items.map((item) => item.textContent)).toEqual([
+      '1Clue 1:An invented patient has invented symptoms.You guessed Wrong 1Incorrect',
+      '2Clue 2:Invented hint for stage 1',
+      '3Clue 3, not reached yet',
+      '4Clue 4, not reached yet',
+      '5Clue 5, not reached yet',
+      '6Clue 6, not reached yet',
+    ])
+    expect(items[1]).toHaveClass('border-amber')
+  })
+
+  it('makes an empty stage the current one, without words', () => {
+    const last = clues(everyKind, names.slice(0, 5), DESKTOP)[5]
+    expect(last).toHaveTextContent(/^6Clue 6:$/)
+    expect(last).toHaveClass('border-amber')
+  })
+
+  it('opens the rest of the case after a win, and leaves an empty stage blank', () => {
+    const items = clues(everyKind, ['Invented diagnosis alpha'], DESKTOP)
+    expect(items[0]).toHaveTextContent('You guessed Invented diagnosis alphaCorrect')
+    expect(items[2]).toHaveTextContent('Invented hint for stage 2')
+    expect(items[5]).toHaveClass('border-dashed')
     items.forEach((item) => expect(item).not.toHaveClass('border-amber'))
   })
 })
