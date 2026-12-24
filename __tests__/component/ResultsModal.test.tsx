@@ -4,6 +4,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ResultsModal from '@/components/ResultsModal'
 import StatsModal from '@/components/StatsModal'
+import { getDayNumber } from '@/lib/gameLogic'
+import { loadDaySystems, setChosenSystem } from '@/lib/archiveSystems'
 import { getStatistics } from '@/lib/localStorage'
 import { longTimePlayer } from '../fixtures/playerData'
 
@@ -18,6 +20,9 @@ vi.mock('@/lib/supabase', async (importOriginal) => ({
   getGlobalStats: mockGetGlobalStats,
   getPuzzleGuessDistribution: mockGetPuzzleGuessDistribution,
 }))
+
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }))
 
 const LEARN_LINK = 'https://example.com/articles/invented-answer?lang=us#images'
 
@@ -147,6 +152,45 @@ describe('ResultsModal', () => {
   it('says that an archive game does not count', () => {
     render(<ResultsModal {...props} isArchive />)
     expect(screen.getByText('Archive puzzles are not included in your statistics.')).toBeInTheDocument()
+  })
+})
+
+describe('Another random puzzle', () => {
+  const saveDays = (days: number[]) => {
+    for (const day of days) {
+      localStorage.setItem(`radiordle_game_day_${day}`, JSON.stringify({ dayNumber: day, guesses: ['x'], isComplete: true, isWon: true }))
+    }
+  }
+  const everyDayBut = (...left: number[]) => Array.from({ length: getDayNumber() }, (_, day) => day).filter((day) => !left.includes(day))
+
+  afterEach(() => setChosenSystem(null))
+
+  it('opens a past puzzle that is not finished', async () => {
+    saveDays(everyDayBut(40))
+    render(<ResultsModal {...props} isArchive />)
+    await userEvent.click(screen.getByRole('button', { name: 'Another random puzzle' }))
+    expect(mockPush.mock.calls).toEqual([['/archive/40']])
+  })
+
+  it('keeps the system chosen in the archive', async () => {
+    vi.stubGlobal('fetch', async () => Response.json([{ day_number: 40, system: 'Chest' }, { day_number: 41, system: 'GI' }]))
+    await loadDaySystems(getDayNumber())
+    setChosenSystem('GI')
+    render(<ResultsModal {...props} isArchive />)
+    await userEvent.click(screen.getByRole('button', { name: 'Another GI puzzle' }))
+    expect(mockPush.mock.calls).toEqual([['/archive/41']])
+  })
+
+  it('says so when every puzzle is finished', () => {
+    saveDays(everyDayBut())
+    render(<ResultsModal {...props} isArchive />)
+    expect(screen.getByRole('button', { name: 'Another random puzzle' })).toBeDisabled()
+    expect(screen.getByText('You’ve finished every puzzle here')).toBeInTheDocument()
+  })
+
+  it('is not on the daily card', () => {
+    render(<ResultsModal {...props} />)
+    expect(screen.queryByRole('button', { name: /^Another/ })).toBeNull()
   })
 })
 
