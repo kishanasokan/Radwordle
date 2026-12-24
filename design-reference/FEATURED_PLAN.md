@@ -386,10 +386,10 @@ Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 
 2. Six result squares (unused = `rgba(255,255,255,.1)`).
 3. **Path of stages seen**: one node per stage reached (labels from series labels, `Clue` for a stage with only a hint or caption, `Labs` for a labs-only stage; an empty stage gets no node). Teal line and outlined nodes; the last node is filled green `#5a9d86` (won) or `#c4736b` (lost).
 4. **Desktop only:** "Next case in" with days, hours, min and sec in one plain line, counting down to the next Sunday 00:00 Eastern, ticking every second.
-5. "The correct answer was", the answer (lavender, Baloo), the citation in italics.
-6. Stats: Played, Win %, Weekly streak, Best streak, in one row with thin dividers, no tiles.
-7. Guess distribution 1–6; this game's row is green.
-8. "You beat N% of players on this case" (from the view), or "N% of players solved this case" on a loss.
+5. "The correct answer was", the answer (white, Baloo), the citation in italics.
+6. "You beat N% of players on this case" (from the view), or "N% of players solved this case" on a loss.
+7. Stats in a light box: Played, Win %, Weekly streak, Best streak, in one row with thin dividers, no tiles.
+8. In the same box, guess distribution 1–6; this game's row is green.
 9. **Share** (amber), **Copy** (quiet) and **Full case ↗** (lavender, opens `radiopaedia_url` in a new tab). On desktop, Share is full width with Copy and Full case side by side below it. On phones, Share and Copy share a row and Full case is full width below. Then two quiet text links under a divider: **Daily puzzle →** and **Archive →**.
 10. Credits for every picture with `source_*` fields: its `source_credit` line, linked to `source_url`, with the license linked to `source_license_url`. Open licenses require this; never hide it.
 
@@ -399,6 +399,7 @@ Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 
 - The path has room for one short word per stage, so "CT Axial C+ arterial phase" becomes "CT", a pathology slide "Slide" and a photo "Photo". A stage with several pictures is named after the first.
 - The rest of the card starts to rise together with the path, not after it, so the whole reveal stays near the 1 second of §11.6. A case finished on an earlier visit opens without it.
 - The "You beat N%" line is in a box of the `--panel-2` shade, like How You Compare on the daily card. It says "Not enough data yet" until at least two players have finished the case, because the player's own game is counted too.
+- **Changed after Kishan’s review (Dec 24):** the answer is white, not lavender, "You beat N%" is above the stats, and the stats and guess distribution are in one light box (`.on-white` in `app/globals.css`), so the card isn’t all purple. The stats popup uses the same parts (`FeaturedNumbers.tsx`) and stays as it was.
 - "Couldn’t copy" shows on the Copy button when the browser refuses. `lib/share.ts` has the share text and the copying.
 - A credit that names its license links those words to the license, and the words before them to the source.
 
