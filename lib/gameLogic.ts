@@ -1,3 +1,5 @@
+import { DAY_MS, DAYS_AHEAD } from './rehearsal';
+
 export const MAX_GUESSES = 5;
 
 // Epoch: December 29, 2025 - Day 0 is the first puzzle
@@ -29,7 +31,7 @@ export function getDayNumber(): number {
   const todayDays = Math.floor(Date.UTC(year, month - 1, day) / msPerDay);
   const epochDays = Math.floor(Date.UTC(2025, 11, 29) / msPerDay); // Dec 29, 2025
 
-  return todayDays - epochDays;
+  return todayDays - epochDays + DAYS_AHEAD;
 }
 
 /**
@@ -257,17 +259,18 @@ function easternClock(time: number): number {
 
 /** The day number at this moment, in milliseconds, as getDayNumber gives it for now. */
 export function easternDay(time: number): number {
-  return Math.floor((easternClock(time) - Date.UTC(2025, 11, 29)) / (24 * 60 * 60 * 1000));
+  return Math.floor((easternClock(time) - Date.UTC(2025, 11, 29)) / (24 * 60 * 60 * 1000)) + DAYS_AHEAD;
 }
 
 /** Milliseconds until the next Sunday at midnight US Eastern, whatever the device's own time zone. */
 export function msUntilNextSundayEastern(now: Date): number {
-  const time = Math.floor(now.getTime() / 1000) * 1000;
+  const start = now.getTime() + DAYS_AHEAD * DAY_MS;
+  const time = Math.floor(start / 1000) * 1000;
   const clock = new Date(easternClock(time));
   const sunday = Date.UTC(clock.getUTCFullYear(), clock.getUTCMonth(), clock.getUTCDate() + 7 - clock.getUTCDay());
 
   // Clocks change at 2 AM on a Sunday, so next Sunday can have another UTC offset than now.
   const estimate = sunday + time - clock.getTime();
   const midnight = estimate + sunday - easternClock(estimate);
-  return midnight - now.getTime();
+  return midnight - start;
 }

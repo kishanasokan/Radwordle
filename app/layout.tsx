@@ -7,8 +7,8 @@ import SyncProvider from "@/components/SyncProvider";
 
 export const metadata: Metadata = {
   title: {
-    default: "Radiordle - Daily Radiology Puzzle Game",
-    template: "%s | Radiordle",
+    default: "TEST Radiordle - Daily Radiology Puzzle Game",
+    template: "TEST %s | Radiordle",
   },
   description: "Can you guess the radiology puzzle of the day? Test your medical imaging knowledge in this daily radiology puzzle game!",
   keywords: ["radiology", "puzzle game", "medical imaging", "wordle", "radiology education", "medical quiz", "daily puzzle", "medical education", "radiology training", "diagnostic imaging"],

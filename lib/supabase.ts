@@ -214,6 +214,18 @@ export async function getScheduledPuzzle(dayNumber: number): Promise<Puzzle | nu
   return puzzle;
 }
 
+/** For the rehearsal: the last day that has a daily. */
+export async function getLastScheduledDay(): Promise<number> {
+  const { data, error } = await supabase
+    .from('puzzle_schedule')
+    .select('day_number')
+    .order('day_number', { ascending: false })
+    .limit(1)
+    .single();
+  if (error) throw error;
+  return data.day_number;
+}
+
 /**
  * Picks the next puzzle to schedule using the selection algorithm:
  * 1. Never-shown puzzles first (last_shown_day = -1), sorted by puzzle_number

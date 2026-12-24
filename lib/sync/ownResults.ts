@@ -1,3 +1,4 @@
+import { lastOpenDay } from '@/lib/rehearsal';
 import type { OldResult } from './combine';
 
 /**
@@ -41,7 +42,7 @@ export async function readOwnResults(playerHash: string, today: number): Promise
         .range(from, to)
     ),
     readAll<{ day_number: number; puzzle_id: string }>((from, to) =>
-      supabase.from('puzzle_schedule').select('day_number, puzzle_id').lte('day_number', today).order('day_number').range(from, to)
+      supabase.from('puzzle_schedule').select('day_number, puzzle_id').lte('day_number', lastOpenDay(today)).order('day_number').range(from, to)
     ),
     readAll<{ id: string; puzzle_number: number }>((from, to) => supabase.from('puzzles').select('id, puzzle_number').order('id').range(from, to)),
   ]);
