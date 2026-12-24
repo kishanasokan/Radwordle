@@ -61,6 +61,8 @@ for (const { device, viewport } of [
       if (device === 'phone') await page.getByRole('button', { name: 'Menu' }).click();
       await expect.poll(prefetched).toContain('/archive'); // proof that this site prefetches links at all
       expect(prefetched()).not.toContain('/');
+      // Few players open About. The phone's menu, open by now, does fetch it
+      if (device === 'desktop') expect(prefetched()).not.toContain('/about');
 
       // The Featured Case is only downloaded by those who are about to open it
       const featured = page.locator('header').getByRole('link', { name: /^Featured Case/ }).locator('visible=true');

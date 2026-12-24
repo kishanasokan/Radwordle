@@ -20,6 +20,7 @@ pnpm lint                 # Run ESLint
 pnpm test                 # Run all tests (vitest)
 pnpm test:watch           # Run tests in watch mode
 pnpm test:coverage        # Run tests with coverage report
+pnpm speed                # Compare the daily game's speed with main, about ten minutes
 pnpm featured:check all   # Check the local Featured Case files (W01 or c037 for one case). Reads only
 pnpm featured:upload W01     # Upload images to R2 and save the case as a draft (W01, c037 or all)
 pnpm featured:schedule --start 2027-01-17   # Give uploaded cases their Sundays
@@ -384,6 +385,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `featur
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
+
+### Speed Check
+
+`pnpm speed` (`scripts/speed/`) builds this folder and `origin/main`, serves both on the same made-up puzzle, and checks the limits of plan §11.10, D08: downloads, JavaScript, layout shift, how soon a guess shows its result on a slowed-down processor, and Lighthouse. It isn't part of CI, because timings need a quiet machine. Run it after a change to the daily page. `--only downloads`, `--only games` and `--only lighthouse` run one part.
 
 ### E2E Tests (Playwright)
 

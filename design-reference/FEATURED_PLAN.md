@@ -38,7 +38,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] D05 Daily game, desktop
 - [x] D06 Daily game, phone
 - [x] D07 Results, stats and the other pages
-- [ ] D08 Speed and smoothness check (with C18)
+- [x] D08 Speed and smoothness check, before C18. **C18 runs `pnpm speed` once more**, because the design may still change after Kishan's review
 - [ ] C17 Cases loaded and scheduled (Kishan)
 - [ ] C18 Device and regression pass
 - [ ] C19 Go-live PR (Kishan merges)

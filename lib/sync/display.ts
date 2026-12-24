@@ -1,5 +1,5 @@
 import { getFeaturedGame, getFeaturedStatistics, type FeaturedStatistics } from '@/lib/featuredStorage';
-import { getDayNumber } from '@/lib/gameLogic';
+import { easternDay } from '@/lib/gameLogic';
 import { getStatistics, type Statistics } from '@/lib/localStorage';
 import { combineProgress, type CombinedProgress, type SyncFacts } from './combine';
 import { readOwnStatistics } from './ownStatistics';
@@ -57,7 +57,7 @@ function getCombinedProgress(today: number): CombinedProgress | null {
   return last.numbers;
 }
 
-export const getDisplayStatistics = (): Statistics => getCombinedProgress(getDayNumber())?.daily ?? getStatistics();
+export const getDisplayStatistics = (): Statistics => getCombinedProgress(easternDay(Date.now()))?.daily ?? getStatistics();
 
-export const getDisplayFeaturedStatistics = (today = getDayNumber()): FeaturedStatistics =>
+export const getDisplayFeaturedStatistics = (today = easternDay(Date.now())): FeaturedStatistics =>
   getCombinedProgress(today)?.featured ?? getFeaturedStatistics(today);
