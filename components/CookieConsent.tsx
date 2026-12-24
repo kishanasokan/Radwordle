@@ -57,7 +57,7 @@ export default function CookieConsent({ onConsentChange }: CookieConsentProps) {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-[200] p-3 sm:p-4 animate-slide-up">
-        <div className="max-w-xl mx-auto bg-surface/95 backdrop-blur-md rounded-lg shadow-2xl border border-white/10">
+        <div className="max-w-xl mx-auto bg-bar rounded-2xl shadow-float border-2 border-line">
           <div className="px-4 py-3 sm:px-5 sm:py-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
             <p className="flex-1 text-white/80 text-xs sm:text-sm leading-snug text-center sm:text-left">
               Radiordle uses local storage to save your progress and stats in this browser.

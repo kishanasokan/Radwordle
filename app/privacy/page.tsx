@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import PlainBackground from '@/components/PlainBackground';
 import PrivacyPolicyContent from '@/components/PrivacyPolicyContent';
 
 export const metadata: Metadata = {
@@ -12,8 +11,6 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen-safe relative overflow-x-hidden" style={{ minHeight: 'var(--full-vh)' }}>
-      <PlainBackground />
-
       <div className="relative z-10 mx-auto w-full max-w-2xl px-4 pt-4 sm:pt-6 pb-28">
         <Link
           href="/"

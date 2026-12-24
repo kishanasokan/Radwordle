@@ -32,7 +32,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] A01 Organ system data
 - [ ] A02 Random puzzle and organ systems in the archive
 - [x] D01 Quick speed fixes
-- [ ] D02 Tokens and shared parts
+- [x] D02 Tokens and shared parts
 - [ ] D03 Sound
 - [ ] D04 Header
 - [ ] D05 Daily game, desktop
@@ -608,7 +608,7 @@ Decided (do not re-ask): 6 guesses; Sunday 00:00 Eastern release; one hint per s
 Also decided: the repo is public, so keys, the catalog and images stay out of it (§2.2), while readable answers are fine; the 69 finalized puzzles in `puzzles.json` are the content; empty stages are allowed; pathology slides may come from any open-license source with a credit; images are saved with the downloader in Kishan's local folder, with Radiopaedia's permission; the logo is a PNG; all credits (Radiopaedia and outside images) appear only after the game, as on the daily.
 
 Open items for Kishan (the plan works with the defaults shown):
-1. **Preview sites.** Decided December 23: no separate test database, the new tables go into the regular one (§4.4). Still open: which database the Vercel preview sites use. If it's the live one, a game finished on a preview counts in the real results. Settle this before Kishan first tries a chunk on a phone, which is D02 at the earliest.
+1. **Preview sites.** Decided December 23: no separate test database, the new tables go into the regular one (§4.4). Still open: which database the Vercel preview sites use. Checked December 24: the Supabase account has only one Radiordle database, the live one, so **treat every preview as connected to it** and don't play on one. Kishan can confirm it in Vercel, under Settings, Environment Variables. Settle this before Kishan first plays on a phone, which is D06 at the latest. Until then Kishan sees a step as a page that holds only the parts, or as pictures.
 2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed. Rechecked December 23 against the real schedule, assuming new dailies keep running in number order (puzzle 518 on June 15, 2027): starts from January 17 to February 14 have no clash. Starts from February 21 to April 11 put week 13 (Splenic rupture) within 28 days of daily puzzle 510. Recheck before C17.
 3. **Logo.** `public/radiopaedia-mark.png`, needed before C06. It shows at 16 px, so 64 px or larger with a transparent background is best. If the background is white, put it on a small white rounded square.
 4. **Sync code style.** Decided December 23: the player picks the first part, the site makes the rest (§9.1).
@@ -817,6 +817,9 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 | `--line` borders, empty bubbles | `#2d3e6e` | `#46307a` |
 | `--hover` | `#22315a` | `#38265f` |
 | `--muted` text | `#a9b8dc` | `#c6b4ec` |
+| `--dim` numbers in empty bubbles | `#8b9cc4` | `#a48fd2` |
+| Quiet button / its edge | `#2a3b69` / `#18244a` | `#3d2a6c` / `#22153f` |
+| `--scrim` behind modals | `rgba(5,6,16,.82)` | `rgba(6,3,14,.82)` |
 | Amber button / its edge | `#fbbf24` / `#b45309`, text `#1a1a1a` | same |
 | Purple button / its edge | `#7c4fd0` / `#4a2a85`, text `#fff` | same |
 | Results | `#407763`, `#f6d656` (dark text), `#9e4a4a` | same |
@@ -824,7 +827,8 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 - **Background:** the flat `--ground` colour. The grain, vignette and glow go everywhere. **Only the desktop daily page keeps a light scan layer**, so its sides don't look empty: a thin ruler down each side, small R and L letters, one short label in each corner, and one faint curve under the picture. It is a single still layer behind the game, `aria-hidden`, and hidden when the page is under 1330 px wide. The daily phone page, the Featured page and the archive have none.
 - **Shape:** radius 12 buttons, 16 bubbles and guess bar, 18 picture, 22 modals; 2 px borders. A soft shadow only on things that float (menu, dropdown, toast).
 - **Spacing:** steps of 4; 8 between buttons, 10 between bubbles, 16 between blocks, 40 between columns.
-- **Components in `components/ui/`:** `Button` (amber, purple, quiet; a solid 4 px bottom edge that it presses into), `IconButton` (44 × 44), `Panel`, `ModalShell` (same props as today), `Bubble`. `AccentButton` and `GlassIconButton` are replaced everywhere and deleted.
+- **Components in `components/ui/`:** `Button` (amber, purple, quiet; a solid 4 px bottom edge that it presses into), `IconButton` (44 × 44), `Panel`, `ModalShell` (same props as today), `Bubble`. `AccentButton` and `GlassIconButton` are replaced everywhere and deleted. A button's edge is part of it: 44 px of face is 48 px in all, and the small one is 40 + 4.
+- **Final sizes:** the class `actual-size` cancels the `html { zoom }` rules, so sizes inside it are the ones seen on screen. `Button` and `IconButton` carry it. A new page or modal puts it on its outermost element; inside another `actual-size` it does nothing. Don't use `vh` or `--full-vh` sums on the same element without checking them.
 - Every control is at least 44 px, has a visible amber focus outline, and text contrast is at least 4.5:1. Results never rely on colour alone: each bubble also has a check, wave or cross.
 
 ### 11.3 Header (D04)
@@ -837,7 +841,7 @@ From 1024 px wide, two columns, vertically centred, 40 px gap. From 640 to 1023 
 - **Left:** a square picture frame, `min(51vw, 660px, available height − 136px)`. The picture keeps its shape inside (`object-contain`). 3 px border: `--line` before the first guess, then the first guess's ring colour, as today. Zoom button bottom right. The toast sits at the top of the picture.
 - **Right (max 540 px):** "What's the Diagnosis?", **five bubbles**, then the guess bar. The column is as tall as the picture, and the bubbles share the space equally.
 - The page fits without scrolling at 1280 × 720 and larger.
-- These are final on-screen sizes. The site scales itself with `html { zoom }` (0.7 / 0.8 / 0.9), so divide by that factor, and use `--full-vh`, not `100vh`. Don't remove the zoom rules in this release; every page depends on them.
+- These are final on-screen sizes. The site scales itself with `html { zoom }` (0.7 / 0.8 / 0.9), so put `actual-size` (§11.2) on the page, or divide by that factor, and use `--full-vh`, not `100vh`. Don't remove the zoom rules in this release; every page depends on them.
 
 **The five bubbles** are the five guesses, all on the page from the start:
 | Bubble | Before it's reached | Now | After its guess |

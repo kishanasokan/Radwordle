@@ -27,7 +27,7 @@ export function getSubmitButton(page: Page): Locator {
  * Uses the dropdown's container structure to avoid matching other scrollable elements.
  */
 export function getDropdown(page: Page): Locator {
-  return page.locator('.shadow-2xl .overflow-y-auto').first();
+  return page.locator('.shadow-float .overflow-y-auto').first();
 }
 
 /**
