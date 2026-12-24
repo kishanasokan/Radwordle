@@ -41,6 +41,7 @@ pnpm featured:check all   # Check the local Featured Case files (W01 or c037 for
 - `components/ArchiveBrowser.tsx` - Scrollable list of past puzzles with completion status
 - `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, shows toast on success
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
+- `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
 ### Puzzle Scheduling System
@@ -414,6 +415,7 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 | `radiordle_game_day_[N]` | Per-day game state |
 | `radiordle_cookie_consent` | Consent status |
 | `radiordle_feedback_cooldown` | Feedback rate limiting |
+| `radiordle_sound` | Sound `on` or `off` (a device setting, not player data) |
 
 ### Known Limitations
 

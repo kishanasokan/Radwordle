@@ -7,6 +7,9 @@ import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
 import ModalShell from '@/components/ui/ModalShell';
 import Panel from '@/components/ui/Panel';
+import SoundButton from '@/components/ui/SoundButton';
+import { useSound } from '@/hooks/useSound';
+import { SOUNDS, type SoundName } from '@/lib/sound';
 
 const SURFACES = [
   ['ground', 'Page'],
@@ -94,6 +97,30 @@ function LiveBubbles() {
   );
 }
 
+const SOUND_LABELS: Record<SoundName, string> = {
+  tap: 'Tap',
+  wrong: 'Not quite',
+  close: 'Close',
+  hint: 'New hint',
+  correct: 'Correct',
+  lose: 'Out of guesses',
+  results: 'Results',
+};
+
+function Sounds() {
+  const { play } = useSound();
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <SoundButton />
+      {(Object.keys(SOUNDS) as SoundName[]).map((name) => (
+        <Button key={name} variant="quiet" onClick={() => play(name)}>
+          {SOUND_LABELS[name]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -138,6 +165,10 @@ function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
               <X size={22} />
             </IconButton>
           </div>
+        </Section>
+
+        <Section title="Sounds" note="The first button turns them all on or off.">
+          <Sounds />
         </Section>
 
         <Section title="Bubbles" note="Every state a hint can be in.">
