@@ -199,7 +199,7 @@ export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
         <>
           <div className="hidden sm:flex gap-2">
             <SoundButton />
-            <IconButton label="About" href="/about">
+            <IconButton label="About" href="/about" prefetch={false}>
               <Info size={20} />
             </IconButton>
             <IconButton label="Feedback" onClick={openFeedback}>

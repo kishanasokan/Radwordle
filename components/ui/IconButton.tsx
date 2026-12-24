@@ -14,11 +14,13 @@ interface IconButtonProps {
   /** No fill or border, for a close button. */
   plain?: boolean;
   href?: string;
+  /** False for a page that few players open. */
+  prefetch?: boolean;
   onClick?: () => void;
   className?: string;
 }
 
-export default function IconButton({ children, label, plain = false, href, onClick, className = '' }: IconButtonProps) {
+export default function IconButton({ children, label, plain = false, href, prefetch, onClick, className = '' }: IconButtonProps) {
   const classes =
     'actual-size flex items-center justify-center flex-shrink-0 w-11 h-11 rounded-xl cursor-pointer touch-manipulation ' +
     'active:translate-y-px motion-reduce:active:translate-y-0 ' +
@@ -27,7 +29,7 @@ export default function IconButton({ children, label, plain = false, href, onCli
 
   if (href) {
     return (
-      <Link href={href} title={label} aria-label={label} className={classes}>
+      <Link href={href} prefetch={prefetch} title={label} aria-label={label} className={classes}>
         {children}
       </Link>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { startTransition, useState, useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ZoomIn } from 'lucide-react';
 import { Puzzle, Hint, Condition } from '@/lib/supabase';
@@ -78,9 +78,10 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
   // Load stats on mount and when game state changes, here or on another device
   const syncChanges = useSyncChanges();
   useEffect(() => {
-    // Wrap in Promise to avoid synchronous setState in effect
+    // Wrap in Promise to avoid synchronous setState in effect. The transition lets the result of the
+    // last guess show first.
     Promise.resolve().then(() => {
-      setStats(getDisplayStatistics());
+      startTransition(() => setStats(getDisplayStatistics()));
     });
   }, [gameState?.isComplete, syncChanges]);
 

@@ -75,7 +75,13 @@ const hint = (day, n) =>
 // This archive day has nothing but its answer: no citation, no text about it and no Learn More link.
 const BARE_DAY = 22;
 
+// As many names as the real list has, for measuring speed (scripts/speed).
+const EXTRA_NAMES = process.env.FAKE_LONG_LIST
+  ? Array.from({ length: 890 }, (_, i) => `Invented ${FINDINGS[i % FINDINGS.length]} of type ${i + 1}`)
+  : [];
+
 const conditions = [
+  ...EXTRA_NAMES,
   ...PLACES.flatMap((place) => FINDINGS.map((finding) => `${place} ${finding}`)),
   ...OTHER_NAMES,
   ...ANSWERS,

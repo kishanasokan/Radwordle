@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getFeaturedGame, subscribeToFeaturedRestores } from '@/lib/featuredStorage';
-import { getDayNumber, isFeaturedLive } from '@/lib/gameLogic';
+import { easternDay, isFeaturedLive } from '@/lib/gameLogic';
 import type { NewestCase } from '@/types/featured';
 
 const HREF = '/featured';
@@ -19,7 +19,8 @@ type Status = 'old' | 'played' | 'unplayed';
 
 function readStatus({ case_number, release_day }: NewestCase): Status {
   // A device whose clock runs behind can say that the case isn't out yet
-  if (!isFeaturedLive(release_day, Math.max(getDayNumber(), release_day))) return 'old';
+  // Runs with every guess, and getDayNumber is slow
+  if (!isFeaturedLive(release_day, Math.max(easternDay(Date.now()), release_day))) return 'old';
   return getFeaturedGame(case_number)?.finished ? 'played' : 'unplayed';
 }
 
