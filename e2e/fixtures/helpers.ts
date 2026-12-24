@@ -1,23 +1,11 @@
 import { Page, expect, Locator } from '@playwright/test';
 
-/**
- * The game renders dual layouts (desktop + mobile) so many elements appear twice.
- * These helpers use the desktop layout (hidden sm:block) by default.
- * On mobile viewport tests, the mobile layout is visible instead.
- */
-
-/**
- * Gets the visible input field (handles dual desktop/mobile layout).
- * Uses :visible pseudo-class so this works on both desktop and mobile viewports.
- */
+/** The guess box. */
 export function getInput(page: Page): Locator {
   return page.locator('input[placeholder="Diagnosis..."]:visible').first();
 }
 
-/**
- * Gets the visible Submit button (handles dual layout).
- * Uses :visible pseudo-class so this works on both desktop and mobile viewports.
- */
+/** The guess bar's Submit button. */
 export function getSubmitButton(page: Page): Locator {
   return page.locator('button:has-text("Submit"):visible').first();
 }
@@ -238,6 +226,5 @@ export const SEARCH_TERMS = [
 export async function waitForGameLoad(page: Page): Promise<void> {
   // Wait for the game image (use .first() since annotated image overlay may also match)
   await page.locator('img[alt*="Puzzle"]').first().waitFor({ state: 'visible', timeout: 15000 });
-  // Wait for a visible input field (uses :visible to handle dual layout on any viewport)
   await page.locator('input[placeholder="Diagnosis..."]:visible').first().waitFor({ state: 'visible', timeout: 5000 });
 }

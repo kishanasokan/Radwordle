@@ -36,7 +36,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] D03 Sound
 - [x] D04 Header
 - [x] D05 Daily game, desktop
-- [ ] D06 Daily game, phone
+- [x] D06 Daily game, phone
 - [ ] D07 Results, stats and the other pages
 - [ ] D08 Speed and smoothness check (with C18)
 - [ ] C17 Cases loaded and scheduled (Kishan)
@@ -883,6 +883,13 @@ This is today's colour rule made visible: a hint already takes the colour of the
 
 ### 11.5 Daily game, phone (D06)
 Same parts in one column: header, picture (4:3), title, bubbles, guess bar. **No blank bubbles on phones** (Kishan's decision): only guesses already made and the current hint show, so before the first guess there is no bubble at all, and each new one is added below the last. Spacing: 20 px at the sides, 18 px between blocks, 15 px hint text. When the game ends, the unused hints show as today. The bubbles scroll between the picture and the guess bar, and the current one scrolls into view after each guess and when the keyboard opens. The picture and the guess bar stay in place as they do now. Check at 390 × 664 (iPhone Safari with its bars) and 375 × 553, with the keyboard open and closed.
+
+As built (D06):
+- `hooks/usePhoneKeyboard.ts` fits the page to what the keyboard leaves of the screen. Older iPhones slide the whole page up instead of making it shorter. The weekly challenge can use the same hook.
+- While the keyboard is open and little room is left, the header and the title line are hidden, so the picture, the current hint and the guess bar fit.
+- On low screens the picture gives up height, so about 96 px always stays for the hints.
+- The "Correct" and "Not quite" message shows over the top of the picture, not above the guess bar as in the prototype, where it would cover the new hint.
+- The guess bar is 54 px high, so Submit is 44 px high and easy to tap.
 
 ### 11.6 Motion
 Only `transform` and `opacity` animate. Feedback starts in the same frame as the tap. Nothing loops.

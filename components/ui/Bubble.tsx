@@ -75,13 +75,13 @@ export default function Bubble({ state, marker, label, children, guess, animate 
   return (
     <li
       className={
-        'flex items-center gap-3.5 min-h-[52px] px-4 py-2 rounded-2xl border-2 ' +
+        'flex items-center gap-3 min-h-12 px-3.5 py-[9px] rounded-2xl border-2 sm:gap-3.5 sm:min-h-[52px] sm:px-4 sm:py-2 ' +
         `${BOX[state]} ${animate ? ANIMATION[state] : ''} ${className}`
       }
     >
       <span
         aria-hidden="true"
-        className={`flex items-center justify-center flex-shrink-0 w-[34px] h-[34px] rounded-full border-2 font-baloo-2 font-bold text-[16px] leading-none ${MARKER[state]}`}
+        className={`flex items-center justify-center flex-shrink-0 w-[26px] h-[26px] rounded-full border-2 font-baloo-2 font-bold text-[14px] leading-none max-sm:[&>svg]:size-4 sm:w-[34px] sm:h-[34px] sm:text-[16px] ${MARKER[state]}`}
       >
         {marker}
       </span>
@@ -90,7 +90,7 @@ export default function Bubble({ state, marker, label, children, guess, animate 
         <div className="flex-1 min-w-0 flex flex-col gap-[3px] break-words">
           <div className="text-[15px] sm:text-[16px] sm:low:text-[15px] leading-[1.38]">{children}</div>
           {result && guess && (
-            <p className="font-baloo-2 font-bold text-[15px] leading-[1.3]">You guessed {guess}</p>
+            <p className="font-baloo-2 font-bold text-[14px] sm:text-[15px] leading-[1.3]">You guessed {guess}</p>
           )}
         </div>
       )}

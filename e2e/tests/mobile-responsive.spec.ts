@@ -43,9 +43,7 @@ test.describe('Mobile Responsiveness', () => {
     });
     expect(hasHorizontalScroll).toBe(false);
 
-    // The mobile guess bar now sits in-flow at the bottom of the locked,
-    // viewport-height column (no longer position:fixed). Verify it's visible and
-    // pinned in the lower portion of the 844px-tall viewport.
+    // The guess bar is at the bottom of the screen
     const input = getInput(page);
     await expect(input).toBeVisible();
     const inputBox = await input.boundingBox();
@@ -77,9 +75,10 @@ test.describe('Mobile Responsiveness', () => {
     const dropdown = getDropdown(page);
     await expect(dropdown).toBeVisible({ timeout: 3000 });
 
-    // On mobile, dropdown should appear above the input (bottom-full class)
-    const dropdownParent = dropdown.locator('..');
-    await expect(dropdownParent).toHaveClass(/bottom-full/);
+    // On mobile, dropdown should appear above the input
+    const dropdownBox = (await dropdown.locator('..').boundingBox())!;
+    const inputBox = (await input.boundingBox())!;
+    expect(dropdownBox.y + dropdownBox.height).toBeLessThanOrEqual(inputBox.y);
   });
 
   test('should complete a full game on mobile viewport', async ({ page }) => {
@@ -90,8 +89,8 @@ test.describe('Mobile Responsiveness', () => {
     // Make an incorrect guess
     await makeIncorrectGuess(page, SEARCH_TERMS[0], correctAnswer);
 
-    // Verify guess counter updates (use :visible to skip hidden desktop layout)
-    await expect(page.locator('p:visible:has-text("Guess 2 / 5")')).toBeVisible();
+    // Verify guess counter updates
+    await expect(page.getByText('Guess 2 / 5')).toBeVisible();
 
     // Make the correct guess
     await submitGuess(page, correctAnswer);

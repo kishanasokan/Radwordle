@@ -16,7 +16,6 @@
   --color-success: #407763;
   --color-warning: #f6d656;
   --color-error: #9e4a4a;
-  --color-hint-default: #6b89b8;
   --color-accent: #f59e0b;
   --color-accent-light: #fbbf24;
   --color-page-bg: #1a2e5a;
@@ -86,7 +85,6 @@ html:has(> body > [data-mode='featured']) {
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-error: var(--color-error);
-  --color-hint-default: var(--color-hint-default);
   --color-accent: var(--color-accent);
   --color-accent-light: var(--color-accent-light);
   --color-page-bg: var(--color-page-bg);
@@ -264,22 +262,6 @@ body {
 
 .animate-slide-down {
   animation: slide-down 0.3s ease-out forwards;
-}
-
-/* Hint reveal animation — fade-in + slight upward slide */
-@keyframes hint-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-hint-reveal {
-  animation: hint-reveal 0.3s ease-out forwards;
 }
 
 /* ---- New look motion (FEATURED_PLAN.md §11.6). Only transform and opacity move. ---- */
