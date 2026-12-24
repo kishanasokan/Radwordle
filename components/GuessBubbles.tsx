@@ -34,18 +34,15 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses, cla
   const latest = isOver ? guesses.length - 1 : guesses.length;
   const isPlayed = guesses.length > restoredGuesses;
 
-  // Long hints can make the list scroll. Keep the latest bubble in view.
+  // Keep the latest bubble in view. From 1024px the list scrolls when long hints don't fit. Under
+  // that the page does, and the bubble being guessed from is the last thing above the guess bar.
   useEffect(() => {
     const list = listRef.current;
     const bubble = list?.children[latest] as HTMLElement | undefined;
-    if (!list || !bubble) return;
-    if (isPlayed) {
-      bubble.scrollIntoView({ block: 'nearest' });
-    } else {
-      // A restored game must not scroll the page, only the list
-      list.scrollTop = Math.max(0, bubble.offsetTop + bubble.offsetHeight - list.clientHeight);
-    }
-  }, [latest, guesses.length, isPlayed]);
+    if (!list?.offsetParent || !bubble) return; // Not shown on phones
+    list.scrollTop = Math.max(0, bubble.offsetTop + bubble.offsetHeight - list.clientHeight);
+    if (isPlayed && !isOver) window.scrollTo(0, document.documentElement.scrollHeight);
+  }, [latest, guesses.length, isPlayed, isOver]);
 
   return (
     <ol
@@ -76,7 +73,7 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses, cla
             label={i === 0 ? 'First guess' : `Hint ${i}`}
             guess={guess}
             animate={isPlayed && i >= restoredGuesses}
-            className={`max-lg:scroll-mb-32 lg:py-1 ${state === 'empty' ? 'max-lg:hidden' : ''}`}
+            className={`lg:py-1 ${state === 'empty' ? 'max-lg:hidden' : ''}`}
           >
             {text}
           </Bubble>
