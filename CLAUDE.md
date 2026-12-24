@@ -64,7 +64,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
 - `lib/featuredStorage.ts` - What the device keeps about the Featured Case, and how its stats and weekly streak are worked out from the saved cases
 - `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network. Nothing uses it until S02 and S03
-- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is a placeholder until C12
+- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `StagePath` and `NextCaseCountdown`. `lib/share.ts` has its share text
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
@@ -314,6 +314,7 @@ __tests__/
     ResultsModal.test.tsx              # Results card and stats popup: numbers, Learn More, share text, links
     featuredLink.test.tsx              # The Featured Case button: name, dot, purple wipe, prefetching
     ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
+    FeaturedResultsModal.test.tsx      # Featured Case results card: numbers, path of stages, share text, credits, countdown
 ```
 
 ### Config
@@ -346,7 +347,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (663 tests across 39 files)
+- **Tests** — `pnpm test` (693 tests across 40 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -363,7 +364,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (201 tests across 27 files):
+**Test Structure** (206 tests across 27 files):
 ```
 e2e/
   fixtures/
@@ -390,7 +391,7 @@ e2e/
     guess-time-tracking.spec.ts      # Time tracking in localStorage
     viewer.spec.ts                   # Image viewer with mouse, keyboard and touch
     labs.spec.ts                     # Lab results card fits at every width
-    results-and-pages.spec.ts        # Results card, popups and pages in the new look, at 1440 and 390px
+    results-and-pages.spec.ts        # Both results cards, popups and pages in the new look, at 1440 and 390px
     featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
     featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
     featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves

@@ -252,7 +252,11 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
         createPortal(
           <FeaturedResultsModal
             featuredCase={featuredCase}
+            guesses={guesses}
             won={won}
+            stages={stages}
+            animate={resultsOpened !== null}
+            today={today}
             onClose={() => {
               play('tap');
               setResultsOpened(false);

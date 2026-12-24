@@ -3,8 +3,8 @@ import type { ComponentProps } from 'react';
 import { ArrowRight } from 'lucide-react';
 
 /**
- * TextLink: a quiet link with an arrow, for where to go next at the end of a results card. Purple
- * leads to the Featured Case, amber to everything else.
+ * TextLink: a quiet link with an arrow, for where to go next at the end of a results card. On the
+ * daily card purple leads to the Featured Case. On the Featured Case's own card amber leads back to the daily.
  */
 const TONES = { purple: 'text-[#c9b2f5]', amber: 'text-amber' };
 
