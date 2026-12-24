@@ -19,6 +19,11 @@ pnpm test                 # Run all tests (vitest)
 pnpm test:watch           # Run tests in watch mode
 pnpm test:coverage        # Run tests with coverage report
 pnpm featured:check all   # Check the local Featured Case files (W01 or c037 for one case). Reads only
+pnpm featured:upload W01     # Upload images to R2 and save the case as a draft (W01, c037 or all)
+pnpm featured:schedule --start 2027-01-17   # Give uploaded cases their Sundays
+pnpm featured:unschedule W05 # Back to draft, before its Sunday only
+pnpm featured:status         # The next 8 Sundays
+                             # These four use a local database. --live is for Kishan's launch steps only (plan C17)
 ```
 
 ## Architecture
