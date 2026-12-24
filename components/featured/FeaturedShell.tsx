@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { useSound } from '@/hooks/useSound';
+import type { WipeLinkProps } from '@/hooks/useWipeLink';
 import FeedbackModal from '../FeedbackModal';
 import PageBackground from '../PageBackground';
 import FeaturedHeader from './FeaturedHeader';
 
 interface FeaturedShellProps {
   caseNumber: number;
+  /** The way back to the daily, with the navy wipe. */
+  dailyLink: WipeLinkProps;
   /** Opens the player's stats. Left out until the case is finished, and then Stats says so. */
   onStats?: () => void;
   /** The game, below the header. */
@@ -23,7 +26,7 @@ interface FeaturedShellProps {
  * `data-mode` must stay on the page's outermost element. globals.css looks for it there to turn the
  * space around the page purple as well.
  */
-export default function FeaturedShell({ caseNumber, onStats, children }: FeaturedShellProps) {
+export default function FeaturedShell({ caseNumber, dailyLink, onStats, children }: FeaturedShellProps) {
   const { play } = useSound();
   const page = useRef<HTMLDivElement>(null);
   usePhoneKeyboard(page, !!onStats);
@@ -61,6 +64,7 @@ export default function FeaturedShell({ caseNumber, onStats, children }: Feature
       >
         <FeaturedHeader
           caseNumber={caseNumber}
+          dailyLink={dailyLink}
           onStats={onStats ?? (() => setStatsNotice((taps) => taps + 1))}
           onFeedback={() => setShowFeedback(true)}
         />

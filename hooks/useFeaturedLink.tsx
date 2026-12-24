@@ -1,27 +1,23 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import { useSyncExternalStore, type ComponentProps } from 'react';
+import type Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useWipeLink, type WipeLinkProps } from '@/hooks/useWipeLink';
 import { getFeaturedGame, subscribeToFeaturedRestores } from '@/lib/featuredStorage';
 import { easternDay, isFeaturedLive } from '@/lib/gameLogic';
 import type { NewestCase } from '@/types/featured';
 
 const HREF = '/featured';
-/** The purple covers the page after 550 ms (globals.css). */
-const WIPE_MS = 560;
 
-export type FeaturedLinkProps = { href: string } & Pick<ComponentProps<typeof Link>, 'prefetch' | 'onClick' | 'onPointerEnter' | 'onFocus'>;
+export type FeaturedLinkProps = WipeLinkProps & Pick<ComponentProps<typeof Link>, 'prefetch' | 'onPointerEnter' | 'onFocus'>;
+export type FeaturedCardLinkProps = FeaturedLinkProps & { dot?: string };
 
-/** `old` is a case from an earlier week: no new one came out, or this page was made before it did. */
-type Status = 'old' | 'played' | 'unplayed';
-
-function readStatus({ case_number, release_day }: NewestCase): Status {
-  // A device whose clock runs behind can say that the case isn't out yet
-  // Runs with every guess, and getDayNumber is slow
-  if (!isFeaturedLive(release_day, Math.max(easternDay(Date.now()), release_day))) return 'old';
-  return getFeaturedGame(case_number)?.finished ? 'played' : 'unplayed';
+/** Whether to remind the player of this week's case. One from an earlier week needs no reminder. */
+function isUnplayed({ case_number, release_day }: NewestCase): boolean {
+  // A device whose clock runs behind can say that the case isn't out yet. This runs with every guess,
+  // and getDayNumber is slow.
+  return isFeaturedLive(release_day, Math.max(easternDay(Date.now()), release_day)) && !getFeaturedGame(case_number)?.finished;
 }
 
 /**
@@ -42,71 +38,34 @@ function subscribe(onChange: () => void) {
 /**
  * The way from the daily pages to the Featured Case (FEATURED_PLAN.md §6.9, §6.10).
  *
- * - `action`: the header's button (TopBar), with this week's number and a dot until it is finished.
+ * - `action`: the header's button (TopBar), with a dot until this week's case is finished.
+ * - `cardLink`: the results card's link (TextLink), with the same dot.
  * - `link`: for any other link that leads there.
- * - `wipe`: must be on the page. A click grows purple from the link until it covers everything, and
- *   /featured opens under the same purple and fades it out (FeaturedShell).
+ * - `wipe`: must be on the page (useWipeLink).
  *
- * Without a case there is nowhere to go, so then there is no `action` and no `link`.
+ * Without a case there is nowhere to go, so then there are no links.
  */
 export function useFeaturedLink(newestCase: NewestCase | null | undefined) {
   const router = useRouter();
-  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
-  const status = useSyncExternalStore(
+  const { link: wipeLink, wipe } = useWipeLink(HREF, 'purple');
+  const hasDot = useSyncExternalStore(
     subscribe,
-    () => (newestCase ? readStatus(newestCase) : 'old'),
+    () => !!newestCase && isUnplayed(newestCase),
     // The server can't know what was played
-    () => (newestCase ? 'played' : 'old')
+    () => false
   );
-
-  useEffect(() => {
-    if (!origin) return;
-    const timer = setTimeout(() => router.push(HREF), WIPE_MS);
-    const uncover = () => setOrigin(null);
-    window.addEventListener('pageshow', uncover);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('pageshow', uncover);
-    };
-  }, [origin, router]);
 
   if (!newestCase) return {};
 
   // The page and its guess list are only downloaded by those who are about to go there
   const prefetch = () => router.prefetch(HREF);
-  const link: FeaturedLinkProps = {
-    href: HREF,
-    prefetch: false,
-    onPointerEnter: prefetch,
-    onFocus: prefetch,
-    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-      const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-      if (opensElsewhere || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      event.preventDefault();
-      const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-      setOrigin((current) => current ?? { x: left + width / 2, y: top + height / 2 });
-    },
-  };
+  const link: FeaturedLinkProps = { ...wipeLink, prefetch: false, onPointerEnter: prefetch, onFocus: prefetch };
+  const dot = hasDot ? 'not played yet' : undefined;
 
   return {
     link,
-    action: {
-      ...link,
-      variant: 'purple' as const,
-      label: status === 'old' ? 'Featured Case' : `Featured Case #${newestCase.case_number}`,
-      shortLabel: 'Featured',
-      dot: status === 'unplayed' ? 'not played yet' : undefined,
-    },
-    wipe:
-      origin &&
-      createPortal(
-        <div
-          aria-hidden="true"
-          data-testid="featured-wipe"
-          className="actual-size fixed inset-0 z-[210] bg-wipe animate-wipe"
-          style={{ '--x': `${origin.x}px`, '--y': `${origin.y}px` } as CSSProperties}
-        />,
-        document.body
-      ),
+    cardLink: { ...link, dot },
+    action: { ...link, variant: 'purple' as const, label: 'Featured Case', shortLabel: 'Featured', dot },
+    wipe,
   };
 }

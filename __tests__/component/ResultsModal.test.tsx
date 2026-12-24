@@ -140,8 +140,13 @@ describe('ResultsModal', () => {
       ['Featured Case', '/featured'],
       ['Archive', '/archive'],
     ])
+    expect(links[0]).toHaveAccessibleName('Featured Case')
     await userEvent.click(links[0])
     expect(onClick).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    render(<ResultsModal {...props} featuredLink={{ href: '/featured', onClick, dot: 'not played yet' }} />)
+    expect(screen.getByRole('link', { name: 'Featured Case, not played yet' })).toHaveTextContent(/^Featured Case$/)
     cleanup()
 
     render(<ResultsModal {...props} />)
