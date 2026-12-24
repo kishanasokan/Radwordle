@@ -313,7 +313,7 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 
 ## 6. Design spec
 
-**Read §11 with this section.** §11 decides surfaces: colour fills, borders, shadows, blur, background, button style, header size, motion and sound. This section decides Featured Case layout, content, order and wording. Where a value below or in the screenshots shows glass, blur, glow, gradients or a DICOM layer, use §11.2 instead. The lab card's own colours (§6.8) stay.
+**Read §11 with this section.** §11 decides surfaces: colour fills, borders, shadows, blur, background, button style, header size, motion and sound. This section decides Featured Case layout, content, order and wording. Where a value below or in the screenshots shows glass, blur, glow, gradients or the old full DICOM layer, use §11.2 instead. The lab card's own colours (§6.8) stay.
 
 Match `design-reference/featured/screens/*.png` for content and order, and `design-reference/redesign/Featured.dc.html` and `FeaturedMobile.dc.html` for the look (Kishan approved them on Dec 23). Take exact values from the prototype source (file named in each chunk). **The redesign prototype is a simplified sample:** anything written in this section that it doesn't draw, such as the play button, full lab groups, image credits or the new-image dot, still gets built. Fonts stay **Baloo 2** (headings, buttons) and **Inter** (body).
 
@@ -321,7 +321,7 @@ Match `design-reference/featured/screens/*.png` for content and order, and `desi
 | Token | Value |
 |---|---|
 | Page background | Flat `--ground`, `#140b28` (§11.2) |
-| DICOM layer | None, on any screen (§11.2) |
+| Scan layer | Desktop: the light side rulers and labels from §11.2, in lavender. Phone: none |
 | Header | Solid `--bar` with a `--bar-line` border, no blur (§11.2) |
 | Sub bar | `linear-gradient(90deg, #3f2470, #6a3fb0 50%, #3f2470)` |
 | Clue card, not yet judged | `rgba(143,99,220,.3)`, border `1px rgba(255,255,255,.1)`, radius 12 |
@@ -468,8 +468,8 @@ Never modify or delete existing stats keys or tables.
 ### C06 Featured theme and shell
 - **Effort:** high.
 - **Read:** §6.1, §6.2, `Challenge.dc.html` header, `ChallengeDesktop.dc.html` header, §11.2, §11.3, `design-reference/redesign/Featured.dc.html`, `FeaturedMobile.dc.html`.
-- **Build:** the Featured theme from D02's `[data-mode="featured"]` tokens, with the plain background; `FeaturedHeader` (D04's header + purple sub bar) for mobile and desktop; the purple entry overlay.
-- **Done when:** a `/featured` shell page with the header and background matches the layout of screens `01` and `02` and the surfaces of `Featured.dc.html`; the daily page looks the same as before this chunk (Playwright screenshot comparison).
+- **Build:** the Featured theme from D02's `[data-mode="featured"]` tokens; the light scan layer at the sides on desktop, using the shared `PageBackground` (§11.2); `FeaturedHeader` (D04's header + purple sub bar) for mobile and desktop; the purple entry overlay.
+- **Done when:** a `/featured` shell page with the header and background matches the layout of screens `01` and `02` and the surfaces of `Featured.dc.html`; the scan layer shows at 1440 px, not under 1330 px and not on phones; the daily page looks the same as before this chunk (Playwright screenshot comparison).
 
 ### C07 Lab card
 - **Effort:** high.
@@ -604,7 +604,7 @@ See §11.10.
 
 ## 8. Decided defaults and open items
 
-Decided (do not re-ask): 6 guesses; Sunday 00:00 Eastern release; one hint per stage; stage types as in §3.2; single vs stack pictures; new answers go into the shared `conditions` list; separate weekly streak by start time; results share text as in §3.5; purple theme with amber Submit and desktop Daily buttons, teal-and-amber path; no DICOM layer; no scanner sweep.
+Decided (do not re-ask): 6 guesses; Sunday 00:00 Eastern release; one hint per stage; stage types as in §3.2; single vs stack pictures; new answers go into the shared `conditions` list; separate weekly streak by start time; results share text as in §3.5; purple theme with amber Submit and desktop Daily buttons, teal-and-amber path; only the light scan layer at the sides on desktop (§11.2); no scanner sweep.
 
 Also decided: the repo is public, so keys, the catalog and images stay out of it (§2.2), while readable answers are fine; the 69 finalized puzzles in `puzzles.json` are the content; empty stages are allowed; pathology slides may come from any open-license source with a credit; images are saved with the downloader in Kishan's local folder, with Radiopaedia's permission; the logo is a PNG; all credits (Radiopaedia and outside images) appear only after the game, as on the daily.
 
@@ -618,7 +618,7 @@ Open items for Kishan (the plan works with the defaults shown):
 7. **Privacy wording.** Kishan approves it in S06.
 8. **The new look.** Approved by Kishan on December 23. Details in §11.
 9. **Sound on by default.** Decided December 23: yes, quiet, with a one-tap mute.
-10. **The Featured page differs from its approved screens:** flat surfaces, no DICOM background, guesses shown inside their clue bubbles, and a 5:4 picture on phones. Approved by Kishan on December 23. The archive keeps its approved redesign (§6.11).
+10. **The Featured page differs from its approved screens:** flat surfaces, a light scan layer at the sides instead of the full DICOM background, guesses shown inside their clue bubbles, and a 5:4 picture on phones. Approved by Kishan on December 23. The archive keeps its approved redesign (§6.11).
 11. **Picture file names contain the diagnosis,** and anyone who opens the picture in a new tab can see it. Default: leave the existing files, and use neutral names for new ones. Not part of any chunk.
 
 ## 9. Progress sync
@@ -825,7 +825,7 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 | Purple button / its edge | `#7c4fd0` / `#4a2a85`, text `#fff` | same |
 | Results | `#407763`, `#f6d656` (dark text), `#9e4a4a` | same |
 
-- **Background:** the flat `--ground` colour. The grain, vignette and glow go everywhere. **Only the desktop daily page keeps a light scan layer**, so its sides don't look empty: a thin ruler down each side, small R and L letters, one short label in each corner, and one faint curve under the picture. It is a single still layer behind the game, `aria-hidden`, and hidden when the page is under 1330 px wide. The daily phone page, the Featured page and the archive have none.
+- **Background:** the flat `--ground` colour. The grain, vignette and glow go everywhere. **The desktop daily and desktop Featured pages keep a light scan layer**, so their sides don't look empty. On the daily it is a thin ruler down each side, small R and L letters, one short label in each corner, and one faint curve under the picture. It is a single still layer behind the game, `aria-hidden`, and hidden when the page is under 1330 px wide. On the **Featured page** (Kishan, Dec 23) it is the sides only, in lavender: the rulers (lines `rgba(185,150,245,.24)`), R and L, and the corner labels (text `rgba(205,185,255,.38)`), starting below the purple sub bar. No curve, because the study row is there. Its labels are the case number ("Case 1"), "2.0 mm", "WL 40 / WW 400" and "kVp 120 / mA 200", the bottom ones on two lines so they stay clear of the picture. They are decoration, and apart from the number they are the same for every case, so they never name a picture type or a plane. Both pages use one shared part, `PageBackground`. Phone pages and the archive have none.
 - **Shape:** radius 12 buttons, 16 bubbles and guess bar, 18 picture, 22 modals; 2 px borders. A soft shadow only on things that float (menu, dropdown, toast).
 - **Spacing:** steps of 4; 8 between buttons, 10 between bubbles, 16 between blocks, 40 between columns.
 - **Components in `components/ui/`:** `Button` (amber, purple, quiet; a solid 4 px bottom edge that it presses into), `IconButton` (44 × 44), `Panel`, `ModalShell` (same props as today), `Bubble`. `AccentButton` and `GlassIconButton` are replaced everywhere and deleted. A button's edge is part of it: 44 px of face is 48 px in all, and the small one is 40 + 4.
