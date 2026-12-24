@@ -19,7 +19,7 @@ interface PrivacyPolicyContentProps {
 export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyPolicyContentProps) {
   const section = (title: string, children: ReactNode) => (
     <section className="space-y-2">
-      <Heading className="text-lg font-bold text-white">{title}</Heading>
+      <Heading className="font-baloo-2 font-bold text-[18px] leading-[1.25] text-white">{title}</Heading>
       {children}
     </section>
   );
@@ -32,8 +32,8 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
   );
 
   return (
-    <div className="text-white/90 space-y-5 leading-relaxed">
-      <p className="text-sm text-white/60">Last updated: {PRIVACY_LAST_UPDATED}</p>
+    <div className="space-y-5 font-sans text-[15px] leading-[1.6] text-white/85">
+      <p className="text-[14px] text-muted">Last updated: {PRIVACY_LAST_UPDATED}</p>
 
       {section('The short version', list(
         'There are no accounts, and you don’t need to give a name or email address to play.',

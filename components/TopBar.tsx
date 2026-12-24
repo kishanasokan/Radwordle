@@ -1,10 +1,10 @@
 'use client';
 
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { Archive, BarChart3, CloudUpload, Download, Info, Menu, MessageCircle } from 'lucide-react';
 import { useSound } from '@/hooks/useSound';
+import HeaderBar from './HeaderBar';
 import Button from './ui/Button';
 import IconButton from './ui/IconButton';
 import Panel from './ui/Panel';
@@ -18,7 +18,8 @@ import SoundButton from './ui/SoundButton';
  * - Phones: 64px tall. A menu on the left and the action on the right. The sound button isn't here:
  *   it sits beside "What's the Diagnosis?".
  *
- * Its colours follow `data-mode`, so the Featured Case uses the same header.
+ * Its colours follow `data-mode`, so the Featured Case uses the same header. Pages without a game have
+ * PageHeader instead.
  */
 interface TopBarProps {
   onStats: () => void;
@@ -107,9 +108,9 @@ export default function TopBar({ onStats, onFeedback, saveProgressHref, action }
   };
 
   return (
-    <header className="actual-size relative z-[60] flex-shrink-0 pt-[env(safe-area-inset-top)] bg-bar sm:border-b-2 border-bar-line">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 h-16 px-5 sm:h-[70px] sm:gap-4 sm:px-4 lg:px-7">
-        <div className="flex gap-2">
+    <HeaderBar
+      left={
+        <>
           <div
             className="sm:hidden -ml-2.5"
             onKeyDown={(e) => {
@@ -157,26 +158,10 @@ export default function TopBar({ onStats, onFeedback, saveProgressHref, action }
               <BarItem icon={<CloudUpload size={20} />} label="Save progress" href={saveProgressHref} />
             )}
           </div>
-        </div>
-
-        <Link
-          href="/"
-          // Without this, the home page downloads its own data a second time.
-          prefetch={false}
-          aria-label="Radiordle home"
-          className="flex items-center gap-1.5 h-11 rounded-xl font-baloo-2 font-extrabold text-white text-[22px] sm:text-[28px] leading-none tracking-[-0.4px]"
-        >
-          <Image
-            src="/logo.webp"
-            alt=""
-            width={40}
-            height={36}
-            className="w-[30px] h-[27px] sm:w-10 sm:h-9 object-contain"
-          />
-          Radiordle
-        </Link>
-
-        <div className="flex items-center justify-end gap-2">
+        </>
+      }
+      right={
+        <>
           <div className="hidden sm:flex gap-2">
             <SoundButton />
             <IconButton label="About" href="/about">
@@ -202,8 +187,8 @@ export default function TopBar({ onStats, onFeedback, saveProgressHref, action }
               </span>
             </>
           )}
-        </div>
-      </div>
-    </header>
+        </>
+      }
+    />
   );
 }

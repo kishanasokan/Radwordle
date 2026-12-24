@@ -49,6 +49,8 @@ const DAYS = Math.floor((Date.now() - EPOCH) / MS_PER_DAY) + 3;
 const IMAGES = ['/placeholder-xray.png', '/placeholder-ct.png', '/placeholder-scan.png'];
 // The site only accepts a full address here. "?annotated" tells it apart from the first picture.
 const ANNOTATED_IMAGE = `${SITE_URL}/placeholder-ct.png?annotated`;
+// Stands in for the article behind Learn More, which must not lead outside this machine.
+const ARTICLE = `${SITE_URL}/placeholder-ct.png?lang=us&article=`;
 
 // Everyday terms, not the site's own list. The existing tests need matches for every entry in
 // SEARCH_TERMS (helpers.ts) and at least 40 names containing "a".
@@ -64,6 +66,9 @@ const LONG_HINTS_DAY = 20;
 const hint = (day, n) =>
   `Invented hint ${n}` +
   (day === LONG_HINTS_DAY ? ', which goes on for a while so that it takes up several lines'.repeat(3) : '');
+
+// This archive day has nothing but its answer: no citation, no text about it and no Learn More link.
+const BARE_DAY = 22;
 
 const conditions = [
   ...PLACES.flatMap((place) => FINDINGS.map((finding) => `${place} ${finding}`)),
@@ -86,10 +91,11 @@ const puzzles = Array.from({ length: DAYS }, (_, day) => ({
   hint_2: hint(day, 2),
   hint_3: hint(day, 3),
   hint_4: hint(day, 4),
-  citation: 'Invented puzzle for browser tests',
-  learn_link: null,
+  citation: day === BARE_DAY ? null : 'Invented puzzle for browser tests',
+  learn_link: day === BARE_DAY ? null : `${ARTICLE}${day + 1}`,
   annotated_image_url: ANNOTATED_IMAGE,
-  condition_description: null,
+  condition_description:
+    day === BARE_DAY ? null : `Invented text about the condition of puzzle ${day + 1}. It is as long as a real one, so it takes up a few lines.`,
   created_at: '2026-01-01T00:00:00Z',
 }));
 

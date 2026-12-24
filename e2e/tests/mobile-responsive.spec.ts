@@ -98,9 +98,8 @@ test.describe('Mobile Responsiveness', () => {
     // Win modal should appear (use :visible to skip hidden desktop layout)
     await expect(page.locator(':visible:has-text("Congratulations!")').first()).toBeVisible({ timeout: 3000 });
 
-    // Modal should be scrollable and fully visible (redesigned ModalShell panel
-    // caps at max-h-[92vh]).
-    const modal = page.locator('.max-h-\\[92vh\\]:visible');
+    // Modal should be fully visible (ModalShell never gets taller than the screen)
+    const modal = page.getByTestId('results-modal');
     await expect(modal).toBeVisible();
 
     // Verify modal fits within viewport

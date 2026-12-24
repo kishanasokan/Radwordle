@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import PageHeader from '@/components/PageHeader';
 import PrivacyPolicyContent from '@/components/PrivacyPolicyContent';
+import Panel from '@/components/ui/Panel';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -10,22 +11,15 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen-safe relative overflow-x-hidden" style={{ minHeight: 'var(--full-vh)' }}>
-      <div className="relative z-10 mx-auto w-full max-w-2xl px-4 pt-4 sm:pt-6 pb-28">
-        <Link
-          href="/"
-          prefetch={false}
-          className="inline-flex items-center gap-2 px-4 py-2 text-white rounded-xl font-baloo-2 font-bold bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] transition-colors"
-        >
-          <span aria-hidden="true">←</span>
-          Back to Game
-        </Link>
-
-        <main className="mt-6 rounded-2xl p-6 sm:p-7 bg-white/[0.06] border border-white/10">
-          <h1 className="text-3xl text-white font-baloo-2 font-bold mb-1">Privacy Policy</h1>
+    <div className="actual-size text-white">
+      <PageHeader />
+      {/* The space at the end keeps the cookie banner from covering the last lines */}
+      <main className="w-full max-w-[680px] mx-auto px-4 pt-5 sm:px-5 sm:pt-8 pb-28">
+        <Panel card className="p-5 sm:p-7">
+          <h1 className="mb-1.5 font-baloo-2 font-extrabold text-[27px] sm:text-[32px] leading-[1.05]">Privacy Policy</h1>
           <PrivacyPolicyContent headingLevel="h2" />
-        </main>
-      </div>
+        </Panel>
+      </main>
     </div>
   );
 }

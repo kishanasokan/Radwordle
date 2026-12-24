@@ -4,8 +4,8 @@ import type { ComponentProps, ReactNode } from 'react';
 /**
  * Button: a flat face on a solid 4px bottom edge, which it presses into.
  *
- * Amber is the main action, purple leads to the Featured Case, quiet is everything else. Renders a
- * `<Link>` when `href` is given. Sizes are final on-screen sizes, whatever the page zoom.
+ * Amber is the main action, purple leads to the Featured Case, pale leads to a page about the case on
+ * another site, quiet is everything else. Renders a `<Link>` when `href` is given. Sizes are final on-screen sizes, whatever the page zoom.
  *
  * Only the face moves. The outer element keeps its place, so the button can't slip out from under
  * the pointer while it is pressed.
@@ -13,6 +13,7 @@ import type { ComponentProps, ReactNode } from 'react';
 const VARIANTS = {
   amber: { face: 'bg-amber text-ink', edge: 'before:bg-amber-edge' },
   purple: { face: 'bg-purple text-white', edge: 'before:bg-purple-edge' },
+  pale: { face: 'bg-pale text-pale-ink', edge: 'before:bg-pale-edge' },
   quiet: { face: 'bg-quiet text-white', edge: 'before:bg-quiet-edge' },
 };
 
