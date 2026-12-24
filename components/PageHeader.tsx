@@ -1,11 +1,17 @@
+import type { ComponentProps } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import HeaderBar from './HeaderBar';
 
 /** The header of the pages around the game, such as About: the way back, and the wordmark. */
-export default function PageHeader() {
+interface PageHeaderProps extends Omit<ComponentProps<typeof HeaderBar>, 'left'> {
+  backLabel?: string;
+}
+
+export default function PageHeader({ backLabel = 'Back to Game', ...rest }: PageHeaderProps) {
   return (
     <HeaderBar
+      {...rest}
       left={
         <Link
           href="/"
@@ -17,7 +23,7 @@ export default function PageHeader() {
           }
         >
           <ArrowLeft size={20} aria-hidden="true" />
-          <span className="max-sm:sr-only">Back to Game</span>
+          <span className="max-sm:sr-only">{backLabel}</span>
         </Link>
       }
     />

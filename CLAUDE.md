@@ -46,13 +46,13 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `app/fonts/` - Inter and Baloo 2, stored here with their licences. Don't use `next/font/google`: it makes builds fail at random
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
 - `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics
-- `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on About, Install and Privacy
+- `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
 - `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
 - `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
 - `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
 - `components/DiagnosisAutocomplete.tsx` - Searchable dropdown for condition selection with keyboard navigation
-- `components/ArchiveBrowser.tsx` - Scrollable list of past puzzles with completion status
+- `components/ArchiveBrowser.tsx`, `components/archive/`, `lib/archive.ts` - The archive: every past daily and Featured Case with how the player did. A list of weeks under 1024px, a sidebar and two months from there. It only reads what is saved
 - `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, shows toast on success
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
@@ -94,7 +94,7 @@ The game uses a schedule-based puzzle selection system instead of modulo calcula
 
 ### Archive Feature
 
-- URL: `/archive` - Browse all past puzzles
+- URL: `/archive` - Browse all past puzzles and Featured Cases. The filter and the chosen months last until the site is reloaded, and aren't saved
 - URL: `/archive/[day]` - Play specific day's puzzle
 - Archive games use separate statistics (no streak tracking)
 - Per-day localStorage keys: `radiordle_game_day_0`, `radiordle_game_day_1`, etc.
@@ -288,6 +288,7 @@ __tests__/
     viewer.test.ts                     # Image viewer: moving, zooming, download order
     useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages, coming back, sending the result
     featuredStorage.test.ts            # Featured Case: saved games, stats and the weekly streak
+    archive.test.ts                    # Archive calendar: dates, weeks, months
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
   integration/
     localStorage.test.ts              # All localStorage functions
@@ -299,7 +300,7 @@ __tests__/
     DiagnosisAutocomplete.test.tsx     # Filtering, keyboard nav, validation
     GameClient.test.tsx                # Guess flow, win/loss, persistence, sounds, results timing
     GuessBubbles.test.tsx              # What each of the five bubbles shows
-    ArchiveBrowser.test.tsx            # Day list, status badges
+    ArchiveBrowser.test.tsx            # Weeks, months, sidebar, filter, no cases yet
     CookieConsent.test.tsx             # Consent flow
     LabPanel.test.tsx                  # Lab results card
     ResultsModal.test.tsx              # Results card and stats popup: numbers, Learn More, share text
@@ -336,7 +337,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (561 tests across 32 files)
+- **Tests** — `pnpm test` (581 tests across 33 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -353,7 +354,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (174 tests across 24 files):
+**Test Structure** (186 tests across 25 files):
 ```
 e2e/
   fixtures/
@@ -369,6 +370,7 @@ e2e/
     daily-phone.spec.ts              # The daily page on phones: full games, no blank bubbles, keyboard open and closed
     losing-game.spec.ts              # 5 incorrect guesses, hints, game over
     archive-mode.spec.ts             # Archive browsing, separate stats, WON badge
+    archive-page.spec.ts             # The archive page: fits at every size, statuses, filter, changes nothing
     autocomplete.spec.ts             # Dropdown, keyboard nav, validation
     toast-notifications.spec.ts      # Correct/incorrect/partial toasts
     mobile-responsive.spec.ts        # iPhone 12 viewport (390x844)
