@@ -1046,6 +1046,7 @@ As built (D06):
 - On low screens the picture gives up height, so about 96 px always stays for the hints.
 - The "Correct" and "Not quite" message shows over the top of the picture, not above the guess bar as in the prototype, where it would cover the new hint.
 - The guess bar is 54 px high, so Submit is 44 px high and easy to tap.
+- **No "You guessed ..." on phones** (Kishan, Dec 24), so the hints get that room. The first bubble would have nothing left to say, so it is left out too: the picture's border shows how the first guess went. Screen readers still get both. From 640 px nothing changes.
 
 ### 11.6 Motion
 Only `transform` and `opacity` animate. Feedback starts in the same frame as the tap. Nothing loops.
