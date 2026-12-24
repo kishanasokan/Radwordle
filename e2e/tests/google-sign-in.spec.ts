@@ -87,6 +87,8 @@ test('cancelling at Google, or coming back with an old address, changes nothing'
 test('the browser’s Back button at Google leads to a page that still works', async ({ browser }) => {
   const page = await openDevice(browser, PHONE, player());
   await page.goto('/sync');
+  // Google doesn't allow its button without its logo
+  await expect.poll(() => button(page, 'Continue with Google').locator('img').evaluate((logo: HTMLImageElement) => logo.naturalWidth)).toBe(80);
   await button(page, 'Continue with Google').click();
   await page.waitForURL(/\/google\/auth\?/);
   await page.goBack();

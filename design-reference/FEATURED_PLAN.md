@@ -893,6 +893,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 - A player with only Google can add a code, for a shared computer. The code is shown once, as always.
 - The texts name what the player has: "your code", "your Google account" or both.
+- `public/google-g.png` is the logo cut from Google's own button files (signin-assets.zip at developers.google.com/identity/branding-guidelines). Google allows no redrawn or outdated one, so replace the file if Google changes it.
 - There is no way yet to take an account off again without deleting the saved progress. It needs one more database function, so decide it before the migration goes on the live database.
 
 ### 9.8 Privacy
