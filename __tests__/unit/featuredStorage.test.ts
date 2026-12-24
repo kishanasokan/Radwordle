@@ -245,6 +245,13 @@ describe('putting back lost games', () => {
     expect(JSON.stringify(localStorage)).toBe(saved)
   })
 
+  it('keeps the stats on this device when nothing came back', () => {
+    const stats = '{"played":3,"won":3,"distribution":[0,3,0,0,0,0],"weeklyStreak":3,"bestWeeklyStreak":3,"lastLiveSolvedRelease":349}'
+    localStorage.setItem('radiordle_featured_statistics', stats)
+    expect(restoreFeaturedGames([])).toBe(false)
+    expect(localStorage.getItem('radiordle_featured_statistics')).toBe(stats)
+  })
+
   it('fills a case that was only looked at, and keeps the picture that was open', () => {
     win(1)
     const results = sentResults()

@@ -103,17 +103,18 @@ for (const { device, viewport } of [
       );
       await page.goto('/about');
       await expect(page.getByText(DAILY_RESTORED)).toBeVisible();
-      await expect(page.getByText(FEATURED_RESTORED)).toHaveCount(0); // one message is enough
-      const saved = await page.evaluate(() => ({
+      // The two don't wait for each other, so the Featured Cases can come back a moment after the message
+      const saved = () => page.evaluate(() => ({
         hash: localStorage.getItem('radiordle_player_hash'),
         daily: JSON.parse(localStorage.getItem('radiordle_statistics')!),
         featured: JSON.parse(localStorage.getItem('radiordle_featured_statistics')!),
       }));
-      expect(saved).toMatchObject({
+      await expect.poll(saved).toMatchObject({
         hash: PLAYER,
         daily: { gamesPlayed: 4, maxStreak: 3 },
         featured: { played: 3, won: 2, weeklyStreak: 2 },
       });
+      await expect(page.getByText(FEATURED_RESTORED)).toHaveCount(0); // one message is enough
       expect(lookups.sort()).toEqual(['/api/featured-stats', '/api/player-stats']);
     });
   });

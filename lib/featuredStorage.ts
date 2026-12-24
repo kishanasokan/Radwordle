@@ -197,8 +197,8 @@ export function restoreFeaturedGames(results: FeaturedPlayerResult[]): boolean {
     };
     return write(CASE_PREFIX + case_number, game);
   });
-  // Also when nothing was lost: with zeros saved, the site doesn't look again
-  write(STATISTICS_KEY, workOutStatistics(getOutcomes()));
+  // Also when nothing was lost: with zeros saved, the site doesn't look again. Stats that are there stay
+  if (restored.length > 0 || !hasFeaturedStatistics()) write(STATISTICS_KEY, workOutStatistics(getOutcomes()));
   if (restored.length === 0) return false;
   restores += 1;
   onRestore.forEach((update) => update());
