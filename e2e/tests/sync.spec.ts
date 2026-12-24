@@ -137,6 +137,48 @@ test('both offline on the same day: one game, with the better result', async ({ 
   await expectNumbers(phone, '1', '1');
 });
 
+test('a browser that Safari cleared syncs again by itself, with a game it hadn’t sent yet', async ({ browser }) => {
+  const today = getDayNumber();
+  const { localStorage: saved } = longTimePlayer(today);
+  const phone = await openDevice(browser, PHONE, saved);
+  await createCode(phone);
+  await phone.route('**/api/sync/**', (route) => route.fulfill({ status: 502, body: '<html>Bad gateway</html>' }));
+  await phone.goto('/');
+  await waitForGameLoad(phone);
+  const answer = await extractCorrectAnswer(phone);
+  await submitGuess(phone, answer);
+  await expectNumbers(phone, '41', '18');
+  expect(await unsent(phone)).toBe(1);
+
+  // Safari clears everything but the cookies of a site that wasn't visited for a week. The site had sent the result
+  await phone.goto('/favicon.png');
+  await phone.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    await new Promise((resolve) => (indexedDB.deleteDatabase('radiordle_identity').onsuccess = resolve));
+    localStorage.setItem('radiordle_cookie_consent', 'accepted');
+  });
+  await phone.unroute('**/api/sync/**');
+  const row = { puzzle_number: today + 1, won: true, guess_count: 1, guesses: [answer], played_at: new Date().toISOString() };
+  await phone.route('**/rest/v1/game_results?*', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: [row] }) : route.fallback()));
+  // The daily's own recovery runs at the same time. It knows that game too, and may not count it again
+  const gameStates = [{ dayNumber: today, puzzleNumber: today + 1, won: true, guessCount: 1 }];
+  await phone.route('**/api/player-stats*', (route) =>
+    route.fulfill({ json: { gamesPlayed: 30, gamesWon: 30, currentStreak: 18, maxStreak: 18, guessDistribution: { 1: 30 }, lastPlayedDay: today, gameStates } })
+  );
+
+  await phone.goto('/');
+  await expectNumbers(phone, '41', '18');
+  await expect(phone.getByText(/Sync is off/)).toHaveCount(0);
+  await expect.poll(() => unsent(phone)).toBe(0);
+  expect((await readStats(phone))[0]).toContain('"gamesPlayed":30');
+  expect(await readDay(phone, today)).toMatchObject({ isComplete: true, isWon: true });
+  expect(await readDay(phone, today - 1)).toMatchObject({ isComplete: true });
+  await phone.goto('/sync');
+  await expect(phone.getByRole('heading', { name: 'Your progress is saved' })).toBeVisible();
+  await expect(phone.getByRole('listitem')).toHaveCount(1); // still the same device
+});
+
 test('a cleared browser that got its stats back connects again, and nothing counts twice', async ({ browser }) => {
   const today = getDayNumber();
   const { localStorage: saved, indexedDB } = longTimePlayer(today);
@@ -152,6 +194,8 @@ test('a cleared browser that got its stats back connects again, and nothing coun
     localStorage.clear();
     localStorage.setItem('radiordle_cookie_consent', 'accepted');
   });
+  // With these it would sync again by itself, as in the test before this one
+  await laptop.context().clearCookies({ name: /^radiordle_(sync|connected)$/ });
   await laptop.goto('/about');
   await expect(laptop.getByText('Your statistics have been restored!')).toBeVisible();
   const recovered = await readStats(laptop);

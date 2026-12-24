@@ -69,7 +69,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
 - `lib/featuredStorage.ts` - What the device keeps about the Featured Case, and how its stats and weekly streak are worked out from the saved cases
 - `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network
-- `components/SyncProvider.tsx`, `hooks/useSyncedGame.ts`, `lib/sync/client.ts`, `connect.ts`, `state.ts`, `playLog.ts`, `deviceGames.ts` - Sync on the device (plan §9.6). It sends finished games and guesses and adds what other devices played. `deviceGames.ts` is the only sync code that writes a game day
+- `components/SyncProvider.tsx`, `hooks/useSyncedGame.ts`, `lib/sync/client.ts`, `connect.ts`, `state.ts`, `playLog.ts`, `deviceGames.ts` - Sync on the device (plan §9.6). It sends finished games and guesses and adds what other devices played. `deviceGames.ts` is the only sync code that writes a game day. `lostGames.ts` finds games that a cleared browser had finished but not sent. A cookie that pages can read, `radiordle_connected`, tells it that it was connected
 - `app/sync/`, `components/sync/`, `lib/sync/manage.ts`, `hooks/useConnection.ts` - The Save progress page (plan §9.7): create a code, connect, combine, change the code, remove a device, disconnect, download, delete. It exists only while sync is on. A full code is shown once and never saved on the device. Try it with `pnpm dev:fake`, also with a phone (`pnpm dev:phone`)
 - `lib/sync/server/google.ts`, `app/api/sync/google/` - Google sign-in (plan §9.5). Without both `GOOGLE_*` settings nothing on the site mentions Google. Locally, `e2e/fixtures/fakeGoogle.mjs` stands in for it
 - `lib/sync/display.ts`, `hooks/useDisplayStatistics.ts` - The numbers to show: this device's own, or those of all the player's devices while it is connected. Anything that shows stats reads them here, and not from `getStatistics()`
@@ -326,7 +326,7 @@ __tests__/
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
-    syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock
+    syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock, cleared by Safari
     syncDevice.generated.test.ts      # Made-up players with the site's own code on each device: every game counts once
     syncPlayers.generated.test.ts     # Made-up players on several devices through the sync routes: nothing is lost
     api/
@@ -383,7 +383,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1211 tests across 54 files)
+- **Tests** — `pnpm test` (1238 tests across 55 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -404,7 +404,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (249 tests across 32 files):
+**Test Structure** (256 tests across 32 files):
 ```
 e2e/
   fixtures/

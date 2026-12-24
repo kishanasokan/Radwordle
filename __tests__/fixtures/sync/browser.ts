@@ -27,6 +27,8 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebK
 /** A browser that uses the sync routes and keeps their cookies. */
 export class Browser {
   cookie: string | null = null
+  /** The one that pages can read, as document.cookie gives it. */
+  readableCookie = ''
   /** The one for signing in with Google. */
   googleCookie: string | null = null
   address = '10.0.0.1'
@@ -58,6 +60,7 @@ export class Browser {
     for (const cookie of response.headers.getSetCookie()) {
       const [, name, value] = cookie.match(/^(\w+)=([^;]*)/)!
       if (name === 'radiordle_sync') this.cookie = value || null
+      if (name === 'radiordle_connected') this.readableCookie = value && `${name}=${value}`
       if (name === 'radiordle_google') this.googleCookie = value || null
     }
     return response

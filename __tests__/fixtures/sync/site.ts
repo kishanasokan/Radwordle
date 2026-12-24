@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { MAX_GUESSES } from '@/lib/gameLogic'
 import type { GameState } from '@/lib/localStorage'
+import type { FeaturedPlayerResult } from '@/types/featured'
 import { FakeGoogle } from '../../../e2e/fixtures/fakeGoogle.mjs'
 import { Browser } from './browser'
 import type { TestDatabase } from './database'
@@ -32,6 +33,8 @@ export const site = {
   now: noon(400),
   /** game_results: what the site has always sent at the end of a game. */
   results: [] as ResultRow[],
+  /** The same for Featured Cases. */
+  cases: [] as (FeaturedPlayerResult & { player_hash: string })[],
   isDown: false,
   google: new FakeGoogle(),
   page: null as Page | null,
@@ -86,10 +89,10 @@ export class SiteDevice {
     return page
   }
 
-  /** The player clears the browser's data. The site's cookie for sync goes too. */
-  clear({ keepsBackup = false } = {}) {
+  /** The browser's data is cleared. When Safari does it by itself, the cookies stay. */
+  clear({ keepsBackup = false, keepsCookies = false } = {}) {
     this.storage = new Map()
-    this.browser.cookie = null
+    if (!keepsCookies) [this.browser.cookie, this.browser.readableCookie] = [null, '']
     if (!keepsBackup) this.backupHash = null
   }
 }
@@ -113,7 +116,7 @@ export class Page {
   /** The address of another site that this page went to. */
   whenLeft: Promise<string>
   private leave!: (url: string) => void
-  document = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+  document: EventTarget & { visibilityState: string; readonly cookie: string }
   private isSafe = false
   private whenClosed: Promise<void>
   private close!: () => void
@@ -121,6 +124,10 @@ export class Page {
   constructor(readonly device: SiteDevice, readonly stopAt: number, readonly what: 'page' | 'server') {
     this.whenClosed = new Promise((resolve) => (this.close = resolve))
     this.whenLeft = new Promise((resolve) => (this.leave = resolve))
+    this.document = Object.defineProperties(new EventTarget(), {
+      visibilityState: { value: 'visible' },
+      cookie: { get: () => device.browser.readableCookie },
+    }) as Page['document']
   }
 
   /** One step. Returns true when the page is no longer there. */
@@ -184,6 +191,7 @@ export class Page {
     if (this.step()) return never // before it leaves
     if (site.isDown) throw offline()
     this.requests.push(`${method} ${url}`)
+    if (url.startsWith('/api/featured-stats?')) return Response.json({ results: site.cases.filter(({ player_hash }) => url.endsWith(`=${player_hash}`)) })
     vi.setSystemTime(site.now)
     const response = await this.device.browser.request(method, url.replace('/api/sync/', ''), body ? JSON.parse(String(body)) : undefined)
     moveClock(this)
@@ -251,13 +259,16 @@ export class Page {
   }
 
   playCase(caseNumber: number, won: number | null, { releaseDay, startedDay = releaseDay }: { releaseDay: number; startedDay?: number }) {
-    const { code } = this
+    const { code, device } = this
     this.safely(() => {
       code.holdGame('featured', caseNumber)
       const count = won ?? 6
       const guesses = Array.from({ length: count }, (_, i) => ({ name: `${INVENTED} ${i + 1}`, result: won && i === count - 1 ? ('correct' as const) : ('incorrect' as const) }))
       const game = { releaseDay, startedDay, startedAt: Date.now() - MINUTE, guesses, finished: true, won: won !== null, slices: {} }
       code.saveFeaturedGame(caseNumber, game)
+      if (!site.isDown) {
+        site.cases.push({ player_hash: device.name, case_number: caseNumber, release_day: releaseDay, won: won !== null, guess_count: count, played_live: startedDay < releaseDay + 7, played_at: new Date(site.now).toISOString() })
+      }
       code.noteCase(caseNumber, game, { hasNewGuess: true })
     })
   }
@@ -298,7 +309,9 @@ export const fakePlayerIdentity = {
   checkBackupStorageOnly: async () => ({ backupHash: site.page!.device.backupHash }),
   getOrCreatePlayerHash: async () => {
     const { device } = site.page!
-    const hash = device.storage.get('radiordle_player_hash') ?? device.backupHash ?? `${device.name} new`
+    const known = device.storage.get('radiordle_player_hash') ?? device.backupHash
+    if (known) return known // only the daily's recovery puts one back that is missing in localStorage
+    const hash = `${device.name} new`
     device.storage.set('radiordle_player_hash', hash)
     device.backupHash = hash
     return hash

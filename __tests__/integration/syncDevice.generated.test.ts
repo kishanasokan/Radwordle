@@ -1,7 +1,8 @@
 /**
  * Made-up players for a few weeks, with the site's own code on each of their devices (FEATURED_PLAN.md
  * §9.9). Devices are offline, pages close and the server stops halfway, clocks are wrong, and devices
- * connect and disconnect in between. In the end every device must show every game once.
+ * connect and disconnect in between, and Safari clears one now and then. In the end every device must
+ * show every game once.
  *
  * Here it is a few players. SYNC_PLAYERS=200 plays that many, and SYNC_FIRST_PLAYER starts further on.
  */
@@ -37,7 +38,7 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 
-const count = { games: 0, sameDay: 0, continued: 0, connected: 0, onlySaved: 0, disconnected: 0, offline: 0, stopped: 0 }
+const count = { games: 0, sameDay: 0, continued: 0, connected: 0, onlySaved: 0, disconnected: 0, offline: 0, stopped: 0, cleared: 0 }
 
 interface Finished { device: string; mode: 'daily' | 'archive' | 'featured'; day: number; won: boolean; guessCount: number }
 
@@ -59,8 +60,12 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
   })
   const finished: Finished[] = []
   const chosenOnlySaved = new Set<SiteDevice>()
+  const cleared = new Set<SiteDevice>()
+  /** Devices that may have made saved progress of their own, with a code that nobody saw because the page stopped. */
+  const elsewhere = new Set<SiteDevice>()
   let code: string | null = null
   site.results = []
+  site.cases = []
   site.isDown = false
   await setTime(noon(FIRST_DAY) + seed)
 
@@ -68,11 +73,36 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
     if (code) return page.run((site) => site.connectWithCode(code!, { onlySaved }))
     const created = await page.run((site) => site.createCode('test'))
     if (created?.ok) code = created.code
+    else elsewhere.add(page.device)
     return created
+  }
+
+  /** Safari clears the browser, and the site's own recovery brings back the ID, the daily's numbers and the cases. */
+  const clear = async (device: SiteDevice) => {
+    device.clear({ keepsBackup: true, keepsCookies: true })
+    device.storage.set('radiordle_player_hash', device.name)
+    const { played, won, distribution } = countOf(finished.filter((game) => game.device === device.name), 'daily')
+    const guessDistribution = Object.fromEntries(distribution.map((wins, i) => [i + 1, wins]))
+    const { code } = await device.open()
+    code.saveStatistics({ gamesPlayed: played, gamesWon: won, currentStreak: 0, maxStreak: 0, guessDistribution })
+    code.restoreFeaturedGames(site.cases.filter((row) => row.player_hash === device.name))
+    cleared.add(device)
+    count.cleared++
+  }
+
+  /** Whether every game of this device has reached sync or the results. What was played offline is only on the device until then. */
+  const hasLeft = ({ name, storage }: SiteDevice) => {
+    const saved: { playerHash: string; mode: string; day?: number; caseNumber?: number; finished: boolean }[] = JSON.parse(storage.get('radiordle_sync_state') ?? '{}').saved?.games ?? []
+    return finished.filter(({ device }) => device === name).every(({ mode, day, won, guessCount }) =>
+      saved.some((game) => game.finished && game.playerHash === name && game.mode === mode && (game.day ?? game.caseNumber) === day) ||
+      (mode === 'featured'
+        ? site.cases.some((row) => row.player_hash === name && row.case_number === day)
+        : site.results.some((row) => row.player_hash === name && row.puzzle_number === day + 1 && row.won === won && row.guess_count === guessCount)))
   }
 
   for (let event = 0; event < EVENTS; event++) {
     const device = devices[random.below(devices.length)]
+    if (random.chance(0.1) && device.browser.readableCookie && !elsewhere.has(device) && hasLeft(device)) await clear(device)
     const isOffline = random.chance(0.25)
     const stops = !isOffline && random.chance(0.35)
     const page = await device.open(stops ? { stopAt: random.below(9), what: random.chance(0.5) ? 'page' : 'server' } : {})
@@ -80,14 +110,17 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
     if (isOffline) count.offline++
     await page.start()
 
-    const today = Math.floor((site.now - noon(0)) / (24 * 60 * 60 * 1000))
+    // It is winter in all of this, so no day has another length
+    const today = Math.floor((site.now - noon(0)) / (24 * 60 * 60 * 1000) + 0.5)
     const action = random.below(12)
     if (!page.isClosed && action < 7) {
       const mode = action < 4 ? 'daily' : 'archive'
       const day = mode === 'daily' ? today : 340 + random.below(40)
       page.use()
       const before = page.code.getGameState(day)
-      if (!before?.isComplete) {
+      // A cleared browser that is still offline can play a daily twice. Its own stats then count both
+      const isAgain = mode === 'daily' && finished.some((game) => game.device === device.name && game.mode === mode && game.day === day)
+      if (!before?.isComplete && !isAgain) {
         const start = before?.guesses.length ?? 0
         if (start > 0) count.continued++
         const wrong = random.below(5 - start)
@@ -115,7 +148,10 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
       if (!page.code.getConnection()) {
         const onlySaved = code !== null && random.chance(0.25)
         const result = await connect(page, onlySaved)
-        if (result?.ok) count.connected++
+        if (result?.ok) {
+          count.connected++
+          elsewhere.delete(device)
+        }
         // The server can have done it even when no answer came
         if (onlySaved) chosenOnlySaved.add(device)
         if (onlySaved && result?.ok) count.onlySaved++
@@ -167,15 +203,16 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
     // Its own stats only have what was played on it
     const own = finished.filter((game) => game.device === page.device.name)
     const { gamesPlayed, gamesWon } = page.code.getStatistics()
-    expect([gamesPlayed, gamesWon]).toEqual([own.filter(({ mode }) => mode === 'daily').length, own.filter(({ mode, won }) => mode === 'daily' && won).length])
+    const hasAll = !cleared.has(page.device)
+    if (hasAll) expect([gamesPlayed, gamesWon]).toEqual([own.filter(({ mode }) => mode === 'daily').length, own.filter(({ mode, won }) => mode === 'daily' && won).length])
     // A streak never drops by connecting. After that, a loss on any device ends it
     for (const start of page.code.getConnection()!.saved.startingPoints) expect(daily.maxStreak).toBeGreaterThanOrEqual(start.daily.maxStreak)
-    expect(page.code.getFeaturedStatistics().played).toBe(own.filter(({ mode }) => mode === 'featured').length)
+    if (hasAll) expect(page.code.getFeaturedStatistics().played).toBe(own.filter(({ mode }) => mode === 'featured').length)
     // Every day is there as finished, and each device kept its own result
     for (const { mode, day, device, won, guessCount } of finished) {
       const game = mode === 'featured' ? page.code.getFeaturedGame(day) : page.code.getGameState(day)
       expect(game && ('finished' in game ? game.finished : game.isComplete), `${mode} ${day}`).toBe(true)
-      if (device === page.device.name) expect([game!.guesses.length, 'won' in game! ? game.won : (game as { isWon: boolean }).isWon]).toEqual([guessCount, won])
+      if (hasAll && device === page.device.name) expect([game!.guesses.length, 'won' in game! ? game.won : (game as { isWon: boolean }).isWon]).toEqual([guessCount, won])
     }
   }
 }, 30_000)

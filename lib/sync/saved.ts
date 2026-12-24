@@ -4,6 +4,12 @@ import type { DayMode, StartingPoint, SyncFacts } from './combine';
 
 /** What devices and the server send each other (FEATURED_PLAN.md §9.4). All times are in milliseconds. */
 
+/**
+ * A cookie that only says this browser is connected. The page can read this one, unlike the token, so a
+ * browser that has lost everything but its cookies still knows (client.ts).
+ */
+export const CONNECTED_COOKIE = 'radiordle_connected';
+
 interface Guessed {
   finished: boolean;
   won: boolean;
