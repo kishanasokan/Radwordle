@@ -42,6 +42,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/playerIdentity.ts` - Player hash management with 3-way redundant storage (localStorage/cookie/IndexedDB)
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
+- `app/fonts/` - Inter and Baloo 2, stored here with their licences. Don't use `next/font/google`: it makes builds fail at random
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection, results modal. A finished game is saved and sent at once; the results open 900 ms later
 - `components/GuessBubbles.tsx` - The five guesses from 640px up, each with the hint it was made from. Phones still have the older hint cards in `GamePage.tsx` until D06
 - `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
