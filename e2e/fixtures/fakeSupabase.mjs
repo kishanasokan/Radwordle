@@ -189,6 +189,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
         ...process.env,
         NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fake-anon-key',
+        // The Featured Case pages show the invented cases (lib/featured.ts).
+        FEATURED_FIXTURES: '1',
       },
     });
     site.on('exit', (code) => process.exit(code ?? 1));
