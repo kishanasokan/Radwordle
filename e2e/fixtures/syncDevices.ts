@@ -59,6 +59,7 @@ export async function signIn(page: Page, account: string | null) {
 export async function saveProgress(page: Page): Promise<string> {
   const account = newAccount();
   await signIn(page, account);
+  await button(page, 'Save this progress').click();
   await isConnected(page);
   return account;
 }

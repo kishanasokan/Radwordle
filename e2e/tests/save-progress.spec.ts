@@ -31,6 +31,7 @@ test('the button is there until this device is synced, and then the stats lead t
   await expect(laptop).toHaveURL('/sync');
   expect(await numbers(laptop, 'This device')).toEqual(OWN);
   await goToGoogle(laptop, newAccount());
+  await button(laptop, 'Save this progress').click();
   await expect(laptop.getByText('Synced just now')).toBeVisible();
 
   await laptop.goto('/');
@@ -146,6 +147,7 @@ test('without the server it says that the games are safe, and “Try again” wo
   await expect(phone.getByText('Can’t reach the server. Your games are safe on this device. Try again later.')).toBeVisible();
   await phone.unroute('**/api/sync/**');
   await goToGoogle(phone, newAccount());
+  await button(phone, 'Save this progress').click();
   await expect(title(phone, 'Your progress is saved')).toBeVisible();
 
   await phone.route('**/api/sync/**', (route) => route.abort());

@@ -18,6 +18,7 @@ import CombineProfiles from './CombineProfiles';
 import Confirm from './Confirm';
 import Connected, { type ConnectedAction } from './Connected';
 import NotConnected from './NotConnected';
+import SaveWithGoogle from './SaveWithGoogle';
 import Step from './Step';
 import { describeAccounts, describeStats, FAILURES, formatDay, GOOGLE_FAILURES, KEPT_MS } from './words';
 
@@ -26,6 +27,8 @@ type StepState =
   | { name: 'home'; notice?: string }
   /** The account has saved progress, and this device has games of its own. */
   | { name: 'choose'; hint: string; saved: SavedProgress }
+  /** The account has nothing saved yet. */
+  | { name: 'save'; hint: string }
   /** Back from Google: asks the server what is saved with the account, and syncs when there is nothing to choose. */
   | { name: 'google' }
   /** The account opens other progress than the one this device is connected to. */
@@ -37,7 +40,7 @@ type StepState =
 
 /** Whether a step is for a connected device. The others are for both. */
 const FOR_CONNECTED: Partial<Record<StepState['name'], boolean>> = {
-  choose: false,
+  choose: false, save: false,
   combine: true, 'add-account': true, disconnect: true, delete: true, remove: true, 'remove-account': true,
 };
 const HOME: StepState = { name: 'home' };
@@ -63,7 +66,7 @@ export default function SavePage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const isRunning = useRef(false);
-  /** The Google account had nothing saved, so whatever it has after a lost answer is from this device. */
+  /** The player saves with an account that had nothing, so whatever it has after a lost answer is from this device. */
   const isNewAccount = useRef(false);
 
   const go = (next: StepState) => {
@@ -90,7 +93,7 @@ export default function SavePage() {
     const { reason } = result as Failed;
     if (reason === 'disconnected' || reason === 'already-connected' || reason === 'sign-in-again') go({ name: 'home', notice: FAILURES[reason] });
     // Such as after an answer that got lost: the account may already have this progress
-    else if (reason === 'changed' && (step.name === 'choose' || step.name === 'combine')) go({ name: 'google' });
+    else if (reason === 'changed' && ['save', 'choose', 'combine'].includes(step.name)) go({ name: 'google' });
     else setProblem(FAILURES[reason]);
   };
 
@@ -105,10 +108,7 @@ export default function SavePage() {
       const own = getConnection()?.saved;
       if (!own) {
         const onDone = () => go({ name: 'home', notice: describeSynced(hint) });
-        if (!saved) {
-          isNewAccount.current = true;
-          return void run(createWithGoogle, onDone);
-        }
+        if (!saved) return go({ name: 'save', hint });
         if (isNewAccount.current || (saved.deletedAt === null && !hasOwnProgress())) return void run(() => connectWithGoogle({ onlySaved: false }), onDone);
         return go({ name: 'choose', hint, saved });
       }
@@ -171,6 +171,15 @@ export default function SavePage() {
           onStartOver={() => run(() => addGoogle({ startOver: true }), () => go({ name: 'home', notice: describeAdded(hint) }))}
         />
       ));
+    }
+
+    case 'save': {
+      const { hint } = shown;
+      const save = () => {
+        isNewAccount.current = true;
+        void run(createWithGoogle, () => go({ name: 'home', notice: describeSynced(hint) }));
+      };
+      return frame('Save your progress with Google?', <SaveWithGoogle {...same} hint={hint} onSave={save} onOtherAccount={goToGoogle} />);
     }
 
     case 'choose': {

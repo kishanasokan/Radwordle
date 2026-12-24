@@ -192,7 +192,7 @@ export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
           <div className="hidden sm:flex gap-2">
             <BarItem highlight icon={<Archive size={20} />} label="Archive" href="/archive" />
             <BarItem icon={<BarChart3 size={20} />} label="Stats" onClick={openStats} />
-            {sync && <BarItem {...sync} />}
+            {sync && <BarItem highlight {...sync} />}
           </div>
         </>
       }

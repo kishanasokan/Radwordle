@@ -102,3 +102,14 @@
   line-gap-override: 0%;
   size-adjust: 95.78%;
 }
+
+/* Google's rules name this font for its button (components/sync/GoogleButton.tsx). The file has only the
+   letters of "Continue with Google", so other words need a new one:
+   fonts.googleapis.com/css2?family=Google+Sans:wght@500&text=… */
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url('./google-sans-button.woff2') format('woff2');
+}

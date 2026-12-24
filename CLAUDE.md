@@ -46,7 +46,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
 - `lib/featuredRecovery.ts`, `app/api/featured-stats/` - The same for finished Featured Cases, on its own keys. `lib/rateLimit.ts` limits how often a visitor can use a server route
-- `app/fonts/` - Inter and Baloo 2, stored here with their licences. Don't use `next/font/google`: it makes builds fail at random
+- `app/fonts/` - Inter and Baloo 2, stored here with their licences, and the letters of the Google button in Google Sans. Don't use `next/font/google`: it makes builds fail at random
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
 - `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics. Once a Featured Case is out, the popup has a switch to its stats
 - `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
@@ -384,7 +384,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1196 tests across 56 files)
+- **Tests** — `pnpm test` (1198 tests across 56 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -405,7 +405,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (255 tests across 32 files):
+**Test Structure** (257 tests across 32 files):
 ```
 e2e/
   fixtures/

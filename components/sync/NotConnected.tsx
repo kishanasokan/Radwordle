@@ -31,7 +31,8 @@ export default function NotConnected({ isBusy, problem, onGoogle }: NotConnected
         />
       </Panel>
 
-      <div className="p-4 rounded-2xl border-2 border-amber bg-bar">
+      <div className="relative mt-1 p-4 pt-5 rounded-2xl border-2 border-amber bg-bar">
+        <p className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 rounded-full bg-amber font-baloo-2 font-bold text-[14px] leading-6 text-ink">Recommended</p>
         <GoogleButton className="w-full" isBusy={isBusy} aria-describedby="google-help" onClick={onGoogle} />
         <Problem>{problem}</Problem>
         <div id="google-help" className="mt-3 flex flex-col gap-2 text-center text-[15px] leading-[1.5] text-balance">

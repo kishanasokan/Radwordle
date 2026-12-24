@@ -639,7 +639,7 @@ Never modify or delete existing stats keys or tables.
 - **Read:** §9.9, §9.5, §9.7.
 - **Build:** the start and callback routes, the button, adding a second account, and combining two profiles.
 - **Done when:** every proof in §9.9 that applies to this chunk passes, and tests with a fake Google cover a wrong `state`, `nonce`, audience and expired token, a cancelled sign-in, an account already connected elsewhere, and a failure halfway through combining two profiles (nothing is lost). Kishan signs in on a real iPhone in Safari **and in the installed home-screen app**, on Android and on desktop. **If the installed iPhone app can't finish the sign-in, stop and ask Kishan before launch:** nothing else can sync that app.
-- **In code:** `lib/sync/server/google.ts` (what the site asks Google and how it checks the answer), the routes under `app/api/sync/google/`, and in `components/sync/` the steps `BackFromGoogle`, `AddAccount` and `CombineProfiles`. How it works is in §9.5 and §9.7.
+- **In code:** `lib/sync/server/google.ts` (what the site asks Google and how it checks the answer), the routes under `app/api/sync/google/`, and in `components/sync/` the steps `BackFromGoogle`, `SaveWithGoogle`, `AddAccount` and `CombineProfiles`. How it works is in §9.5 and §9.7.
   - `e2e/fixtures/fakeGoogle.mjs` stands in for Google in the tests, in `pnpm dev:fake` and in `pnpm dev:phone`. `pnpm dev:google` is `dev:fake` with the real Google and the setup in `.env.local`: use it to try the setup before anything is on the website.
   - **Still to do, once the setup exists:** sign in on a real iPhone in Safari and in the installed app, on Android and on desktop.
   - Google refuses addresses such as `http://192.168.1.20:3000`, so a phone can't use the real one before the site is on a web address. `pnpm dev:phone` can show already whether the installed iPhone app finds its way back from another site.
@@ -698,7 +698,7 @@ Open items for Kishan (the plan works with the defaults shown):
 5. **Google setup,** needed before sync can be turned on. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses below. The Radiordle Gmail owns the project, because players can see its address, and Kishan's own account is a second owner. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
    - Add `radiordle.org` to the authorized domains before the callback addresses. Google shows the client secret only once, and wants the home page and `/privacy` address before **Publish app** works.
    - **The callback addresses:** `https://www.radiordle.org/api/sync/google/callback` (radiordle.org sends players there), `https://radiordle.org/api/sync/google/callback` and, for `pnpm dev:google`, `http://localhost:3000/api/sync/google/callback`.
-   - **The logo and the branding check wait for the launch.** `/privacy` and the text about Google aren't on the live site before C19, and Google also wants the home page to link to the privacy policy. Until it passes, players can sign in, but Google's page shows radiordle.org in place of the name and logo.
+   - **The logo and the branding check wait for the launch.** `/privacy` and the text about Google aren't on the live site before C19, and Google also wants the home page to link to the privacy policy, which it does from then on. Until it passes, players can sign in, but Google's page shows radiordle.org in place of the name and logo.
    - Only `openid` and `email` are asked for, so there is no list of test users, no warning page and no limit on the number of players.
 6. **Organ systems.** Settled December 23: a puzzle can have more than one (§10.2). Nothing is needed before A01.
 7. **Privacy wording.** Kishan approves it in S06.
@@ -868,14 +868,14 @@ The second choice connects the device with a zero starting point and doesn't upl
 - An unfinished game goes to the other devices after a guess, or when it is opened again. One that was started offline and never opened since stays on its own device.
 
 ### 9.7 The page and its buttons
-- **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats. **Mobile menu:** "Save progress" directly under Archive, in gold like Archive and Install. Both are there only while this device isn't synced (Kishan's review, December 24).
+- **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats, in gold like Archive. **Mobile menu:** "Save progress" directly under Archive, in gold like Archive and Install. Both are there only while this device isn't synced (Kishan's review, December 24).
 - One quiet line at the end of the stats modal. When synced: "This device is synced. Manage sync", which is the way back to the page. When not, and at least 5 games are played: "Playing on another device? Save your progress". No popup.
 - The page says "sync", never "connect" or "disconnect" (Kishan's review).
 - Built from the shared parts in §11.2, one centred column up to 560 px.
 
 | State | Content |
 |---|---|
-| Not connected | Title "Save your progress". Line "Keep your streak and stats on every device." This device's played, win % and streak. **Continue with Google** in an amber frame, with "Everything you’ve played on this device comes along. Nothing here is lost." |
+| Not connected | Title "Save your progress". Line "Keep your streak and stats on every device." This device's played, win % and streak. **Continue with Google** in an amber frame tagged "Recommended", with "Everything you’ve played on this device comes along. Nothing here is lost." |
 | Asking to combine | The two sides and two buttons from §9.3. Only when both sides have games |
 | Synced | "Synced 2 minutes ago". Combined stats. Google account, with **Use another account too**, and **Remove** when there are several. Device list with **Remove**. **Stop syncing this device**. **Delete saved progress** |
 | Offline or failed | "Can’t reach the server. Your games are safe on this device and will sync later." with **Try again** |
@@ -894,7 +894,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 | Back from Google | The page |
 |---|---|
-| Nothing is saved with the account yet | Saves this device's progress at once, and names the account |
+| Nothing is saved with the account yet, and this device isn't connected | Names the account and asks before it saves, also on a device without games. A player who picked another account than on their other device would otherwise start a second, separate progress and not notice. Kishan chose this on December 24 |
 | It has saved progress, and this device isn't connected | The question of §9.3 |
 | This device is connected, and the account has nothing | Adds the account without a question |
 | Both have progress of their own | Shows both sides, then combines them or keeps them apart |
@@ -902,6 +902,8 @@ The second choice connects the device with a zero starting point and doesn't upl
 | Cancelled, failed or too late | Says so, and that nothing has changed |
 
 - `public/google-g.png` is the logo cut from Google's own button files (signin-assets.zip at developers.google.com/identity/branding-guidelines). Google allows no redrawn or outdated one, so replace the file if Google changes it.
+- The button follows all of Google's rules (Kishan, December 24): their colors, outline and spacing, and Google Sans Medium. `app/fonts/google-sans-button.woff2` has only the letters of "Continue with Google", under the font's own open licence.
+- The home page has a line with the privacy policy under the game, because Google asks for that link before it shows the name and logo. It isn't on archive games, and goes away while the phone keyboard is open.
 
 ### 9.8 Privacy
 The privacy policy says game data "never leaves your device unless you choose to share your results", while finished games are already sent with an anonymous ID. Correct that sentence, and add what sync stores, why, for how long (until the player deletes it, then 30 more days) and how to delete it. The policy is a popup today. Google needs a public address on the same site, so give it its own page, `/privacy`, and keep the popup link working. Kishan approves the wording.

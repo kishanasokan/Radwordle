@@ -26,9 +26,11 @@ test('a player who isn’t synced continues with Google: nothing changes on the 
   await phone.getByRole('button', { name: 'Menu' }).click();
   await phone.getByRole('link', { name: 'Save progress' }).click();
   await goToGoogle(phone, account);
-  // Nothing more to tap: signing in saves the progress
-  await expect(title(phone, CONNECTED)).toBeFocused();
+  await expect(title(phone, 'Save your progress with Google?')).toBeFocused();
   await expect(phone).toHaveURL(/\/sync$/);
+  expect(await numbers(phone, 'This device')).toEqual(['40', '17']);
+  await button(phone, 'Save this progress').click();
+  await expect(title(phone, CONNECTED)).toBeFocused();
   await expect(phone.getByText(`This device is synced with ${HINT}.`)).toBeVisible();
   expect(await numbers(phone, 'All your devices together')).toEqual(['40', '98', '17', '22']);
   expect(await readOwn(phone)).toEqual(before);
@@ -74,14 +76,16 @@ test('cancelling at Google, or coming back with an old address, changes nothing'
 test('the browser’s Back button at Google leads to a page that still works', async ({ browser }) => {
   const page = await openDevice(browser, PHONE, player());
   await page.goto('/sync');
-  // Google doesn't allow its button without its logo
+  // Google doesn't allow its button without its logo, or in another font
   await expect.poll(() => button(page, 'Continue with Google').locator('img').evaluate((logo: HTMLImageElement) => logo.naturalWidth)).toBe(80);
+  await expect.poll(() => page.evaluate(() => [...document.fonts].find(({ family }) => /Google Sans/.test(family))?.status)).toBe('loaded');
+  await expect(button(page, 'Continue with Google')).toHaveCSS('font-family', /^"Google Sans"/);
   await button(page, 'Continue with Google').click();
   await page.waitForURL(/\/google\/auth\?/);
   await page.goBack();
   await expect(button(page, 'Continue with Google')).toHaveAttribute('aria-disabled', 'false');
   await goToGoogle(page, newAccount());
-  await expect(title(page, CONNECTED)).toBeVisible();
+  await expect(title(page, 'Save your progress with Google?')).toBeVisible();
 });
 
 test('a browser that lost everything has it all again after signing in', async ({ browser }) => {
@@ -125,9 +129,7 @@ test('a second account opens the same progress, and works without the first', as
   expect(await numbers(phone, 'All your devices together')).toEqual(['40', '98', '17', '22']);
   const tablet = await openDevice(browser, PHONE);
   await signIn(tablet, first);
-  await expect(title(tablet, CONNECTED)).toBeFocused();
-  // Nothing is saved with it any more, so it starts new
-  expect(await numbers(tablet, 'All your devices together')).toEqual(['0', '0', '0', '0']);
+  await expect(tablet.getByText(`You’re signed in as ${HINT}. Nothing is saved with this account yet.`)).toBeVisible();
 });
 
 test('two saved progresses become one, after the player has seen both', async ({ browser }) => {
@@ -168,6 +170,7 @@ test('deleted progress comes back with Google, or stays deleted', async ({ brows
   const page = await openDevice(browser, PHONE, player());
   const save = async () => {
     await signIn(page, account);
+    await button(page, 'Save this progress').click();
     await expect(title(page, CONNECTED)).toBeVisible();
   };
   const remove = async () => {
@@ -219,7 +222,11 @@ test('every step fits every width and works by keyboard', async ({ browser }) =>
   await checkLayout(page, 'choose');
   await press('Back');
 
-  await saveProgress(page);
+  await signIn(page, newAccount());
+  await expect(title(page, 'Save your progress with Google?')).toBeFocused();
+  await checkLayout(page, 'save');
+  await press('Save this progress');
+  await expect(title(page, CONNECTED)).toBeFocused();
   await checkLayout(page, 'connected');
   await press('Use another account too');
   await expect(title(page, 'Use another account too')).toBeFocused();

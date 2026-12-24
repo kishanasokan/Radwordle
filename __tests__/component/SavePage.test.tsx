@@ -256,14 +256,30 @@ describe('continuing with Google', () => {
     expect(title('Save your progress')).not.toHaveAccessibleDescription()
   })
 
-  it('saves this device’s progress at once with an account that has none', async () => {
+  it('asks before it saves with an account that has nothing yet', async () => {
     sync.createWithGoogle.mockImplementation(connecting())
     await signIn(null)
     expect(window.location.href).toMatch(/\/sync$/)
+    expect(title('Save your progress with Google?')).toHaveFocus()
+    expect(screen.getByText(`You’re signed in as ${HINT}. Nothing is saved with this account yet.`)).toBeInTheDocument()
+    expect(numbers('This device')).toEqual(['12', '3'])
+    expect(sync.createWithGoogle).not.toHaveBeenCalled()
+    await click('Save this progress')
     expect(sync.createWithGoogle).toHaveBeenCalledExactlyOnceWith()
     expect(title('Your progress is saved')).toHaveAccessibleDescription(`This device is synced with ${HINT}.`)
     expect(screen.getByText(HINT)).toBeInTheDocument()
     expect(google()).toBeNull()
+  })
+
+  it('lets a player who picked the wrong account go back or pick another, also on a device without games', async () => {
+    localStorage.removeItem('radiordle_statistics')
+    sync.startGoogle.mockResolvedValue({ ok: true })
+    await signIn(null)
+    await click('Use another Google account')
+    expect(sync.startGoogle).toHaveBeenCalledOnce()
+    await click('Back')
+    expect(title('Save your progress')).toHaveFocus()
+    expect(sync.createWithGoogle).not.toHaveBeenCalled()
   })
 
   it('asks nothing when only the account has games', async () => {
@@ -403,45 +419,51 @@ describe('continuing with Google', () => {
     expect(await screen.findByText(/Can’t reach the server/)).toBeInTheDocument()
     sync.lookUpGoogle.mockResolvedValue({ ok: true, hint: HINT, saved: null, clockIsAhead: 0 })
     await click('Try again')
+    await click('Save this progress')
     expect(title('Your progress is saved')).toHaveFocus()
   })
 
   it('starts over when the sign-in has run out', async () => {
     sync.createWithGoogle.mockResolvedValue({ ok: false, reason: 'sign-in-again' })
-    sync.lookUpGoogle.mockResolvedValue({ ok: true, hint: HINT, saved: null, clockIsAhead: 0 })
-    comeBack('done')
-    await waitFor(() => expect(title('Save your progress')).toHaveAccessibleDescription('That sign-in has run out. Continue with Google again.'))
+    await signIn(null)
+    await click('Save this progress')
+    expect(title('Save your progress')).toHaveAccessibleDescription('That sign-in has run out. Continue with Google again.')
     expect(google()).toBeInTheDocument()
   })
 
   it('says it when this browser can’t save anything', async () => {
     sync.createWithGoogle.mockResolvedValue({ ok: false, reason: 'storage' })
-    sync.lookUpGoogle.mockResolvedValue({ ok: true, hint: HINT, saved: null, clockIsAhead: 0 })
-    comeBack('done')
-    expect(await screen.findByText(/doesn’t let sites save anything, so it can’t sync. Nothing has changed/)).toBeInTheDocument()
+    await signIn(null)
+    await click('Save this progress')
+    expect(screen.getByText(/doesn’t let sites save anything, so it can’t sync. Nothing has changed/)).toBeInTheDocument()
   })
 
-  it.each(['unreachable', 'changed'])('finishes with “Try again” when saving worked and its answer got lost: %s', async (reason) => {
+  it.each(['unreachable', 'changed'])('finishes when saving worked, its answer got lost, and the player tries again: %s', async (reason) => {
     sync.createWithGoogle.mockResolvedValue({ ok: false, reason })
     sync.connectWithGoogle.mockImplementation(connecting())
-    sync.lookUpGoogle.mockResolvedValue({ ok: true, hint: HINT, saved: null, clockIsAhead: 0 })
-    comeBack('done')
-    await waitFor(() => expect(button('Try again')).toBeInTheDocument())
+    await signIn(null)
     // What the account has now is this device's own progress, so there is nothing to ask
     sync.lookUpGoogle.mockResolvedValue({ ok: true, hint: HINT, saved: SAVED, clockIsAhead: 0 })
-    await click('Try again')
+    await click('Save this progress')
+    if (reason === 'unreachable') {
+      expect(screen.getByRole('status')).toHaveTextContent('Can’t reach the server')
+      // Now the server says that something is saved with the account
+      sync.createWithGoogle.mockResolvedValue({ ok: false, reason: 'changed' })
+      await click('Save this progress')
+    }
+    await waitFor(() => expect(title('Your progress is saved')).toHaveFocus())
     expect(sync.connectWithGoogle).toHaveBeenCalledExactlyOnceWith({ onlySaved: false })
     expect(title('Your progress is saved')).toHaveFocus()
   })
 
   it('is done when this device was synced after all', async () => {
-    sync.lookUpGoogle.mockResolvedValue({ ok: true, hint: HINT, saved: null, clockIsAhead: 0 })
     sync.createWithGoogle.mockImplementation(async () => {
       connectDevice()
       return { ok: false, reason: 'already-connected' }
     })
-    comeBack('done')
-    await waitFor(() => expect(title('Your progress is saved')).toHaveAccessibleDescription('This device is already synced.'))
+    await signIn(null)
+    await click('Save this progress')
+    expect(title('Your progress is saved')).toHaveAccessibleDescription('This device is already synced.')
   })
 
   it('doesn’t go round in circles when that keeps happening', async () => {
@@ -465,8 +487,8 @@ describe('the ways to the page', () => {
     await click('Menu')
     const links = screen.getAllByRole('link', { name: 'Save progress' })
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/sync', '/sync'])
-    // Gold in the phone's menu, like Archive and Install
-    expect(links.filter((link) => link.className.includes('text-amber'))).toHaveLength(1)
+    // Gold in the desktop's bar and in the phone's menu, like Archive
+    expect(links.filter((link) => link.className.includes('text-amber'))).toHaveLength(2)
     act(() => void connectDevice())
     expect(document.querySelectorAll('a[href="/sync"]')).toHaveLength(0)
     act(() => forgetConnection({ isNews: false }))
