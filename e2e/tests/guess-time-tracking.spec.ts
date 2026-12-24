@@ -80,12 +80,11 @@ test.describe('Guess Time Tracking', () => {
     // The results modal should show average guess time
     const modal = page.locator('[data-testid="results-modal"]');
 
-    // Look for the "Avg Time" label — the results card has one for each width
-    const avgTimeLabel = modal.getByText('Avg Time').first();
+    const avgTimeLabel = modal.getByText('Avg Time');
     await expect(avgTimeLabel).toBeVisible();
 
     // The value should show a time (e.g., "2.0s")
-    const avgTimeValue = avgTimeLabel.locator('..').locator('p.font-bold');
+    const avgTimeValue = avgTimeLabel.locator('..').locator('p').first();
     const timeText = await avgTimeValue.textContent();
     expect(timeText).toMatch(/\d+\.\d+s/);
   });

@@ -43,7 +43,10 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
 - `app/fonts/` - Inter and Baloo 2, stored here with their licences. Don't use `next/font/google`: it makes builds fail at random
-- `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection, results modal. A finished game is saved and sent at once; the results open 900 ms later
+- `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
+- `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics
+- `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on About, Install and Privacy
+- `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
 - `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
 - `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
 - `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
@@ -296,6 +299,7 @@ __tests__/
     ArchiveBrowser.test.tsx            # Day list, status badges
     CookieConsent.test.tsx             # Consent flow
     LabPanel.test.tsx                  # Lab results card
+    ResultsModal.test.tsx              # Results card and stats popup: numbers, Learn More, share text
     ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
 ```
 
@@ -329,7 +333,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (505 tests across 29 files)
+- **Tests** — `pnpm test` (516 tests across 30 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -346,7 +350,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (153 tests across 22 files):
+**Test Structure** (168 tests across 23 files):
 ```
 e2e/
   fixtures/
@@ -371,13 +375,14 @@ e2e/
     guess-time-tracking.spec.ts      # Time tracking in localStorage
     viewer.spec.ts                   # Image viewer with mouse, keyboard and touch
     labs.spec.ts                     # Lab results card fits at every width
+    results-and-pages.spec.ts        # Results card, popups and pages in the new look, at 1440 and 390px
     featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
     featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
     featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
 ```
 
 **Key Patterns**:
-- **One layout for every width**: the game has a single guess box, restyled per width. The header and the results card still have parts that are hidden at some widths, so the helpers use Playwright's `:visible`.
+- **One layout for every width**: the game has a single guess box, restyled per width. The header still has parts that are hidden at some widths, so the helpers use Playwright's `:visible`.
 - **Answer extraction**: `extractCorrectAnswer()` parses the RSC flight data from `document.documentElement.innerHTML`. RSC uses escaped quotes (`\"answer\":\"...\"`) on initial page load.
 - **Archive page navigation**: Use `page.goto(href)` (full page load) instead of clicking archive links (client-side navigation) to ensure answer data is embedded in HTML.
 - **No real database**: `fakeSupabase.mjs` answers every Supabase call, from the server and the browser. `mockSupabaseClientCalls()` in the older specs doesn't intercept anything, because it looks for the Supabase address where Next.js doesn't put it.

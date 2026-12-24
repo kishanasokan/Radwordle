@@ -67,7 +67,7 @@ export default function AboutPage() {
           <ol className="space-y-3">
             {HOW_TO_PLAY.map((text, i) => (
               <li key={i} className="flex items-start gap-3">
-                <span className="font-bold text-amber">{i + 1}.</span>
+                <span className="w-4 shrink-0 font-bold text-amber">{i + 1}.</span>
                 <span>{text}</span>
               </li>
             ))}

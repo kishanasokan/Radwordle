@@ -37,7 +37,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] D04 Header
 - [x] D05 Daily game, desktop
 - [x] D06 Daily game, phone
-- [ ] D07 Results, stats and the other pages
+- [x] D07 Results, stats and the other pages
 - [ ] D08 Speed and smoothness check (with C18)
 - [ ] C17 Cases loaded and scheduled (Kishan)
 - [ ] C18 Device and regression pass
@@ -852,12 +852,14 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 | `--scrim` behind modals | `rgba(5,6,16,.82)` | `rgba(6,3,14,.82)` |
 | Amber button / its edge | `#fbbf24` / `#b45309`, text `#1a1a1a` | same |
 | Purple button / its edge | `#7c4fd0` / `#4a2a85`, text `#fff` | same |
+| Pale button (Learn More) / its edge | `#a9c5f2` / `#6184bd`, text `#10203f` | `#d3c2f8` / `#8f74c9`, text `#1a0d30` |
+| Graph bars, and the bar of the game just won | `#3d5190`, `#4f9179` | `#6748ad`, `#4f9179` |
 | Results | `#407763`, `#f6d656` (dark text), `#9e4a4a` | same |
 
 - **Background:** the flat `--ground` colour. The grain, vignette and glow go everywhere. **The desktop daily and desktop Featured pages keep a light scan layer**, so their sides don't look empty. On the daily it is a thin ruler down each side, small R and L letters, one short label in each corner, and one faint curve under the picture. It is a single still layer behind the game, `aria-hidden`, and hidden when the page is under 1330 px wide. On the **Featured page** (Kishan, Dec 23) it is the sides only, in lavender: the rulers (lines `rgba(185,150,245,.24)`), R and L, and the corner labels (text `rgba(205,185,255,.38)`), starting below the purple sub bar. No curve, because the study row is there. Its labels are the case number ("Case 1"), "2.0 mm", "WL 40 / WW 400" and "kVp 120 / mA 200", the bottom ones on two lines so they stay clear of the picture. They are decoration, and apart from the number they are the same for every case, so they never name a picture type or a plane. Both pages use one shared part, `PageBackground`. Phone pages and the archive have none.
 - **Shape:** radius 12 buttons, 16 bubbles and guess bar, 18 picture, 22 modals; 2 px borders. A soft shadow only on things that float (menu, dropdown, toast).
 - **Spacing:** steps of 4; 8 between buttons, 10 between bubbles, 16 between blocks, 40 between columns.
-- **Components in `components/ui/`:** `Button` (amber, purple, quiet; a solid 4 px bottom edge that it presses into), `IconButton` (44 × 44), `Panel`, `ModalShell` (same props as today), `Bubble`. `AccentButton` and `GlassIconButton` are replaced everywhere and deleted. A button's edge is part of it: 44 px of face is 48 px in all, and the small one is 40 + 4.
+- **Components in `components/ui/`:** `Button` (amber, purple, pale, quiet; a solid 4 px bottom edge that it presses into), `IconButton` (44 × 44), `Panel`, `ModalShell` (same props as today), `Bubble`. `AccentButton` and `GlassIconButton` are replaced everywhere and deleted. A button's edge is part of it: 44 px of face is 48 px in all, and the small one is 40 + 4.
 - **Final sizes:** the class `actual-size` cancels the `html { zoom }` rules, so sizes inside it are the ones seen on screen. `Button` and `IconButton` carry it. A new page or modal puts it on its outermost element; inside another `actual-size` it does nothing. Don't use `vh` or `--full-vh` sums on the same element without checking them.
 - Every control is at least 44 px, has a visible amber focus outline, and text contrast is at least 4.5:1. Results never rely on colour alone: each bubble also has a check, wave or cross.
 
@@ -865,7 +867,7 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 - **Desktop, 72 px:** left Archive (amber text), Stats, **Save progress** (built by §9); centre wordmark; right sound button, About, Feedback, Featured Case (purple, C13). Up to 1180 px wide the left buttons show icons only.
 - **Phone, 64 px:** left menu, centre wordmark, right Featured. The **sound button** sits at the right of the "What's the Diagnosis?" line. Menu order: Archive, Save progress, Install, Stats, About, Feedback. The prototype leaves out Install; keep it.
 - The sound button is always visible, so muting is one tap on every game screen. The Featured header has the same buttons with "Daily puzzle" on the right.
-- `TopBar` shows a button only when its page exists. S04 passes `saveProgressHref`, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. The archive list, About and Install keep their own top rows until C14 and D07.
+- `TopBar` shows a button only when its page exists. S04 passes `saveProgressHref`, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. About, Install and Privacy use `PageHeader`: a Back to Game button in the same frame (`HeaderBar`). The archive list keeps its own top row until C14.
 
 ### 11.4 Daily game, desktop (D05)
 From 1024 px wide, two columns, vertically centred, 44 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.
@@ -927,6 +929,13 @@ The changes this redesign makes to §2.3, §3.2, §6 and the C chunks are alread
 - 560 px wide on desktop, 358 px on phones, with 24 px (phones 22) between groups; the Featured card uses 20 and 18.
 - Daily order: title; squares; answer and citation; "About this condition", closed until tapped; four numbers in one row with thin dividers, no tiles; guess distribution; "You beat N%"; the buttons **Share**, **Copy** and **Learn More**; then the text links Featured Case → (C13) and Archive →. On desktop, Share is full width with Copy and Learn More side by side below it (Kishan, Dec 23). On phones, Share and Copy share a row and Learn More is full width below.
 - **Learn More works exactly as it does today**, and How You Compare keeps all its content, even though the prototype draws only one line of it.
+
+As built (D07):
+- `components/ResultsModal.tsx` is the daily card, moved out of `GameClient`. C13 adds its two text links at the end of it. C12 can build the Featured card from the same parts: `StatRow`, `GuessDistribution`, `Button` with `variant="pale"` for Learn More, and `HowYouCompare`.
+- The labels stay as players know them: Played, Win %, Streak, Max Streak. So do the emojis in the title. How You Compare sits above the buttons at every width.
+- `ModalShell` never gets taller than the screen. Its contents scroll and the X stays in its corner. On windows up to 840 px high the gaps get smaller, so Share still shows without scrolling at 1280 × 720.
+- `components/ui/Toast.tsx` is every floating message, and `Panel` with `card` is a section of a page.
+- The privacy page and the two legal popups have the new look too. Their text is unchanged.
 
 ### 11.10 Chunks
 Effort, per Kishan: **extra high** for D05, D06 and D07, because they touch the files that hold the game; **high** for the rest.
