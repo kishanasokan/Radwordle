@@ -139,7 +139,7 @@ describe('the weekly reminder', () => {
       guessTimeLeftOut: { seconds: 0, guesses: 0 },
       settled: [],
       syncedAt,
-      saved: { rev: 1, more: false, createdAt: 1, deletedAt: null, codeName: null, googleHint: null, devices: [], startingPoints: [start], games: [] },
+      saved: { rev: 1, more: false, createdAt: 1, deletedAt: null, accounts: [], devices: [], startingPoints: [start], games: [] },
     })
     saveConnection(connection(Date.now() - 86_400_000))
     const page = open({ moment: 'arrival' })

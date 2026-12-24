@@ -20,14 +20,6 @@ export type Failure =
   | 'unreachable'
   /** The storage of this browser is full or blocked, so the device can't connect. */
   | 'storage'
-  /** The code opens nothing. */
-  | 'wrong-code'
-  /** The code's progress was deleted. With `restore` it comes back. */
-  | 'deleted'
-  /** Too many wrong codes. */
-  | 'too-many-tries'
-  /** The chosen part of a new code needs 3 to 20 letters, numbers or hyphens. */
-  | 'wrong-name'
   | 'already-connected'
   /** The sign-in with Google was too long ago, or was used already. */
   | 'sign-in-again'
@@ -38,19 +30,12 @@ export type Failure =
 export type Failed = { ok: false; reason: Failure };
 const fail = (reason: Failure): Failed => ({ ok: false, reason });
 
-const REASONS: Record<number, Failure> = { 404: 'wrong-code', 409: 'deleted', 410: 'sign-in-again', 429: 'too-many-tries' };
+const REASONS: Record<number, Failure> = { 409: 'changed', 410: 'sign-in-again' };
 const failWith = (reply: Reply | null) => fail(REASONS[reply?.status ?? 0] ?? 'unreachable');
 
 interface Found {
   saved: SavedProgress;
   clockIsAhead: number;
-}
-
-/** What a code opens, to show both sides before anything is combined. Connects nothing. */
-export async function lookUpCode(code: string): Promise<({ ok: true } & Found) | Failed> {
-  if (!isSyncOn()) return fail('unreachable');
-  const reply = await askServer('POST', 'check', { code });
-  return reply?.status === 200 && isProgress(reply.body) ? { ok: true, saved: reply.body, clockIsAhead: reply.clockIsAhead } : failWith(reply);
 }
 
 /** Goes to Google's sign-in page, which leads back to /sync?google=done. Gives an answer only when the player is still here. */
@@ -78,20 +63,12 @@ export async function lookUpGoogle(): Promise<{ ok: true; hint: string; saved: S
   return { ok: true, hint: googleHint, saved, clockIsAhead: reply.clockIsAhead };
 }
 
-/** Saves this device's progress under a new code, which is only ever in this answer. */
-export async function createCode(codeName: string): Promise<{ ok: true; code: string } | Failed> {
-  const result = await connect('profile', { codeName }, { onlySaved: false });
-  if (!result.ok) return result;
-  return { ok: true, code: String(result.answer.code) };
-}
-
 /**
  * Saves this device's progress with the Google account the player has just signed in with. `startOver`
  * leaves behind what the player had deleted there.
  */
 export async function createWithGoogle({ startOver = false } = {}): Promise<{ ok: true } | Failed> {
-  const result = await connect('profile', { google: true, startOver }, { onlySaved: false });
-  return result.ok ? { ok: true } : result;
+  return connect('profile', { startOver }, { onlySaved: false });
 }
 
 interface ConnectOptions {
@@ -101,22 +78,13 @@ interface ConnectOptions {
   restore?: boolean;
 }
 
-export async function connectWithCode(code: string, { onlySaved, restore = false }: ConnectOptions): Promise<{ ok: true } | Failed> {
-  const found = await lookUpCode(code);
-  if (!found.ok) return found;
-  if (found.saved.deletedAt !== null && !restore) return fail('deleted');
-  const result = await connect('connection', { code, restore }, { onlySaved, found });
-  return result.ok ? { ok: true } : result;
-}
-
-/** The same with the Google account that the player has just signed in with. */
+/** Connects this device to what is saved with the Google account the player has just signed in with. */
 export async function connectWithGoogle({ onlySaved, restore = false }: ConnectOptions): Promise<{ ok: true } | Failed> {
   const found = await lookUpGoogle();
   if (!found.ok) return found;
   const { saved, clockIsAhead } = found;
   if (!saved || (saved.deletedAt !== null && !restore)) return fail('changed');
-  const result = await connect('connection', { google: true, restore }, { onlySaved, found: { saved, clockIsAhead } });
-  return result.ok ? { ok: true } : result;
+  return connect('connection', { restore }, { onlySaved, found: { saved, clockIsAhead } });
 }
 
 /** Sends what is left, and disconnects this device. Its own numbers are back then, and what it saved stays. */
@@ -154,7 +122,7 @@ async function connect(
   route: string,
   body: Record<string, unknown>,
   { onlySaved, found }: { onlySaved: boolean; found?: Found }
-): Promise<{ ok: true; answer: Record<string, unknown> } | Failed> {
+): Promise<{ ok: true } | Failed> {
   if (!isSyncOn()) return fail('unreachable');
   // A cleared browser can still be connected. Connecting it once more would leave that connection behind
   if (isCleared()) await syncAgain();
@@ -184,8 +152,6 @@ async function connect(
   // From here on this browser has a state, so if it stops before the end, it won't be taken for a cleared one
   forgetConnection({ isNews: false });
   const reply = await askServer('POST', route, { ...body, clock: Date.now(), start, games });
-  if (body.codeName && reply?.status === 400) return fail('wrong-name');
-  if (body.google && reply?.status === 409) return fail('changed');
   if (reply?.status !== 200 && reply?.status !== 201) return failWith(reply);
 
   // The server has connected this device. If the rest can't be fetched or saved, that is undone
@@ -210,7 +176,7 @@ async function connect(
   }
   placeGames(received.copy.games, playerHash);
   notify();
-  return { ok: true, answer: reply.body };
+  return { ok: true };
 }
 
 const UNKNOWN = { seconds: null, finishedAt: null };

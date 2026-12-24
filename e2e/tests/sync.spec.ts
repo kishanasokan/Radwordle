@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { dayKey, longTimePlayer, PLAYER_HASH, savePlayerData } from '../../__tests__/fixtures/playerData';
 import { getDayNumber } from '../../lib/gameLogic';
 import { extractCorrectAnswer, submitGuess, waitForGameLoad } from '../fixtures/helpers';
-import { closeDevices, connect, createCode, LAPTOP, openDevice, PHONE, waitAMinute } from '../fixtures/syncDevices';
+import { closeDevices, connect, devicesOf, LAPTOP, openDevice, PHONE, saveProgress, waitAMinute } from '../fixtures/syncDevices';
 
 /**
  * One player with a laptop and a phone (FEATURED_PLAN.md S03). The site saves to a real Postgres inside
@@ -40,7 +40,7 @@ test('a win on the phone is on the laptop, and a day shows its combined numbers 
   const laptop = await openDevice(browser, LAPTOP, longTimePlayer(today).localStorage);
   const before = await readStats(laptop);
   const phone = await openDevice(browser, PHONE);
-  await connect(phone, await createCode(laptop));
+  await connect(phone, await saveProgress(laptop), null);
 
   await phone.goto('/');
   await waitForGameLoad(phone);
@@ -68,8 +68,8 @@ test('a win on the phone is on the laptop, and a day shows its combined numbers 
 
   // Disconnected, each has its own again
   await laptop.goto('/sync');
-  await laptop.getByRole('button', { name: 'Disconnect this device' }).click();
-  await laptop.getByRole('button', { name: 'Disconnect' }).click();
+  await laptop.getByRole('button', { name: 'Stop syncing this device' }).click();
+  await laptop.getByRole('button', { name: 'Stop syncing', exact: true }).click();
   await expect(laptop.getByRole('heading', { name: 'Save your progress' })).toBeVisible();
   await laptop.goto('/');
   await expectNumbers(laptop, '40', '17');
@@ -78,7 +78,7 @@ test('a win on the phone is on the laptop, and a day shows its combined numbers 
 test('a game started on the phone goes on where it was on the open page of the laptop', async ({ browser }) => {
   const today = getDayNumber();
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(laptop, await createCode(phone));
+  await connect(laptop, await saveProgress(phone), null);
   await phone.goto('/');
   await waitForGameLoad(phone);
   await submitGuess(phone, WRONG[0]);
@@ -114,7 +114,7 @@ test('a game started on the phone goes on where it was on the open page of the l
 
 test('both offline on the same day: one game, with the better result', async ({ browser }) => {
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(laptop, await createCode(phone));
+  await connect(laptop, await saveProgress(phone), null);
   for (const page of [phone, laptop]) {
     await page.goto('/');
     await waitForGameLoad(page);
@@ -141,7 +141,7 @@ test('a browser that Safari cleared syncs again by itself, with a game it hadnâ€
   const today = getDayNumber();
   const { localStorage: saved } = longTimePlayer(today);
   const phone = await openDevice(browser, PHONE, saved);
-  await createCode(phone);
+  await saveProgress(phone);
   await phone.route('**/api/sync/**', (route) => route.fulfill({ status: 502, body: '<html>Bad gateway</html>' }));
   await phone.goto('/');
   await waitForGameLoad(phone);
@@ -176,7 +176,7 @@ test('a browser that Safari cleared syncs again by itself, with a game it hadnâ€
   expect(await readDay(phone, today - 1)).toMatchObject({ isComplete: true });
   await phone.goto('/sync');
   await expect(phone.getByRole('heading', { name: 'Your progress is saved' })).toBeVisible();
-  await expect(phone.getByRole('listitem')).toHaveCount(1); // still the same device
+  await expect(devicesOf(phone)).toHaveCount(1); // still the same device
 });
 
 test('a cleared browser that got its stats back connects again, and nothing counts twice', async ({ browser }) => {
@@ -184,7 +184,7 @@ test('a cleared browser that got its stats back connects again, and nothing coun
   const { localStorage: saved, indexedDB } = longTimePlayer(today);
   const laptop = await openDevice(browser, LAPTOP, saved);
   await laptop.evaluate(savePlayerData, { localStorage: {}, sessionStorage: {}, cookie: PLAYER_HASH, indexedDB });
-  const code = await createCode(laptop);
+  const account = await saveProgress(laptop);
 
   // The site brings back the ID and the daily stats. The 20 oldest results are from before it saved the ID
   await laptop.route('**/api/player-stats*', (route) =>
@@ -201,7 +201,7 @@ test('a cleared browser that got its stats back connects again, and nothing coun
   const recovered = await readStats(laptop);
   expect(recovered[0]).toContain('"gamesPlayed":20');
 
-  await connect(laptop, code);
+  await connect(laptop, account);
   expect(await readStats(laptop)).toEqual(recovered);
   await laptop.goto('/');
   await waitForGameLoad(laptop);
@@ -212,7 +212,7 @@ test('a cleared browser that got its stats back connects again, and nothing coun
 
 test('an old result opened from the archive adds nothing', async ({ browser }) => {
   const laptop = await openDevice(browser, LAPTOP, longTimePlayer(getDayNumber()).localStorage);
-  await createCode(laptop);
+  await saveProgress(laptop);
   const sent: string[] = [];
   laptop.on('request', (request) => {
     if (request.url().includes('/api/sync/') && request.method() === 'POST') sent.push(request.url());
@@ -228,7 +228,7 @@ test('an old result opened from the archive adds nothing', async ({ browser }) =
 
 test('with the server down the game plays as always, and catches up later', async ({ browser }) => {
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(phone, await createCode(laptop));
+  await connect(phone, await saveProgress(laptop), null);
   await phone.route('**/api/sync/**', (route) => route.fulfill({ status: 502, body: '<html>Bad gateway</html>' }));
   await phone.goto('/');
   await waitForGameLoad(phone);
@@ -247,7 +247,7 @@ test('with the server down the game plays as always, and catches up later', asyn
 
 test('a Featured Case solved on the laptop is solved on the phone', async ({ browser }) => {
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(laptop, await createCode(phone));
+  await connect(laptop, await saveProgress(phone), null);
   await laptop.goto('/featured');
   await submitGuess(laptop, WRONG[0]);
   await submitGuess(laptop, 'Invented diagnosis alpha');
@@ -264,7 +264,7 @@ test('a Featured Case solved on the laptop is solved on the phone', async ({ bro
 
 test('a device that was removed says so once, and keeps its own numbers', async ({ browser }) => {
   const laptop = await openDevice(browser, LAPTOP, longTimePlayer(getDayNumber()).localStorage);
-  await createCode(laptop);
+  await saveProgress(laptop);
   await laptop.route('**/api/sync/progress*', (route) => route.fulfill({ status: 401, json: { error: 'This device isnâ€™t connected.' } }));
   await waitAMinute(laptop);
   await laptop.goto('/about');

@@ -26,8 +26,8 @@ Status checklist (each chunk PR ticks its own box):
 - [x] S01 Combining rules
 - [x] S02 Sync database and server routes. **Its migration isn't on the live database yet:** that waits for a backup and Kishan's approval (§4.4)
 - [x] S03 Sync on the device
-- [x] S04 Save progress page and sync codes. **Kishan still has to look at** the page on a phone and on desktop, and approve its privacy text
-- [x] S05 Google sign-in, tested with a stand-in for Google. **Still open:** Kishan's Google setup (§8, item 5), then signing in on real devices, and approving the privacy text. No player sees a Google button before the setup is on the website
+- [x] S04 Save progress page. **Kishan still has to look at** the page on a phone and on desktop, and approve its privacy text
+- [x] S05 Google sign-in, tested with a stand-in for Google. **Since December 24 it is the only way to sync** (§9.1). **Still open:** the rest of Kishan's Google setup (§8, item 5), then signing in on real devices, and approving the privacy text. Sync can't be turned on before the setup is on the website
 - [x] S06 Privacy page
 - [x] A01 Organ system data (loaded in C17)
 - [x] A02 Random puzzle and organ systems in the archive
@@ -610,10 +610,10 @@ Never modify or delete existing stats keys or tables.
 ### S02 Sync database and server routes
 - **Effort:** extra high. **Needs:** S01, C02.
 - **Read:** §9.9, §9.4, §9.5, `app/api/player-stats/route.ts`, `design-reference/featured/featured_schema.sql` (grants).
-- **Build:** the migration; routes under `app/api/sync/` to create, connect by code, fetch, send, rename or replace the code, remove a device, disconnect, download and delete; `lib/sync/server/keys.ts`.
-- **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local copy of the live version (§4.4), the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. Then the migration is applied to the live database as §4.4 says.
+- **Build:** the migration; routes under `app/api/sync/` to create, connect, fetch, send, remove a device, disconnect, download and delete; `lib/sync/server/keys.ts`.
+- **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local copy of the live version (§4.4), the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, and a database dump contains no usable token or Google ID. The C01 migration check passes. Then the migration is applied to the live database as §4.4 says.
 - **In code:** `supabase/migrations/20261224120000_progress_sync.sql`, `lib/sync/saved.ts` (what devices and the server send each other), `lib/sync/server/` and the routes. What S03 to S05 need to know is in §9.4 and §9.5.
-  - The migration also has what S05 needs (`sync_add_google`, `sync_combine`), because it goes on the live database only once.
+  - The migration also has what S05 needs (`sync_add_account`, `sync_remove_account`, `sync_combine`), because it goes on the live database only once.
   - The tests run the real migration on a real Postgres inside the test run (PGlite, a dev-only tool), so CI checks every access rule. The same tests also passed on a copy of the live version, behind its real API.
 
 ### S03 Sync on the device
@@ -625,20 +625,20 @@ Never modify or delete existing stats keys or tables.
   - `pnpm dev:fake` and `pnpm dev:phone` save to a Postgres inside the command, so a phone and a computer can be tried together. It is empty again when the command stops.
   - `__tests__/integration/syncDevice.test.ts` stops the page or the server at every step. `syncDevice.generated.test.ts` plays made-up players on several devices: 12 in CI, or as many as `SYNC_PLAYERS` says.
 
-### S04 Save progress page and sync codes
+### S04 Save progress page
 - **Effort:** extra high. **Needs:** S03, D02, D04.
 - **Read:** §9.9, §9.1, §9.3 (shared computers), §9.7.
 - **Build:** `/sync` with every state in §9.7 except the Google buttons, the top bar and menu items, and the line in the stats modal. Keep `/sync` out of the sitemap and search engines.
-- **Done when:** every proof in §9.9 that applies to this chunk passes, and Kishan approves the page on a phone and on desktop. Playwright covers create, connect, combine, use only saved progress, change the code (the old one stops working), remove a device, disconnect (its own numbers return) and delete.
+- **Done when:** every proof in §9.9 that applies to this chunk passes, and Kishan approves the page on a phone and on desktop. Playwright covers save, connect, combine, use only saved progress, remove a device, disconnect (its own numbers return) and delete.
 - **In code:** `app/sync/page.tsx` and `components/sync/`, where `SavePage.tsx` has the steps. `lib/sync/manage.ts` has what a connected device can do with the saved progress, `hooks/useConnection.ts` tells a component about the connection. What S05 needs to know is in §9.7.
   - `e2e/tests/save-progress.spec.ts` plays all of it with two browsers. Other tests connect a browser with `e2e/fixtures/syncDevices.ts`.
 
 ### S05 Google sign-in
 - **Effort:** extra high. **Needs:** S04, and Kishan's Google setup (§8, item 5).
 - **Read:** §9.9, §9.5, §9.7.
-- **Build:** the start and callback routes, the buttons, adding Google to a code profile and the reverse, and combining two profiles.
-- **Done when:** every proof in §9.9 that applies to this chunk passes, and tests with a fake Google cover a wrong `state`, `nonce`, audience and expired token, a cancelled sign-in, an account already connected elsewhere, and a failure halfway through combining two profiles (nothing is lost). Kishan signs in on a real iPhone in Safari **and in the installed home-screen app**, on Android and on desktop. If the installed iPhone app can't finish the sign-in, that app shows the sync code first.
-- **In code:** `lib/sync/server/google.ts` (what the site asks Google and how it checks the answer), the routes under `app/api/sync/google/`, and in `components/sync/` the steps `BackFromGoogle`, `SaveWithGoogle` and `CombineProfiles`. How it works is in §9.5 and §9.7.
+- **Build:** the start and callback routes, the button, adding a second account, and combining two profiles.
+- **Done when:** every proof in §9.9 that applies to this chunk passes, and tests with a fake Google cover a wrong `state`, `nonce`, audience and expired token, a cancelled sign-in, an account already connected elsewhere, and a failure halfway through combining two profiles (nothing is lost). Kishan signs in on a real iPhone in Safari **and in the installed home-screen app**, on Android and on desktop. **If the installed iPhone app can't finish the sign-in, stop and ask Kishan before launch:** nothing else can sync that app.
+- **In code:** `lib/sync/server/google.ts` (what the site asks Google and how it checks the answer), the routes under `app/api/sync/google/`, and in `components/sync/` the steps `BackFromGoogle`, `SaveWithGoogle`, `AddAccount` and `CombineProfiles`. How it works is in §9.5 and §9.7.
   - `e2e/fixtures/fakeGoogle.mjs` stands in for Google in the tests, in `pnpm dev:fake` and in `pnpm dev:phone`. `pnpm dev:google` is `dev:fake` with the real Google and the setup in `.env.local`: use it to try the setup before anything is on the website.
   - **Still to do, once the setup exists:** sign in on a real iPhone in Safari and in the installed app, on Android and on desktop.
   - Google refuses addresses such as `http://192.168.1.20:3000`, so a phone can't use the real one before the site is on a web address. `pnpm dev:phone` can show already whether the installed iPhone app finds its way back from another site.
@@ -670,7 +670,7 @@ See §11.10.
 1. Kishan takes a fresh backup of the live database. Check that the featured, sync and archive migrations are all in it (§4.4).
 2. `featured:check all`, then `featured:upload all --live`. The cases are saved as drafts, which players can't see. Any of the 38 new guess-list names still missing are added now, and the live daily shows those at once. Play at least the first 8 weeks at `/featured/preview/<week>`.
 3. `featured:schedule --start <Sunday> --live`. If the start isn't January 17, first run the clash check in §8, item 2.
-4. Put `organ_systems.csv` in `FEATURED_DATA_DIR`, then `pnpm archive:systems check --live` and `load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on, and the two for Google if its setup is done.
+4. Put `organ_systems.csv` in `FEATURED_DATA_DIR`, then `pnpm archive:systems check --live` and `load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on. All four settings go in together: with sync on and one of the others missing, the site doesn't build, and says which one.
 - **Done when:** `featured:status --live` shows at least 8 filled Sundays. The other puzzles can be uploaded later in batches.
 
 ### C18 Device and regression pass
@@ -681,7 +681,7 @@ See §11.10.
 
 ### C19 Go-live
 - **Effort:** high.
-- Open the PR `feature/featured-case → main` with the full test output. Kishan checks that `featured:status --live` is filled, takes a database backup, merges before the start Sunday, and checks the site that Sunday. If something is wrong with sync only, turn `NEXT_PUBLIC_SYNC_ENABLED` off and redeploy; everyone sees their device's own stats again. If only Google sign-in is wrong, or its setup isn't finished, leave out the two Google settings: the sync codes go on working. The privacy policy then needs its text about Google taken out. For anything else, reverting the merge brings the old site back; the new tables can stay. **Claude Code does not merge.**
+- Open the PR `feature/featured-case → main` with the full test output. Kishan checks that `featured:status --live` is filled, takes a database backup, merges before the start Sunday, and checks the site that Sunday. If something is wrong with sync only, turn `NEXT_PUBLIC_SYNC_ENABLED` off and redeploy; everyone sees their device's own stats again. The same goes for Google sign-in, and when its setup isn't finished: sync then waits, and the privacy policy needs its text about Save progress taken out. For anything else, reverting the merge brings the old site back; the new tables can stay. **Claude Code does not merge.**
 
 ## 8. Decided defaults and open items
 
@@ -693,11 +693,11 @@ Open items for Kishan (the plan works with the defaults shown):
 1. **Preview sites.** Decided December 23: no separate test database, the new tables go into the regular one (§4.4). Still open: which database the Vercel preview sites use. Checked December 24: the Supabase account has only one Radiordle database, the live one, so **treat every preview as connected to it** and don't play on one. Kishan can confirm it in Vercel, under Settings, Environment Variables. Settle this before Kishan first plays on a phone, which is D06 at the latest. Until then Kishan sees a step as a page that holds only the parts, or as pictures.
 2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed. Rechecked December 23 against the real schedule, assuming new dailies keep running in number order (puzzle 518 on June 15, 2027): starts from January 17 to February 14 have no clash. Starts from February 21 to April 11 put week 13 (Splenic rupture) within 28 days of daily puzzle 510. Recheck before C17.
 3. **Logo.** Settled in C06: `public/radiopaedia-mark.png` is the symbol cut from the logo Kishan supplied. Its lower half is dark purple, so it sits on a small white rounded square.
-4. **Sync code style.** Decided December 23: the player picks the first part, the site makes the rest (§9.1).
-5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
-   - Add `radiordle.org` to the authorized domains before the callback addresses. Google shows the client secret only once.
+4. **Sync codes.** Decided December 24: there are none, and Google is the only way to sync (§9.1).
+5. **Google setup,** needed before sync can be turned on. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses below. The Radiordle Gmail owns the project, because players can see its address, and Kishan's own account is a second owner. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
+   - Add `radiordle.org` to the authorized domains before the callback addresses. Google shows the client secret only once, and wants the home page and `/privacy` address before **Publish app** works.
    - **The callback addresses:** `https://www.radiordle.org/api/sync/google/callback` (radiordle.org sends players there), `https://radiordle.org/api/sync/google/callback` and, for `pnpm dev:google`, `http://localhost:3000/api/sync/google/callback`.
-   - **The branding check waits for the launch.** `/privacy` and the text about Google aren't on the live site before C19, and Google also wants the home page to link to the privacy policy. Until it passes, players can sign in, but Google's page shows radiordle.org in place of the name and logo.
+   - **The logo and the branding check wait for the launch.** `/privacy` and the text about Google aren't on the live site before C19, and Google also wants the home page to link to the privacy policy, which it does from then on. Until it passes, players can sign in, but Google's page shows radiordle.org in place of the name and logo.
    - Only `openid` and `email` are asked for, so there is no list of test users, no warning page and no limit on the number of players.
 6. **Organ systems.** Settled December 23: a puzzle can have more than one (§10.2). Nothing is needed before A01.
 7. **Privacy wording.** Kishan approves it in S06.
@@ -710,16 +710,19 @@ Open items for Kishan (the plan works with the defaults shown):
 
 ### 9.1 What the player gets
 - A **Save progress** page at `/sync`, reached from the desktop top bar and the mobile menu.
-- Two ways to connect devices. Either works alone, and one player can use both:
-  1. **Continue with Google.**
-  2. **A sync code**, such as `KISHAN-7KQ4-M2XW-9TRP`. The player chooses the first part (3–20 letters, numbers or hyphens). The site makes the last 12 characters.
+- One way to connect devices: **Continue with Google.** Any number of devices, and more than one Google account if the player wants.
 - Once connected, daily results, archive results, Featured Case results, streaks and unfinished games follow the player to every connected device.
-- Signing in is always optional. A player who never opens `/sync` sees the same game as before and sends nothing new to the server.
+- Signing in is always optional. A player who never signs in sees the same game as before and sends nothing new to the server.
 
-**Why part of the code is fixed.** If players could choose the whole code, two people could pick `radiology1`, or someone could guess it and open another player's progress. With the made-up part:
-- two players can both be `KISHAN` without affecting each other, so there is never a "name taken" message
-- 12 random characters give about 10^18 combinations, too many to guess
-- changing the chosen part never weakens the code, because only the random part unlocks anything
+**Why no sync codes.** The first design also had a code such as `KISHAN-7KQ4-M2XW-9TRP`. Kishan dropped it on December 24 to keep things simple. What it was also good for, and what does that now:
+
+| The code also helped | Now |
+|---|---|
+| A player whose browser lost everything | Signing in again brings all of it back. While the browser still has its cookies, it does so by itself (§9.6) |
+| A player who loses their Google account, such as one from a school or a job | A second account can open the same progress, added from any synced device (§9.7) |
+| A lost answer while the progress is saved for the first time | Better than before: the next sign-in finds what was saved. A code nobody had seen yet was lost |
+| Players without a Google account, or on a network that blocks Google | **Nothing.** They play and keep their stats on each device, as today |
+| A shared computer where the player doesn't want to sign in to Google | **Nothing,** apart from "Use only my saved progress" and "Stop syncing" for those who do |
 
 ### 9.2 What changes in the player data limits
 The first plan said no new code may write any existing `radiordle_*` key (§2.1). Sync needs **one exception**:
@@ -781,7 +784,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 | Table | Holds |
 |---|---|
 | `sync_profiles` | `id`, `rev`, `created_at`, `deleted_at`, `combined_into` |
-| `sync_keys` | What opens a profile: the hash of a code or a Google account, and its label (the chosen part, or `k•••@gmail.com`) |
+| `sync_accounts` | The Google accounts that open a profile: the hash of each, and its shortened address (`k•••@gmail.com`) |
 | `sync_devices` | `id`, profile, source, the hash of its token (unique), `name` ("iPhone, Safari"), `created_at`, `last_seen_at` |
 | `sync_sources` | One each time a device connects to a profile: player hash, time, the starting point, and latest guess-time totals. Never changed, except for the guess time |
 | `sync_plays` | Primary key profile, player hash, mode (`daily`, `archive`, `featured` or `unknown`), day (or case number) and result. `finished`, `won`, `guess_count`, guesses, results, hints shown, seconds, `finished_at`, `before_start`, for a Featured Case also its release day and the day it was started, `rev` (rising number, so a device fetches only what is new) |
@@ -792,7 +795,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 - Size limits on every field, at most 20 devices per profile, and range checks (days 0 to today, guesses 1–5, or 1–6 for featured).
 
 **In code (S02),** where it goes further than the first design:
-- **Keys have their own table,** so that after two profiles are combined, the codes and Google accounts of both open the one that is left. Making a new code ends every old code.
+- **Accounts have their own table,** so that a profile can have several. After two profiles are combined, the accounts of both open the one that is left. An account can be taken off again, except the last one.
 - **Both results are kept** when the same browser finishes a game twice (cleared, or Safari and its Dock app). `combine.ts` counts the better one.
 - **The 21st device takes the place of the one not seen for the longest.** Refusing it would lock out a player whose browser is cleared often. A device that lost its place goes back to its own numbers, and can connect again.
 - **Combining two profiles** also keeps the streak each showed, as two starting points without games. Otherwise a loss in one could end the streak of the other.
@@ -803,41 +806,37 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 | Route | Does |
 |---|---|
-| `POST profile`, `DELETE profile` | Creates a profile with a code, which is only in this answer. Deletes it |
-| `POST check` | Shows what a code opens and connects nothing: for "Asking to combine" |
-| `POST connection`, `DELETE connection` | Connects by code, with `restore: true` for deleted progress. Disconnects |
-| `GET progress?after=<rev>`, `POST progress` | What is new. Sends games, and answers the same way |
-| `POST code` | Changes the chosen part, or the whole code with `makeNew: true` |
-| `DELETE devices/<id>`, `GET download` | Removes another device. The player's own copy |
 | `POST google`, `GET google/callback` | The address of Google's sign-in page. Where Google sends the player back to, which goes on to `/sync?google=done`, `cancelled` or `failed` |
-| `POST google/check` | Which account has signed in, and what it opens, or `null`. `POST profile` and `POST connection` take `google: true` in place of a code, and `POST profile` also `startOver: true` to leave deleted progress behind |
+| `POST google/check` | Which account has signed in, and what it opens, or `null`. Connects nothing: for "Asking to combine" |
+| `POST profile`, `DELETE profile` | Saves this device's progress with the account that has signed in, with `startOver: true` to leave deleted progress behind. Deletes the saved progress |
+| `POST connection`, `DELETE connection` | Connects to what the account opens, with `restore: true` for deleted progress. Disconnects |
 | `POST google/add`, `POST google/combine` | Adds the account to this device's progress, also with `startOver`. Combines what the account opens into it |
+| `GET progress?after=<rev>`, `POST progress` | What is new. Sends games, and answers the same way |
+| `DELETE accounts/<id>`, `DELETE devices/<id>` | Takes a Google account off, except the last one. Removes another device |
+| `GET download` | The player's own copy |
 
 **S03 and S04 must**
 - Send `clock` (`Date.now()`) with games, and all games from before connecting in the one request that connects.
 - Keep games listed in `refused` on the device: they can't be right, such as a day still to come. The others in the same request are saved. S03 tries a refused game once more on each visit, so that a mistake of the server's can never lose one for good.
 - Fetch again at once while `more` is true, with the `rev` of the last answer. An item that arrives again replaces the earlier copy.
-- Tell the answers apart: 401 means not connected any more. 502, 503 and no answer mean try later and change nothing. 404 is a code that doesn't work, 409 is deleted progress to offer back, and 429 is too many tries (with `Retry-After`).
+- Tell the answers apart: 401 means not connected any more. 502, 503 and no answer mean try later and change nothing. 409 and 410 are about the Google account (§9.5).
 - Send a restored Featured Case (C16) with empty `guesses` and `results`, because only their number is known. Each browser's copy is kept, so show the one with the names.
 - Know that an iPad calls itself a Mac, so its name in the list is "Mac, Safari".
 
 ### 9.5 Keys and security
 - **Player hash:** never treat it as a secret. Nothing in sync may grant access, find a profile or return data because someone knows a hash.
-- **Codes:** 12 characters of Crockford base32 from `crypto.randomBytes` (60 bits). Ignore case, spaces and hyphens when reading, and accept O as 0 and I or L as 1. The chosen part is a label and isn't checked.
-- **Storage:** no code, Google ID or device token is stored readable. The website server computes `HMAC-SHA256(SYNC_PEPPER, kind + value)`, and the database function hashes that again before storing or comparing. A copy of the database therefore can't be used to sign in, and guesses can't bypass the website's limits.
-- The routes use the existing public Supabase key, so **no service key goes on the website** (same rule as C16). `SYNC_PEPPER`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are server-only. Losing or changing the pepper breaks every code and connection, so Kishan keeps a copy in a password manager.
+- **Storage:** no Google ID or device token is stored readable. The website server computes `HMAC-SHA256(SYNC_PEPPER, kind + value)`, and the database function hashes that again before storing or comparing. A copy of the database therefore can't be used to sign in, and calling the database functions directly helps nobody to guess one.
+- The routes use the existing public Supabase key, so **no service key goes on the website** (same rule as C16). `SYNC_PEPPER`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are server-only. Losing or changing the pepper breaks every sign-in and connection, so Kishan keeps a copy in a password manager.
 - **Device connection:** a random 256-bit token in a cookie, `radiordle_sync`: `HttpOnly`, `Secure`, `SameSite=Lax`, one year, renewed on use. Page scripts can't read it. A second cookie, `radiordle_connected=1`, comes and goes with it. Page scripts can read that one, it is the same for everyone, and it opens nothing (§9.6).
-- A code is shown when it is made, with Copy and Download, and can't be shown again. A connected device can make a new one at any time. The old code then stops working, and connected devices stay connected.
-- Every changing route needs `POST` or `DELETE`, JSON and a matching `Origin`. Responses are `no-store`. Code attempts: 10 per 15 minutes per address, with one message for every failure: "That code didn’t work. Check it and try again." Only failed tries count, because a whole hospital can share one address.
-- **To turn it on (S02):** `SYNC_PEPPER` (at least 32 random characters) and `NEXT_PUBLIC_SYNC_ENABLED=true`. While it is off, every route answers 503 and devices keep their connection.
-- Codes never appear in web addresses, logs or analytics.
+- Every changing route needs `POST` or `DELETE`, JSON and a matching `Origin`. Responses are `no-store`.
+- **To turn it on:** `NEXT_PUBLIC_SYNC_ENABLED=true`, `SYNC_PEPPER` (at least 32 random characters), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. `next.config.ts` refuses to build with sync on and one of them missing. While it is off, every route answers 503 and devices keep their connection.
+- Tokens and Google IDs never appear in web addresses, logs or analytics.
 
 **Google sign-in** is done directly in route handlers: authorization code flow with PKCE, `state` and `nonce`, no new dependency. The ID token comes straight from Google's token endpoint; check `iss`, `aud`, `exp` and `nonce`. Supabase Auth isn't used, because without a paid custom domain Google's screen would name `<project>.supabase.co` instead of radiordle.org, and it would keep every player's email address.
 - Ask only for `openid email`. Keep the Google account ID as a key and the shortened address as a hint. Don't keep the full email, name, photo or any Google token.
 - If the Google account is already connected to a profile, connect this device to it, after the question in §9.3. If this device belongs to a different profile, offer to combine the two profiles, following §9.9.
 
 **In code (S05):**
-- **To turn it on:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, next to the two settings for sync. Without both, the routes answer 503 and the page has no word about Google. The page is made when the site is built, so deploy again after adding them.
 - **Signing in and connecting are two steps,** because the page has to ask first (§9.3). In between, the account waits in a cookie, `radiordle_google`: 15 minutes, `HttpOnly`, only sent to `/api/sync`, and gone once it is used. It is encrypted with a key made from `SYNC_PEPPER`, because the hash in it opens the account's progress. The same cookie first holds the `state`, `nonce` and PKCE secret.
 - The server never logs what Google answers, apart from its error code.
 - 410 means that the sign-in is over or was used, so the player signs in again. 409 means that the account opens something else than the page showed, such as after an answer that got lost, so the page looks again.
@@ -861,50 +860,49 @@ The second choice connects the device with a zero starting point and doesn't upl
   - `lib/sync/lostGames.ts` finds the games it had finished and lost before sending them, in the player's own results. They go in the play log, so they are sent like any other game.
   - It waits, and changes nothing, until the server, those results and the backup copy have all worked.
   - A device that was disconnected still has sync's key, so it stays disconnected. Connecting writes that key just before the request, so a connect that was cut off isn't taken for a cleared browser.
-  - What can't come back: a game in progress that hadn't been sent, and a game finished offline that never reached the site at all. If the cookies are gone too, the player connects again by hand.
+  - What can't come back: a game in progress that hadn't been sent, and a game finished offline that never reached the site at all. If the cookies are gone too, the player signs in again.
 - If the server's answer is about another profile (two were combined) or older than the last one (a backup was put back), the device fetches everything again and replaces its copy.
-- **S04 uses** `lookUpCode()`, `createCode()`, `connectWithCode()` and `disconnect()` in `lib/sync/connect.ts`. Each gives `{ ok: true }` or a reason to show. `getConnection()` has the devices and the code's name, and `subscribeToSync()` says when they changed. "Try again" is `syncAgain()`, which also asks within the minute.
-- **S04 must** not offer `connectWithCode()` before the player has chosen, after `lookUpCode()`, between "Combine them" and "Use only my saved progress". `disconnect()` first sends what is left, and answers `unreachable` when it can't: say so, and that nothing is lost.
+- **The page uses** `startGoogle()`, `lookUpGoogle()`, `createWithGoogle()`, `connectWithGoogle()` and `disconnect()` in `lib/sync/connect.ts`. Each gives `{ ok: true }` or a reason to show. `getConnection()` has the devices and the accounts, and `subscribeToSync()` says when they changed. "Try again" is `syncAgain()`, which also asks within the minute.
+- **The page must** not call `connectWithGoogle()` on a device with games of its own before the player has chosen, after `lookUpGoogle()`, between "Combine them" and "Use only my saved progress". `disconnect()` first sends what is left, and answers `unreachable` when it can't: say so, and that nothing is lost.
+- An unfinished game goes to the other devices after a guess, or when it is opened again. One that was started offline and never opened since stays on its own device.
 
 ### 9.7 The page and its buttons
-- **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats. **Mobile menu:** "Save progress" directly under Archive. Once connected, both read "Synced" with a small check.
-- One quiet line under the stats in the stats modal, only when not connected and at least 5 games are played: "Playing on another device? Save your progress". No popup.
+- **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats, in gold like Archive. **Mobile menu:** "Save progress" directly under Archive, in gold like Archive and Install. Both are there only while this device isn't synced (Kishan's review, December 24).
+- One quiet line at the end of the stats modal. When synced: "This device is synced. Manage sync", which is the way back to the page. When not, and at least 5 games are played: "Playing on another device? Save your progress". No popup.
+- The page says "sync", never "connect" or "disconnect" (Kishan's review).
 - Built from the shared parts in §11.2, one centred column up to 560 px.
 
 | State | Content |
 |---|---|
-| Not connected | Title "Save your progress". Line "Keep your streak and stats on every device." This device's played, win % and streak. Button **Continue with Google**. Divider "or use a sync code". **Create a code**, and a field "I have a code" with **Connect** |
-| Creating a code | Field for the chosen part with a live preview (`KISHAN-····-····-····`). Then the full code in large type, **Copy**, **Download**, and "Keep this somewhere safe. Anyone with the code can open your progress, and we can’t show it again." |
-| Asking to combine | The two sides and two buttons from §9.3 |
-| Connected | "Synced 2 minutes ago". Combined stats. Google account hint or **Add Google**. Code name with **Change** and **Make a new code**. Device list with **Remove**. **Disconnect this device**. **Delete saved progress** |
+| Not connected | Title "Save your progress". Line "Keep your streak and stats on every device." This device's played, win % and streak. **Continue with Google** in an amber frame tagged "Recommended", with "Everything you’ve played on this device comes along. Nothing here is lost." |
+| Asking to combine | The two sides and two buttons from §9.3. Only when both sides have games |
+| Synced | "Synced 2 minutes ago". Combined stats. Google account, with **Use another account too**, and **Remove** when there are several. Device list with **Remove**. **Stop syncing this device**. **Delete saved progress** |
 | Offline or failed | "Can’t reach the server. Your games are safe on this device and will sync later." with **Try again** |
 
-- **Disconnect** says what will happen: "This device goes back to its own stats: 100 played, streak 40. Your saved progress stays."
+- **Stop syncing** says what will happen: "This device goes back to its own stats: 100 played, streak 40. Your saved progress stays."
 - **Delete saved progress** asks for confirmation, says every device goes back to its own stats and combined numbers are lost, says it can be restored for 30 days, and suggests downloading a copy (JSON) first.
 - Keyboard and screen-reader friendly: real labels, focus moved to each new state's title, status messages in an `aria-live` region.
 
 **In code (S04):**
 - One step at a time takes the place of the whole page, also the questions before disconnecting or deleting. There are no popups. A step is a component in `components/sync/` that puts its title in `Step.tsx`, which moves the focus. The texts for everything that can fail are in `words.ts`.
-- The question from §9.3 is asked every time, also on a device without any games.
+- The question from §9.3 is asked only when there is something to choose: a device without a single game connects at once.
 - Deleting and downloading first send what is left. If that fails, nothing is deleted and the page says so.
-- A code is only ever in the server's answer and on the page. The device keeps the chosen part alone.
 - While sync is off, `/sync` doesn't exist and nothing links to it.
 
 **In code (S05):**
 
 | Back from Google | The page |
 |---|---|
-| Nothing is saved with the account yet | Asks before it saves: the player may have picked another account than last time |
-| It has saved progress, and this device isn't connected | The question of §9.3, as with a code |
+| Nothing is saved with the account yet, and this device isn't connected | Names the account and asks before it saves, also on a device without games. A player who picked another account than on their other device would otherwise start a second, separate progress and not notice. Kishan chose this on December 24 |
+| It has saved progress, and this device isn't connected | The question of §9.3 |
 | This device is connected, and the account has nothing | Adds the account without a question |
 | Both have progress of their own | Shows both sides, then combines them or keeps them apart |
 | What it had was deleted | Offers to bring it back, or to leave it deleted and go on without it |
 | Cancelled, failed or too late | Says so, and that nothing has changed |
 
-- A player with only Google can add a code, for a shared computer. The code is shown once, as always.
-- The texts name what the player has: "your code", "your Google account" or both.
 - `public/google-g.png` is the logo cut from Google's own button files (signin-assets.zip at developers.google.com/identity/branding-guidelines). Google allows no redrawn or outdated one, so replace the file if Google changes it.
-- There is no way yet to take an account off again without deleting the saved progress. It needs one more database function, so decide it before the migration goes on the live database.
+- The button follows all of Google's rules (Kishan, December 24): their colors, outline and spacing, and Google Sans Medium. `app/fonts/google-sans-button.woff2` has only the letters of "Continue with Google", under the font's own open licence.
+- The home page has a line with the privacy policy under the game, because Google asks for that link before it shows the name and logo. It isn't on archive games, and goes away while the phone keyboard is open.
 
 ### 9.8 Privacy
 The privacy policy says game data "never leaves your device unless you choose to share your results", while finished games are already sent with an anonymous ID. Correct that sentence, and add what sync stores, why, for how long (until the player deletes it, then 30 more days) and how to delete it. The policy is a popup today. Google needs a public address on the same site, so give it its own page, `/privacy`, and keep the popup link working. Kishan approves the wording.
@@ -923,17 +921,18 @@ Kishan's rule: **no player may lose progress, ever.** Kishan approved the except
 **On the server**
 - Finished games and starting points can be added but never edited. The database refuses it, not just the website.
 - **Combining two profiles** copies everything into one, in one transaction, and compares the counts before finishing. The other profile is marked as combined and kept for 30 days.
-- **Delete saved progress** hides the profile at once and keeps it for 30 days, during which signing in or entering the code offers to restore it. After that it is erased. The page says so. Nothing else ever deletes a profile, however long it is unused.
+- **Delete saved progress** hides the profile at once and keeps it for 30 days, during which signing in offers to restore it. After that it is erased. The page says so. Nothing else ever deletes a profile, however long it is unused.
 - Every migration only adds objects, and is applied only after a fresh backup (§4.4). Kishan takes another live backup before C17.
 
 **Proof required** (S01 to S05, and again in C18)
 - The §9.3 promise holds for 1,000 random sets of devices, with sends repeated, reordered and lost.
 - Stop the page or the server at every step of connecting, sending, fetching, combining and disconnecting. After a reload, no existing value has changed except as §9.2 allows, and no finished game is missing.
 - Full storage, broken saved data, two open tabs, a wrong device clock and a cleared browser each keep every game.
+- **A player who has games and continues with Google for the first time** (Kishan's strongest point, December 24): every made-up player has a twin, the same browser with the same games that never signs in. While pages and the server stop halfway, over a year of play with long breaks, both show the same numbers at every moment, and what the site had saved is the same byte for byte. The device stays synced without signing in again, also after Safari cleared it, and a new device gets everything. In `syncFirstTime.generated.test.ts`.
 - Turning sync off for the site brings back each device's own numbers exactly.
 - A search of the code in CI fails if a sync file deletes an existing key or writes the stats keys.
 
-**One limit to tell players:** a player who has only a sync code, loses it, and no longer has any connected device can't get back in, because nobody can read codes. The page suggests adding Google as well.
+**One limit to tell players:** a player who loses their only Google account, and no longer has any synced device, can't get back in. The page offers a second account for that.
 
 ## 10. Archive additions
 

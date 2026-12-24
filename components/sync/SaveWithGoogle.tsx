@@ -8,6 +8,7 @@ import ProgressSide from './ProgressSide';
 import { Choice, Choices } from './Step';
 
 interface SaveWithGoogleProps {
+  /** The Google account, such as 'k•••@gmail.com'. */
   hint: string;
   isBusy: boolean;
   problem: string | null;
@@ -16,11 +17,11 @@ interface SaveWithGoogleProps {
   onBack: () => void;
 }
 
-/** Nothing is saved with this Google account yet. The player may have picked another one than last time, so this asks first. */
+/** Nothing is saved with this account yet. The player may have picked another one than on their other device, so this asks first. */
 export default function SaveWithGoogle({ hint, isBusy, problem, onSave, onOtherAccount, onBack }: SaveWithGoogleProps) {
   return (
     <>
-      <Panel className="px-4 py-3 text-center text-[15px] leading-[1.5] break-words">
+      <Panel className="px-4 py-3 text-center text-[15px] leading-[1.5] break-words text-balance">
         You’re signed in as {hint}. Nothing is saved with this account yet.
       </Panel>
       <ProgressSide title="This device" daily={getStatistics()} archive={getArchiveStatistics()} featured={getFeaturedStatistics()} />
@@ -28,15 +29,13 @@ export default function SaveWithGoogle({ hint, isBusy, problem, onSave, onOtherA
         <Choice variant="amber" isBusy={isBusy} action="Save this progress" onClick={onSave}>
           Not your games? Then go back, and start on the device you play on.
         </Choice>
+        <Choice isBusy={isBusy} action="Use another Google account" onClick={onOtherAccount}>
+          If you already synced another device, pick the account you used there.
+        </Choice>
       </Choices>
-      <div className="flex flex-col gap-3">
-        <Button size="lg" variant="quiet" aria-disabled={isBusy} onClick={onOtherAccount}>
-          Use another Google account
-        </Button>
-        <Button size="lg" variant="quiet" aria-disabled={isBusy} onClick={onBack}>
-          Back
-        </Button>
-      </div>
+      <Button size="lg" variant="quiet" aria-disabled={isBusy} onClick={onBack}>
+        Back
+      </Button>
     </>
   );
 }

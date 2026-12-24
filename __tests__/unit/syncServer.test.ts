@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDayNumber } from '@/lib/gameLogic'
-import { limitAttempts, MAX_ATTEMPTS, TooManyAttempts } from '@/lib/sync/server/attempts'
 import { getDeviceName } from '@/lib/sync/server/deviceName'
-import { readCodeName } from '@/lib/sync/codeName'
-import { hashKey, makeCode, makeToken, readCode } from '@/lib/sync/server/keys'
+import { hashKey, makeToken } from '@/lib/sync/server/keys'
 import { BadRequest, readGames, readStart } from '@/lib/sync/server/read'
 import { makeGame, makeStart } from '../fixtures/sync/browser'
 
@@ -13,93 +11,24 @@ vi.stubEnv('SYNC_PEPPER', PEPPER)
 beforeEach(() => vi.stubEnv('SYNC_PEPPER', PEPPER))
 afterEach(() => vi.useRealTimers())
 
-describe('sync codes', () => {
-  const { code, key } = makeCode('KISHAN')
-  const [name, ...parts] = code.split('-')
-
-  it('look like KISHAN-7KQ4-M2XW-9TRP, without the letters I, L, O and U', () => {
-    expect(name).toBe('KISHAN')
-    for (let i = 0; i < 200; i++) expect(makeCode('KISHAN').code).toMatch(/^KISHAN(-[0-9A-HJKMNP-TV-Z]{4}){3}$/)
-  })
-
-  it('are never the same twice', () => {
-    expect(new Set(Array.from({ length: 1000 }, () => makeCode('A-1').code)).size).toBe(1000)
-  })
-
-  it.each([
-    ['lower case', code.toLowerCase()],
-    ['spaces for hyphens', ` ${code.replaceAll('-', ' ')} `],
-    ['no hyphens', code.replaceAll('-', '')],
-    ['a phone’s long dashes', code.replaceAll('-', '–')],
-    ['another name, because that part is only a label', ['SOMEONE-ELSE', ...parts].join('-')],
-    ['no name', parts.join('-')],
-  ])('are read with %s', (_, typed) => {
-    expect(readCode(typed)).toBe(key)
-  })
-
-  it('take O for 0, and I or L for 1', () => {
-    expect(readCode('ME-0101-AAAA-BBBB')).toBe(readCode('me-oiol-aaaa-bbbb'))
-    expect(readCode('ME-0101-AAAA-BBBB')).not.toBe(readCode('ME-0101-AAAA-BBBC'))
-  })
-
-  it.each(['', 'KISHAN', 'M2XW-9TRP', 'KISHAN-7KQ4-M2XW-9TRU', '!!!'])('aren’t read from %j', (typed) => {
-    expect(readCode(typed)).toBeNull()
-  })
-
-  it.each([['kishan', 'KISHAN'], [' Dr-K ', 'DR-K'], ['ab1', 'AB1'], ['A'.repeat(20), 'A'.repeat(20)]])('can start with %j', (typed, name) => {
-    expect(readCodeName(typed)).toBe(name)
-  })
-
-  it.each(['ab', 'A'.repeat(21), '-abc', 'abc-', 'dr k', 'rené', '<b>', '', 7, null])('can’t start with %j', (typed) => {
-    expect(readCodeName(typed)).toBeNull()
-  })
-})
-
 describe('keys', () => {
   it('depend on the pepper and on what they are for', () => {
-    const key = hashKey('code', 'ABC')
+    const key = hashKey('google', 'ABC')
     expect(key).toMatch(/^[0-9a-f]{64}$/)
-    expect(hashKey('code', 'ABC')).toBe(key)
-    expect(hashKey('google', 'ABC')).not.toBe(key)
+    expect(hashKey('google', 'ABC')).toBe(key)
+    expect(hashKey('device', 'ABC')).not.toBe(key)
     vi.stubEnv('SYNC_PEPPER', 'another invented pepper for the tests')
-    expect(hashKey('code', 'ABC')).not.toBe(key)
+    expect(hashKey('google', 'ABC')).not.toBe(key)
   })
 
   it.each(['', 'short'])('are never made with the pepper %j', (pepper) => {
     vi.stubEnv('SYNC_PEPPER', pepper)
-    expect(() => hashKey('code', 'ABC')).toThrow('SYNC_PEPPER')
+    expect(() => hashKey('google', 'ABC')).toThrow('SYNC_PEPPER')
   })
 
   it('has tokens of 256 bits', () => {
     expect(Buffer.from(makeToken(), 'base64url')).toHaveLength(32)
     expect(makeToken()).not.toBe(makeToken())
-  })
-})
-
-describe('the attempt limit', () => {
-  const fail = (address: string) => limitAttempts(address, async () => null)
-
-  it('allows 10 wrong codes in 15 minutes from one address', async () => {
-    vi.useFakeTimers()
-    for (let i = 0; i < MAX_ATTEMPTS; i++) expect(await fail('a')).toBeNull()
-    await expect(fail('a')).rejects.toEqual(new TooManyAttempts(15 * 60))
-    expect(await fail('b')).toBeNull()
-
-    vi.advanceTimersByTime(14 * 60_000)
-    await expect(fail('a')).rejects.toMatchObject({ retryAfterSeconds: 60 })
-    vi.advanceTimersByTime(60_000)
-    expect(await fail('a')).toBeNull()
-  })
-
-  it('can’t be passed by trying many at once', async () => {
-    const tried = await Promise.allSettled(Array.from({ length: 100 }, () => fail('c')))
-    expect(tried.filter(({ status }) => status === 'fulfilled')).toHaveLength(MAX_ATTEMPTS)
-  })
-
-  it('doesn’t count a code that works, or a server that is down', async () => {
-    for (let i = 0; i < 50; i++) expect(await limitAttempts('d', async () => 'progress')).toBe('progress')
-    for (let i = 0; i < 50; i++) await expect(limitAttempts('d', () => Promise.reject(new Error('down')))).rejects.toThrow('down')
-    for (let i = 0; i < MAX_ATTEMPTS; i++) expect(await fail('d')).toBeNull()
   })
 })
 

@@ -10,9 +10,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { combineProgress, type CaseGame, type DayGame, type SyncFacts } from '@/lib/sync/combine'
 import { toFacts, type SavedGame, type SavedProgress, type SentGame } from '@/lib/sync/saved'
 import { combineProfiles } from '@/lib/sync/server/combineProfiles'
-import { hashKey, readCode } from '@/lib/sync/server/keys'
+import { hashKey } from '@/lib/sync/server/keys'
+import { makeAccountId } from '../../e2e/fixtures/fakeGoogle.mjs'
 import { Browser } from '../fixtures/sync/browser'
 import { openDatabase, type TestDatabase } from '../fixtures/sync/database'
+import { turnSyncOn } from '../fixtures/sync/google'
 import { Device, FIRST_DAY, makeRandom, setUpDeviceStorage, type Random } from '../fixtures/sync/players'
 
 const PLAYERS = Number(process.env.SYNC_PLAYERS ?? 24)
@@ -26,9 +28,9 @@ const { database } = vi.hoisted(() => ({ database: {} as { rpc: TestDatabase['rp
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (name: string, args: Record<string, unknown>) => database.rpc(name, args) } }))
 
 let db: TestDatabase
+let google: ReturnType<typeof turnSyncOn>['google']
 beforeAll(async () => {
-  vi.stubEnv('SYNC_PEPPER', 'an invented pepper for the tests only')
-  vi.stubEnv('NEXT_PUBLIC_SYNC_ENABLED', 'true')
+  google = turnSyncOn().google
   db = await openDatabase()
   database.rpc = db.rpc
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -36,6 +38,7 @@ beforeAll(async () => {
 afterAll(() => {
   vi.useRealTimers()
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
 })
 // After opening the database, which would take this for a browser
 setUpDeviceStorage()
@@ -63,7 +66,6 @@ class SyncedDevice extends Device {
 
   constructor(playerHash: string, random: Random) {
     super(playerHash, random)
-    this.browser.address = playerHash
     this.clockIsAhead = random.chance(0.3) ? (random.below(2000) - 1000) * 24 * 60 * MINUTE : 0
   }
 
@@ -110,11 +112,12 @@ function expectNoneLower(numbers: number[], least: number[], what: string) {
   if (numbers.some((number, i) => number < least[i])) throw new Error(`${what}: ${least} becomes ${numbers}`)
 }
 
-/** One player with their devices, one profile on the server, and the test's own list of what it has been given. */
+/** One player with their devices, one Google account and what is saved with it, and the test's own list of what it has been given. */
 class Player {
   random: Random
   devices: SyncedDevice[]
-  code: string | null = null
+  /** Something is saved with the account, so the site connects the next device to it. */
+  hasProfile = false
   isDeleted = false
   facts: SyncFacts = { startingPoints: [], days: [], cases: [] }
   arrived = new Set<DayGame | CaseGame>()
@@ -137,6 +140,10 @@ class Player {
     }
   }
 
+  get email() {
+    return `${this.name}@example.com`
+  }
+
   combined = (day: number) => combineProgress(this.facts, day)
 
   async connect(device: SyncedDevice, time: number, day: number) {
@@ -149,10 +156,10 @@ class Player {
     const body = { clock: time + device.clockIsAhead, start: { playerHash: device.playerHash, daily, archive, guessTime }, games: games.map((game) => device.toSent(game)) }
 
     if (random.chance(0.05)) return void count.requestLost++
-    const response = this.code
-      ? await device.browser.request('POST', 'connection', { ...body, code: this.code, restore: this.isDeleted })
-      : await device.browser.request('POST', 'profile', { ...body, codeName: 'player' })
+    if ((await device.browser.signIn(google, this.email)) !== '/sync?google=done') throw new Error(`${this.name} can’t sign in`)
+    const response = await device.browser.request('POST', this.hasProfile ? 'connection' : 'profile', { ...body, restore: this.isDeleted })
     if (!response.ok) throw new Error(`${this.name} connects, and gets ${response.status}`)
+    this.hasProfile = true
     const progress = await response.json()
     this.isDeleted = false
     if (this.facts.startingPoints.some(({ playerHash }) => playerHash === device.playerHash)) count.connectedAgain++
@@ -167,9 +174,7 @@ class Player {
       expectNoneLower(numbers, [daily.gamesPlayed, daily.gamesWon, daily.currentStreak, daily.maxStreak, archive.gamesPlayed, archive.gamesWon], `${this.name}, on ${device.playerHash}`)
     }
 
-    // The code would be lost with the answer, but then the player sees that and starts again
-    if (this.code && random.chance(0.05)) return void count.answerLost++
-    this.code ??= progress.code as string
+    if (random.chance(0.05)) return void count.answerLost++
     device.browser.receive(response)
     device.take(progress, true)
     device.unsent = []
@@ -329,7 +334,7 @@ describe(`${PLAYERS} made-up players`, () => {
       const before = [mine, theirs].map((player) => numbersOf(player.combined(day)))
       const games = (await Promise.all([mine, theirs].map((player) => player.devices[0].browser.fetchAll()))).flatMap((each) => each.games)
       const [device] = mine.devices
-      expect(await combineProfiles(hashKey('device', device.browser.cookie!), readCode(theirs.code!)!)).toBe(true)
+      expect(await combineProfiles(hashKey('device', device.browser.cookie!), hashKey('google', makeAccountId(theirs.email)))).toBe(true)
 
       const after = await device.browser.fetchAll()
       const results = (list: SavedGame[]) => new Set(list.filter((game) => game.finished).map((game) => `${keyOf(game)} ${resultOf(game)}`))

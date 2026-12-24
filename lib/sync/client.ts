@@ -113,18 +113,17 @@ export function isProgress(body: Partial<SavedProgress> | null): body is SavedPr
     Number.isSafeInteger(body?.rev) &&
     typeof body!.more === 'boolean' &&
     Number.isFinite(body!.createdAt) &&
-    [body!.games, body!.startingPoints, body!.devices].every(Array.isArray)
+    [body!.games, body!.startingPoints, body!.devices, body!.accounts].every(Array.isArray)
   );
 }
 
-/** Only what a copy of the progress has. The answer to a new profile also has its code, which must not stay on the device. */
-const readProgress = ({ rev, more, createdAt, deletedAt, codeName, googleHint, devices, startingPoints, games }: SavedProgress): SavedProgress => ({
+/** Only what a copy of the progress has, and not what else is in an answer. */
+const readProgress = ({ rev, more, createdAt, deletedAt, accounts, devices, startingPoints, games }: SavedProgress): SavedProgress => ({
   rev,
   more,
   createdAt,
   deletedAt,
-  codeName,
-  googleHint,
+  accounts,
   devices,
   startingPoints,
   games,

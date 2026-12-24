@@ -13,8 +13,8 @@ function getStreak(progress: SavedProgress) {
 }
 
 /**
- * Combines the profile that a key opens into the one of this device (FEATURED_PLAN.md §9.9). False when
- * the key opens nothing.
+ * Combines the profile that a Google account opens into the one of this device (FEATURED_PLAN.md §9.9). False when
+ * the account opens nothing.
  *
  * Neither streak may drop: a game that one profile lost last month says nothing about the other's. So
  * both streaks go on from what they are at this moment, as when a device connects.

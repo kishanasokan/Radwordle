@@ -9,6 +9,12 @@ import { getDayNumber } from '@/lib/gameLogic';
 
 export class BadRequest extends Error {}
 
+/** The ID of a device or an account, from the address of a request. */
+export function readId(id: string): string {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new BadRequest('That isn’t an ID.');
+  return id;
+}
+
 type Fields = Record<string, unknown>;
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown, max: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;

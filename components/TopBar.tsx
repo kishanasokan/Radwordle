@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Archive, BarChart3, CloudCheck, CloudUpload, Download, Info, Menu, MessageCircle } from 'lucide-react';
+import { Archive, BarChart3, CloudUpload, Download, Info, Menu, MessageCircle } from 'lucide-react';
 import { useConnection } from '@/hooks/useConnection';
 import { useSound } from '@/hooks/useSound';
 import { isSyncOn } from '@/lib/sync/state';
@@ -19,7 +19,7 @@ import SoundButton from './ui/SoundButton';
  *   wide. Sound, About, Feedback and the action on the right.
  * - Phones: 64px tall. A menu on the left and the action on the right. The sound button isn't here:
  *   it sits beside "What's the Diagnosis?".
- * - Once this device is connected, Save progress says "Synced".
+ * - Save progress is only there until this device is synced. After that, the stats popup leads to its page.
  *
  * Its colours follow `data-mode`, so the Featured Case uses the same header. Pages without a game have
  * PageHeader instead.
@@ -116,13 +116,14 @@ function Action({ label, shortLabel, dot, ...rest }: ActionProps) {
 }
 
 export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
-  const isConnected = !!useConnection();
+  // The server can't know whether this device is synced, so the button comes a moment after the page
+  const isNotSynced = useConnection() === null;
   // Without sync there is no such page
-  const sync = isSyncOn() && {
+  const sync = isSyncOn() && isNotSynced && {
     href: '/sync',
     prefetch: false,
-    label: isConnected ? 'Synced' : 'Save progress',
-    icon: isConnected ? <CloudCheck size={20} /> : <CloudUpload size={20} />,
+    label: 'Save progress',
+    icon: <CloudUpload size={20} />,
   };
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -179,7 +180,7 @@ export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
                 <div className="fixed inset-0" onClick={dismissMenu} aria-hidden="true" />
                 <Panel floating className="absolute left-4 top-full mt-1 w-[234px] py-2 overflow-hidden animate-rise">
                   <MenuItem highlight icon={<Archive size={20} />} label="Archive" href="/archive" onClick={dismissMenu} />
-                  {sync && <MenuItem {...sync} onClick={dismissMenu} />}
+                  {sync && <MenuItem highlight {...sync} onClick={dismissMenu} />}
                   <MenuItem highlight icon={<Download size={20} />} label="Install" href="/install" onClick={dismissMenu} />
                   <MenuItem icon={<BarChart3 size={20} />} label="Stats" onClick={() => { closeMenu(); openStats(); }} />
                   <MenuItem icon={<Info size={20} />} label="About" href="/about" onClick={dismissMenu} />
@@ -191,7 +192,7 @@ export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
           <div className="hidden sm:flex gap-2">
             <BarItem highlight icon={<Archive size={20} />} label="Archive" href="/archive" />
             <BarItem icon={<BarChart3 size={20} />} label="Stats" onClick={openStats} />
-            {sync && <BarItem {...sync} />}
+            {sync && <BarItem highlight {...sync} />}
           </div>
         </>
       }

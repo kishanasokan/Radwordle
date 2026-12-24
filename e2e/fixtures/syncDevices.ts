@@ -35,27 +35,39 @@ export async function openDevice(browser: Browser, viewport: typeof LAPTOP, save
 
 const isConnected = (page: Page) => expect(page.getByRole('heading', { name: 'Your progress is saved' })).toBeVisible();
 
-export async function createCode(page: Page): Promise<string> {
+let accounts = 0;
+/** The database stays from one test to the next, so each player needs an account of their own. */
+export const newAccount = () => `player-${Date.now()}-${++accounts}@example.com`;
+/** As the page shows it. */
+export const HINT = 'p•••@example.com';
+
+/** "Continue with Google", up to the site's own page again. Null cancels. */
+export async function goToGoogle(page: Page, account: string | null) {
+  await button(page, 'Continue with Google').click();
+  await page.waitForURL(/\/google\/auth\?/);
+  const url = new URL(page.url());
+  url.searchParams.set('account', account ?? '');
+  await page.goto(url.toString());
+}
+/** A device with games of its own then shows both sides if the account has any, and nothing is connected yet. */
+export async function signIn(page: Page, account: string | null) {
   await page.goto('/sync');
-  await page.getByRole('button', { name: 'Create a code' }).click();
-  await page.getByLabel('First part of your code').fill('test');
-  await page.getByRole('button', { name: 'Create my code' }).click();
-  const code = (await page.getByTestId('sync-code').textContent())!;
-  await page.getByRole('button', { name: 'I’ve saved my code' }).click();
+  await goToGoogle(page, account);
+}
+
+/** Saves this device's progress with a new account. */
+export async function saveProgress(page: Page): Promise<string> {
+  const account = newAccount();
+  await signIn(page, account);
+  await button(page, 'Save this progress').click();
   await isConnected(page);
-  return code;
+  return account;
 }
 
-/** Types the code. Both sides are shown then, and nothing is connected yet. */
-export async function enterCode(page: Page, code: string) {
-  await page.goto('/sync');
-  await page.getByLabel('I have a code').fill(code);
-  await page.getByRole('button', { name: 'Connect', exact: true }).click();
-}
-
-export async function connect(page: Page, code: string, choice: 'Combine them' | 'Use only my saved progress' = 'Combine them') {
-  await enterCode(page, code);
-  await page.getByRole('button', { name: choice }).click();
+/** Null for a device without any games, which has nothing to choose. */
+export async function connect(page: Page, account: string, choice: 'Combine them' | 'Use only my saved progress' | null = 'Combine them') {
+  await signIn(page, account);
+  if (choice) await button(page, choice).click();
   await isConnected(page);
 }
 
@@ -76,6 +88,8 @@ export const otherPlayer = () => ({
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 export const title = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
+/** The list of synced devices. */
+export const devicesOf = (page: Page) => page.getByRole('heading', { name: 'Your devices' }).locator('xpath=..').getByRole('listitem');
 /** The numbers in the box with this heading. */
 export const numbers = (page: Page, heading: string) =>
   page.getByRole('heading', { name: heading, exact: true }).locator('xpath=..').locator('p.font-extrabold').allTextContents();

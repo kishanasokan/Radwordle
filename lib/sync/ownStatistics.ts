@@ -1,4 +1,6 @@
 import { getArchiveStatistics, getStatistics, type ArchiveStatistics, type Statistics } from '@/lib/localStorage';
+import { getOwnCases, getOwnDays } from './deviceGames';
+import { getPlayLog } from './playLog';
 import type { SentStart } from './saved';
 
 const toCount = (value: unknown) => (Number.isInteger(value) && (value as number) >= 0 ? (value as number) : 0);
@@ -25,4 +27,10 @@ export function readOwnStatistics(): Omit<SentStart, 'playerHash'> {
     archive: { gamesPlayed: toCount(archive.gamesPlayed), gamesWon: toCount(archive.gamesWon), guessDistribution: toWins(archive.guessDistribution) },
     guessTime: { seconds: Number.isFinite(seconds) ? Math.max(seconds!, 0) : 0, guesses: toCount(daily.totalGuessCount) },
   };
+}
+
+/** Whether anything was played on this device, also a game that isn't finished. If not, there is nothing to combine. */
+export function hasOwnProgress(): boolean {
+  const { daily, archive } = readOwnStatistics();
+  return daily.gamesPlayed + archive.gamesPlayed + getOwnDays().length + getOwnCases().length + getPlayLog().length > 0;
 }

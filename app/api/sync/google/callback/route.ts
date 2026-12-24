@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { isGoogleOn, readGoogleAccount } from '@/lib/sync/server/google';
+import { readGoogleAccount } from '@/lib/sync/server/google';
 import { forgetGoogle, keepGoogle, readGoogleCookie } from '@/lib/sync/server/route';
+import { isSyncOn } from '@/lib/sync/state';
 
 /** Google's code for this sign-in is in the address, so no cache and no next page may see that. */
 const goTo = (path: string) =>
@@ -11,7 +12,7 @@ const goTo = (path: string) =>
  * which account it was. The Save progress page then looks up what is saved with it, and asks.
  */
 export async function GET(request: NextRequest) {
-  if (!isGoogleOn()) return goTo('/');
+  if (!isSyncOn()) return goTo('/');
   const params = request.nextUrl.searchParams;
   try {
     const { started } = readGoogleCookie(request);

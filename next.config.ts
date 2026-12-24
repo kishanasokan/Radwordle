@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+// Google is the only way to sync, so without these the Save progress page would have nothing that works
+const missing = ['SYNC_PEPPER', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].filter((name) => !process.env[name]);
+if (process.env.NEXT_PUBLIC_SYNC_ENABLED === 'true' && missing.length > 0) {
+  throw new Error(`Sync is on (NEXT_PUBLIC_SYNC_ENABLED), so this is needed too: ${missing.join(', ')}`);
+}
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [

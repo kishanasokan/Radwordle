@@ -2,6 +2,7 @@
 
 import { startTransition, useState, useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ZoomIn } from 'lucide-react';
 import { Puzzle, Hint, Condition } from '@/lib/supabase';
 import GameClient from './GameClient';
@@ -169,9 +170,10 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
             Sizes here are final on-screen sizes, so plain vh and vw are right. */}
         <main
           className={
-            'actual-size flex-1 min-h-0 flex flex-col items-center px-5 pt-[18px] pb-[max(24px,env(safe-area-inset-bottom))] ' +
+            'actual-size flex-1 min-h-0 flex flex-col items-center px-5 pt-[18px] ' +
             'group-data-typing/page:pt-[max(10px,env(safe-area-inset-top))] group-data-typing/page:pb-2 ' +
-            'sm:px-7 sm:py-6 sm:justify-center max-lg:sm:pb-0'
+            'sm:px-7 sm:pt-6 sm:justify-center ' +
+            (isArchive ? 'pb-[max(24px,env(safe-area-inset-bottom))] sm:max-lg:pb-0 lg:pb-6' : '')
           }
           onFocus={(e) => { if (e.target instanceof HTMLInputElement) setGuessBoxFocused(true); }}
         >
@@ -275,6 +277,16 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
             />
           </div>
         </main>
+
+        {/* Google shows Radiordle's name and logo when players sign in only if the home page has this link.
+            It is as high as the space that other games have there. */}
+        {!isArchive && (
+          <footer className="actual-size shrink-0 flex justify-center pb-[max(0px,env(safe-area-inset-bottom)-14px)] sm:pb-0 group-data-typing/page:hidden">
+            <Link href="/privacy" prefetch={false} className="px-3 text-[13px] leading-6 max-sm:pt-1.5 max-sm:leading-[18px] text-muted underline-offset-2 hover:underline">
+              Privacy Policy
+            </Link>
+          </footer>
+        )}
       </div>
 
       {/* Stats Modal - Rendered outside z-10 content container to ensure it overlays everything */}

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { CONNECTED_COOKIE } from '../saved';
-import { TooManyAttempts, limitAttempts } from './attempts';
+import { isSyncOn } from '../state';
 import { NotConnected, type GoogleAccount } from './database';
 import type { StartedSignIn } from './google';
 import { seal, unseal } from './keys';
@@ -16,12 +16,8 @@ const SIGN_IN_SECONDS = 15 * 60;
 /** Vercel takes at most 4.5 MB. Ten years of dailies and archive games are about 2 MB. */
 const MAX_BODY_LENGTH = 4_000_000;
 
-/** One message for every code that doesn't work, so that it says nothing about why. */
-const CODE_FAILED = 'That code didn’t work. Check it and try again.';
-
-export const answer = (body: object, status = 200, headers?: Record<string, string>) =>
-  NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
-const fail = (status: number, error: string, headers?: Record<string, string>) => answer({ error }, status, headers);
+export const answer = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+const fail = (status: number, error: string) => answer({ error }, status);
 
 /** Page scripts can't read it, and other sites can't send it along with a request of theirs. */
 function setCookie(response: NextResponse, name: string, value: string, maxAge: number) {
@@ -58,9 +54,6 @@ export const answerFile = (name: string, content: object) =>
     },
   });
 
-export const turnedOff = () => fail(503, 'Sync is turned off.');
-export const codeFailed = () => fail(404, CODE_FAILED);
-export const isDeleted = () => fail(409, 'This progress was deleted. It can still be restored.');
 /** What the Google account opens is no longer what the page has shown, so it has to look again. */
 export const hasChanged = () => fail(409, 'This has changed in the meantime.');
 
@@ -69,10 +62,6 @@ export function getToken(request: NextRequest): string {
   if (!token) throw new NotConnected();
   return token;
 }
-
-/** Tries a code, at most 10 wrong ones per 15 minutes from one address. */
-export const tryCode = <T>(request: NextRequest, attempt: () => Promise<T | null>) =>
-  limitAttempts(request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown', attempt);
 
 // ── Google ───────────────────────────────────────────────────────────────────
 
@@ -108,14 +97,13 @@ export const syncRoute =
   (handler: Handler): Handler =>
   async (request, context) => {
     // Not "not connected": devices keep their connection until sync is back on
-    if (process.env.NEXT_PUBLIC_SYNC_ENABLED !== 'true') return turnedOff();
+    if (!isSyncOn()) return fail(503, 'Sync is turned off.');
     try {
       return await handler(request, context);
     } catch (error) {
       if (error instanceof NotConnected) return removeToken(fail(401, 'This device isn’t connected.'));
       if (error instanceof NotSignedIn) return fail(410, 'This sign-in is over. Continue with Google again.');
       if (error instanceof BadRequest) return fail(400, error.message);
-      if (error instanceof TooManyAttempts) return fail(429, CODE_FAILED, { 'Retry-After': String(error.retryAfterSeconds) });
       console.error('Sync failed:', error instanceof Error ? error.message : error);
       return fail(502, 'Something went wrong. Try again later.');
     }

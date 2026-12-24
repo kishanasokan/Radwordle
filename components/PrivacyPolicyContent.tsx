@@ -39,8 +39,8 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         'You don’t need an account, a name or an email address to play.',
         'Your progress and stats are saved in your browser.',
         'When you finish a game, the result is sent to our database with a random player ID.',
-        'If you choose to use Save progress, we also keep your games and stats, so your other devices can show them. You can delete that copy on the same page.',
-        'If you sign in with Google for that, we don’t keep your email address, only a shortened form of it.',
+        'If you choose to sync your devices with Google, we also keep your games and stats, so your other devices can show them. You can delete that copy on the Save progress page.',
+        'We don’t keep the email address of your Google account, only a shortened form of it.',
         'We don’t show ads, sell your data, or follow you on other websites.',
       ))}
 
@@ -49,7 +49,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won. For a Featured Case, also when you started, which pictures you opened, and which image you left each one on.</>,
           <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing. The Featured Case has its own stats.</>,
           <><strong>A list of your finished games:</strong> for each, which puzzle or case it was, whether you played it as the daily or from the archive, when you finished it, how long it took, and how it ended. This list stays in your browser unless you use Save progress.</>,
-          <><strong>If you use Save progress:</strong> a copy of what is saved for all your devices, and a copy of what this browser had before you first connected it. Your code isn’t kept in the browser.</>,
+          <><strong>If you use Save progress:</strong> a copy of what is saved for all your devices, and a copy of what this browser had before you first synced it.</>,
           <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a daily puzzle or finish a Featured Case.</>,
           <><strong>Small settings,</strong> such as whether sound is on, that you closed the storage notice, which Featured Case popups you have seen or turned off, and when you last sent feedback.</>,
         )}
@@ -72,20 +72,19 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           <strong>If your stats are missing</strong> but your browser still has your player ID, the site sends us the ID to look up your past results and restore your stats and finished Featured Cases. It also checks this once if you have never finished a Featured Case, because it can’t tell that from lost data. To limit how often this can be done, the website’s server briefly remembers a scrambled code made from your IP address. That code isn’t saved in our database.
         </p>
         <p>
-          <strong>If you use Save progress,</strong> which is optional, we save what your devices need to show the same progress:
+          <strong>If you use Save progress,</strong> which is optional, you sign in with Google and we save what your devices need to show the same progress:
         </p>
         {list(
           'your games, including unfinished ones: the puzzle or case, your guesses and how close they were, how many hints you saw, how long you took, when you finished, and for a Featured Case the day you started',
-          'the stats each device had when you connected it, and its total time spent guessing',
-          'for each device, its player ID, its type (such as “iPhone, Safari”), when you connected it, and when it was last used',
-          'the first part of your code, which you choose, and scrambled versions of the full code and of each device’s key, which can’t be turned back',
-          'if you sign in with Google, a scrambled version of your Google account’s ID, which can’t be turned back, and a shortened form of its email address, such as k•••@gmail.com',
+          'the stats each device had when you started syncing it, and its total time spent guessing',
+          'for each device, its player ID, its type (such as “iPhone, Safari”), when you started syncing it, when it was last used, and a scrambled version of its key, which can’t be turned back',
+          'for each Google account you use, a scrambled version of its ID, which can’t be turned back, and a shortened form of its email address, such as k•••@gmail.com',
         )}
         <p>
-          <strong>If you sign in with Google,</strong> which is optional too, you do that on Google’s own page. Google then tells us your account’s ID and email address, and we save them only in the two forms above. We don’t see your password, and we don’t ask Google for your name, your photo or anything else. We use the ID to find your saved progress, and the shortened address to show you which account you used.
+          <strong>You sign in on Google’s own page.</strong> Google then tells us your account’s ID and email address, and we save them only in the two forms above. We don’t see your password, and we don’t ask Google for your name, your photo or anything else. We use the ID to find your saved progress, and the shortened address to show you which account you used.
         </p>
         <p>
-          We use what Save progress keeps only to show your progress on your devices. When you connect a device, the site also looks up the results that were already saved with its player ID, to tell daily games from archive games. If someone types a wrong code, the website’s server briefly remembers a scrambled code made from their IP address, to stop guessing.
+          We use what Save progress keeps only to show your progress on your devices. When you start syncing a device, the site also looks up the results that were already saved with its player ID, to tell daily games from archive games.
         </p>
         <p>
           <strong>When you send feedback,</strong> we save your message, its category, the page or puzzle you sent it from, the date and time, and a scrambled code made from your IP address. The code limits how many messages can be sent in a day. Please don’t include patient information.
@@ -107,17 +106,17 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
       {section('4. How long it is kept', <>
         <p>What is saved in your browser stays there until you clear it, except the cookies, which expire as described in section 1.</p>
         <p>Finished games and feedback in our database have no automatic end date. They stay until we delete them.</p>
-        <p>What you keep with Save progress stays until you delete it. We then hide it at once and keep it for 30 days, so you can bring it back with your code or Google account. After that it can’t be opened, and it is erased.</p>
+        <p>What you keep with Save progress stays until you delete it. We then hide it at once and keep it for 30 days, so you can bring it back with your Google account. After that it can’t be opened, and it is erased.</p>
       </>)}
 
       {section('5. Your choices', list(
         <><strong>Clear your browser’s data for this site</strong> to remove your progress, stats and player ID from that device. If only some of it is cleared, the site may restore your stats. Results already sent to us stay in our database.</>,
-        <><strong>Delete your saved progress</strong> on the Save progress page, from any connected device. You can download a copy there first. Disconnecting a device only stops it from sending and receiving, and games it already received stay in its browser. Neither one removes the results described under “When you finish a game”. Removing Radiordle in the settings of your Google account doesn’t delete your saved progress either.</>,
+        <><strong>Delete your saved progress</strong> on the Save progress page, from any synced device. You can download a copy there first. If you stop syncing a device, it only stops sending and receiving, and games it already received stay in its browser. Neither one removes the results described under “When you finish a game”. Removing Radiordle in the settings of your Google account doesn’t delete your saved progress either.</>,
         <><strong>Ask what we hold, or ask us to delete it.</strong> To find your games we need your player ID, which you can see <a href="/api/set-player-id" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>on this page</a> in the browser you play in. To find your feedback, tell us roughly when you sent it and what it said.</>,
       ))}
 
       {section('6. Security', <p>
-        Everything you send us travels over an encrypted connection (HTTPS). Your player ID isn’t a password. Anyone who has it could look up the stats saved with it, so don’t post it publicly. A Save progress code works like a password: anyone who has it can see your saved progress, change it or delete it. If someone else has yours, make a new code on the Save progress page. If you signed in with Google, anyone who can use that Google account can open your saved progress too.
+        Everything you send us travels over an encrypted connection (HTTPS). Your player ID isn’t a password. Anyone who has it could look up the stats saved with it, so don’t post it publicly. If you use Save progress, anyone who can use your Google account or one of your synced devices can see your saved progress, change it or delete it. You can remove a device on the Save progress page.
       </p>)}
 
       {section('7. Children', <p>
