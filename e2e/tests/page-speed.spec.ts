@@ -47,9 +47,11 @@ for (const { device, viewport } of [
       await waitForGameLoad(page);
 
       // Next.js adds "_rsc" to the address when it downloads a page's data.
-      const prefetched = urls.filter((url) => url.includes('_rsc=')).map((url) => new URL(url).pathname);
-      expect(prefetched).toContain('/archive'); // proof that this site prefetches links at all
-      expect(prefetched).not.toContain('/');
+      const prefetched = () => urls.filter((url) => url.includes('_rsc=')).map((url) => new URL(url).pathname);
+      // On phones the Archive link is in the menu, so it is only prefetched once that opens.
+      if (device === 'phone') await page.getByRole('button', { name: 'Menu' }).click();
+      await expect.poll(prefetched).toContain('/archive'); // proof that this site prefetches links at all
+      expect(prefetched()).not.toContain('/');
 
       expect((await (await logo).body()).length).toBeLessThan(10_000);
       expect(urls.filter((url) => url.includes('radle_icon'))).toEqual([]);

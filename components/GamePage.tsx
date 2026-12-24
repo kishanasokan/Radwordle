@@ -7,6 +7,7 @@ import { Puzzle, Hint, Condition } from '@/lib/supabase';
 import GameClient from './GameClient';
 import PageBackground from './PageBackground';
 import TopBar from './TopBar';
+import SoundButton from './ui/SoundButton';
 import StatsModal from './StatsModal';
 import FeedbackModal from './FeedbackModal';
 import ImageZoomModal from './ImageZoomModal';
@@ -197,10 +198,16 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
             </div>
           </div>
 
-          {/* Question */}
-          <h2 className="shrink-0 text-xl sm:text-2xl md:text-[1.75rem] text-white font-bold font-baloo-2 mb-2 sm:mb-4 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
-            What&apos;s the Diagnosis?
-          </h2>
+          {/* Question. On phones the sound button shares its line; wider screens have it in the header.
+              Its negative margins keep the line as tall as the text. */}
+          <div className="shrink-0 flex items-center justify-between sm:justify-center w-full gap-3 mb-2 sm:mb-4">
+            <h2 className="text-xl sm:text-2xl md:text-[1.75rem] text-white font-bold font-baloo-2 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
+              What&apos;s the Diagnosis?
+            </h2>
+            <span className="sm:hidden -my-2 -mr-2.5">
+              <SoundButton plain />
+            </span>
+          </div>
 
           {/* Hints Display — only show revealed hints. On mobile this is the
               flex-1 scroll region: it takes the slack between the pinned image
