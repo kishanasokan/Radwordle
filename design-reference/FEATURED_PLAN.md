@@ -16,7 +16,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C07 Lab card
 - [x] C08 Featured guess logic (daily untouched)
 - [x] C09 Featured page, mobile
-- [ ] C10 Featured page, desktop
+- [x] C10 Featured page, desktop
 - [ ] C11 Saving progress and results
 - [ ] C12 Featured results card
 - [ ] C13 Daily page changes
@@ -358,15 +358,19 @@ Top to bottom, 20 px side padding, 350 px content width on a 390 px phone (fluid
   - The page fits the window and only the clues scroll. On a low screen the picture gives up height first, so the newest clue keeps its room.
   - A stage with nothing in it gets no bubble until a guess is made on it. The page scrolls to the last guess when the case ends.
   - `/featured` shows the newest case that is out. When no case is live this week, that is the last one, with the line "New case on Sunday". Before the first case it is a 404.
-  - From 640 px up the same parts sit in one column and the page scrolls. C10 replaces this from 1024 px.
+  - From 640 to 1023 px the same parts sit in one column and the page scrolls. From 1024 px it is §6.4.
   - `FeaturedResultsModal` is a placeholder that says how it went and names the answer. C12 replaces it. Nothing is saved until C11, so a refresh starts the case again.
   - In development, `/featured?day=N` shows the page as of that day. The invented cases use pictures drawn by `/dev/featured/images`.
-  - An iPhone's keyboard covers the page instead of making it smaller. D06's `usePhoneKeyboard` solves this for the daily, so use it here too once both are merged.
+  - `FeaturedShell` uses `usePhoneKeyboard` (§11.5), so the page fits what the keyboard leaves. The header, the purple bar, the path and the title line then make way.
 
 ### 6.4 Desktop Featured page (file: `ChallengeDesktop.dc.html`; screens `02`–`04`)
 - Two columns, centred, 40 px gap. Left: viewer 650 px; under it the **study row**: **a line that connects the boxes** (22 px tall: one 12 px dot above each box, a line through the dots, and a short stub down to each box), above one box per picture series (58 px tall, radius 14, 10 px gap). The line and dots are teal up to the last unlocked box, amber for the open one, and outlined after that; the fill grows over 0.45 s. Open box: label (Baloo 700 16) and a sub line (e.g. "120 images", "PA chest"); a small yellow dot `#f6d656` marks a newly unlocked box until it is opened. **Locked box: dashed 2 px border `rgba(255,255,255,.16)`, bg `rgba(255,255,255,.03)`, a lock icon and when it unlocks: "After guess 2".** The number is the picture's stage. It never names the picture, because that would be a hint (Kishan, Dec 23).
 - Right column (520 px): "What's the Diagnosis?", then **six bubbles, oldest first**, one per stage and numbered 1–6 (16 px text). Each holds its stage's clue, hint, labs and captions, or "New image: …" when it only adds a picture. Each guess shows inside the bubble it was made after, in its result colour, so there are no separate guess pills. Stages not yet reached are blank dashed bubbles with only their number. Then the guess bar. A bubble with text never shrinks below its text; only blank ones shrink, and the list scrolls if a long lab card doesn't fit. After the game only, the citation line with `CC BY-NC-SA 3.0` shows below the guess bar.
-- Toast at the top of the viewer column.
+- Toast at the top of the viewer column, just below the picture's name.
+- **In code (C10):** the same `FeaturedGame`, laid out as two columns from 1024 px, with `StudyRow` in place of `PicturePath` and the second list in `ClueList`.
+  - The picture is a square of `min(49vw, 650px, 100vh − 242px)`, so a lower window makes it smaller, down to 640 px high. Below that the page scrolls. The right column is as tall as the picture and the study row together, so nothing moves during a game.
+  - A box is as wide as the number of pictures allows, down to 70 px. Its text goes by its own width, and long names take up to three lines. The sub line is the number of images. The yellow dot is only for pictures a guess opened (`isNew` in `useFeaturedGame`).
+  - Where the scan layer's labels would touch the game, between 1330 and 1419 px wide in a tall window, they are left out. The rulers stay.
 
 ### 6.5 Featured results card (file: `ChallengeResults.dc.html`; screens `01`, `04`, `08`)
 Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 mobile, 560 desktop. Order (spacing as in §11.9):
@@ -885,7 +889,7 @@ This is today's colour rule made visible: a hint already takes the colour of the
 Same parts in one column: header, picture (4:3), title, bubbles, guess bar. **No blank bubbles on phones** (Kishan's decision): only guesses already made and the current hint show, so before the first guess there is no bubble at all, and each new one is added below the last. Spacing: 20 px at the sides, 18 px between blocks, 15 px hint text. When the game ends, the unused hints show as today. The bubbles scroll between the picture and the guess bar, and the current one scrolls into view after each guess and when the keyboard opens. The picture and the guess bar stay in place as they do now. Check at 390 × 664 (iPhone Safari with its bars) and 375 × 553, with the keyboard open and closed.
 
 As built (D06):
-- `hooks/usePhoneKeyboard.ts` fits the page to what the keyboard leaves of the screen. Older iPhones slide the whole page up instead of making it shorter. The weekly challenge can use the same hook.
+- `hooks/usePhoneKeyboard.ts` fits the page to what the keyboard leaves of the screen. Older iPhones slide the whole page up instead of making it shorter. The weekly challenge uses the same hook.
 - While the keyboard is open and little room is left, the header and the title line are hidden, so the picture, the current hint and the guess bar fit.
 - On low screens the picture gives up height, so about 96 px always stays for the hints.
 - The "Correct" and "Not quite" message shows over the top of the picture, not above the guess bar as in the prototype, where it would cover the new hint.
