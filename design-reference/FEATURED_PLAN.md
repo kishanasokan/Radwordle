@@ -8,8 +8,8 @@ Status checklist (each chunk PR ticks its own box):
 
 - [x] C00 Plan in repo
 - [x] C01 Stats guard
-- [x] C02 Database (code merged; the tables go into the live database as a separate step, §4.4)
-- [ ] C03 Puzzle file reader and checker
+- [x] C02 Database (the tables are in the live database, still empty)
+- [x] C03 Puzzle file reader and checker
 - [ ] C04 Ingest, upload and scheduling
 - [ ] C05 Image viewer
 - [ ] C06 Featured theme and shell
@@ -247,7 +247,7 @@ From `pathology_sources.json`, matched on `catalog_n` and the picture number (or
 - `single`, `pathology` and `gross` folders hold exactly 1 image; `stack` holds 2 or more.
 - The image count matches `slices` (a warning, but an error when the series has `skip_slices`, because the ranges would then remove the wrong images).
 - `skip_slices` ranges are in order, don't overlap and stay within 1 to `slices`. `slices` minus the skipped images equals `slices_kept`. A `stack` keeps 2 or more.
-- Every `needs_source` picture has a source page, license and credit. A license with ND terms, or with NC terms that isn't Radiopaedia's own, stops that case until Kishan confirms.
+- Every `needs_source` picture has a source page, license and credit. A license with ND terms, or with NC terms that isn't Radiopaedia's own, stops that case until Kishan confirms, by adding `"license_confirmed": true` to that entry in `pathology_sources.json`.
 
 ### 4.4 The database
 Kishan decided on December 23 that the new tables go into the regular database, the one the live game uses, and not into a separate test project. They are all new, and nothing on the live site reads them before C19. That decision covers **adding** tables, views and functions. It doesn't cover changing or deleting anything that is already there, or adding rows to existing tables.
@@ -568,16 +568,16 @@ Never modify or delete existing stats keys or tables.
 - **Done when:** Kishan approves the wording.
 
 ### A01 Organ system data
-- **Effort:** high. **Needs:** C02, and Kishan's review of `organ_systems_draft.csv`.
+- **Effort:** high. **Needs:** C02.
 - **Read:** §10.2, §4.4.
 - **Build:** the migration for `puzzle_systems` and `archive_systems()`; `pnpm archive:systems check` and `load [--live]`, which read the CSV from `FEATURED_DATA_DIR` and match on puzzle number **and** answer, so a renumbered puzzle can't get the wrong system. The CSV stays out of the repo.
-- **Done when:** the public key can't read the table, today's and future systems aren't returned, a mismatched answer is reported and not loaded, and `check` lists every past puzzle with no system.
+- **Done when:** the public key can't read the table, today's and future systems aren't returned, a mismatched answer is reported and not loaded, a puzzle with two systems returns both, a repeated or unknown system name in the file is reported, loading the same file twice changes nothing, and `check` lists every past puzzle with no system.
 
 ### A02 Random puzzle and organ systems in the archive
 - **Effort:** high. **Needs:** A01, C14, D07.
 - **Read:** §10, §6.11.
 - **Build:** the button, the chips with progress, and Another random puzzle on the archive results card.
-- **Done when:** tests cover random picks (never today, never finished, within the chosen system, none left), one random game adds 1 to archive stats and leaves the daily stats identical, and no system name appears on or in the page source of an unsolved puzzle in the normal archive.
+- **Done when:** tests cover random picks (never today, never finished, within the chosen system, a puzzle with two systems offered under both but no more likely than others without a filter, none left), one random game adds 1 to archive stats and leaves the daily stats identical, and no system name appears on or in the page source of an unsolved puzzle in the normal archive.
 
 ### D01 to D08 Site redesign
 See §11.10.
@@ -613,7 +613,7 @@ Open items for Kishan (the plan works with the defaults shown):
 3. **Logo.** `public/radiopaedia-mark.png`, needed before C06. It shows at 16 px, so 64 px or larger with a transparent background is best. If the background is white, put it on a small white rounded square.
 4. **Sync code style.** Decided December 23: the player picks the first part, the site makes the rest (§9.1).
 5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
-6. **Organ systems.** Kishan reviews the 53 rows marked `check` in `organ_systems_draft.csv`. Needed before A01 loads data.
+6. **Organ systems.** Settled December 23: a puzzle can have more than one (§10.2). Nothing is needed before A01.
 7. **Privacy wording.** Kishan approves it in S06.
 8. **The new look.** Approved by Kishan on December 23. Details in §11.
 9. **Sound on by default.** Decided December 23: yes, quiet, with a one-tap mute.
@@ -779,11 +779,11 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 - When connected, games finished on other devices count as finished.
 
 ### 10.2 Organ systems
-- Ten systems: **Chest, Cardiovascular, Neuro, Head and neck, GI, GU, OB/GYN, Breast, MSK, Endocrine**. One system per puzzle.
-- A row of chips, each with progress ("GI 24/71"), filters the archive. It works together with the All / Daily / Featured Case tabs: choosing a system switches to Daily.
-- **Spoilers:** a system is a hint. The normal archive never shows the system of an unsolved puzzle, and neither does the puzzle page or an unfiltered random puzzle. Solved days show it. Under the chips, once one is chosen: "Knowing the organ system is a small hint."
-- **Data:** new table `puzzle_systems` (`puzzle_number` primary key, `system` with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns the day, puzzle number and system for past days only. Progress counts days, not puzzles.
-- **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. 53 are marked `check` because they fit two systems. Kishan reviews those before loading.
+- Ten systems: **Chest, Cardiovascular, Neuro, Head and neck, GI, GU, OB/GYN, Breast, MSK, Endocrine**. A puzzle has every system it really involves, and most have one. Don't stretch it (Kishan, December 23).
+- A row of chips, each with progress ("GI 24/77"), filters the archive. A puzzle with two systems appears under both and counts in both, but only once in the overall progress and in an unfiltered random pick. It works together with the All / Daily / Featured Case tabs: choosing a system switches to Daily.
+- **Spoilers:** a system is a hint. The normal archive never shows the system of an unsolved puzzle, and neither does the puzzle page or an unfiltered random puzzle. Solved days show all of the puzzle's systems. When a system is chosen, an unsolved puzzle's other systems stay hidden. Under the chips, once one is chosen: "Knowing the organ system is a small hint."
+- **Data:** new table `puzzle_systems` (one row per puzzle and system: `puzzle_number` and `system` together are the primary key, with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns one row per day and system, with the day, puzzle number and system, for past days only. Progress counts days, not puzzles.
+- **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. The `organ_systems` column lists the main system first, separated by `; `. 49 puzzles have two systems. A second system is listed only when that organ is part of the diagnosis itself (pulmonary embolism is Chest and Cardiovascular), not when it is only a cause, a neighbour or a possible complication.
 - A puzzle with no system still appears in the normal archive and in unfiltered random play. `pnpm archive:systems check` lists any that are missing.
 
 ## 11. Site redesign (chunks D01–D08)
