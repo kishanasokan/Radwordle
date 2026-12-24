@@ -86,6 +86,8 @@ const puzzle: Puzzle = {
   hint_4: 'Hint 4',
 }
 
+const archiveCases = releasedCases(TODAY).map((released) => ({ ...released, status: 'scheduled' as const }))
+
 const conditions = ['Invented answer ', 'Fracture', 'Hernia', 'Edema', 'Abscess', 'Stenosis'].map((name, i) => ({
   id: String(i),
   name,
@@ -182,7 +184,7 @@ describe('stats guard', () => {
       await openAndClose(screen.getAllByRole('button', { name: 'View Results' })[0], 'Game results', 'Close')
     }
     await visit(archive(UNREADABLE_DAY))
-    await visit(<ArchiveBrowser />)
+    await visit(<ArchiveBrowser cases={archiveCases} builtOn={TODAY} />)
 
     await visit(<AboutPage />)
     await openAndClose(screen.getByRole('button', { name: 'Send Feedback' }), 'Send feedback', 'Cancel')
@@ -232,7 +234,7 @@ describe('stats guard', () => {
     ])
 
     await visit(daily())
-    await visit(<ArchiveBrowser />)
+    await visit(<ArchiveBrowser cases={archiveCases} builtOn={TODAY} />)
     expect(await readPlayerData()).toEqual(afterWin)
     expect(mockSubmitGameResult).toHaveBeenCalledTimes(1)
   })
