@@ -94,20 +94,24 @@ describe('saving progress under a code', () => {
   })
 })
 
-describe('the cookie', () => {
-  it('can’t be read by scripts, lasts a year and is renewed on use', async () => {
+describe('the cookies', () => {
+  it('keep the key out of reach of scripts, last a year and are renewed on use', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     const browser = open()
     const response = await browser.request('POST', 'profile', { codeName: 'abc', ...bring() })
-    const attributes = (from: Response) => from.headers.get('set-cookie')!.split('; ').filter((part) => !/^(radiordle_sync|Expires)=/.test(part)).sort()
-    expect(attributes(response)).toEqual(['HttpOnly', 'Max-Age=31536000', 'Path=/api/sync', 'SameSite=lax', 'Secure'])
+    const attributes = (from: Response) => from.headers.getSetCookie().map((cookie) => cookie.split('; ').filter((part) => !/^(radiordle_sync|Expires)=/.test(part)).sort())
+    expect(attributes(response)).toEqual([
+      ['HttpOnly', 'Max-Age=31536000', 'Path=/api/sync', 'SameSite=lax', 'Secure'],
+      // Scripts can read this one, and it is the same for everyone
+      ['Max-Age=31536000', 'Path=/', 'SameSite=lax', 'Secure', 'radiordle_connected=1'],
+    ])
     browser.receive(response)
     expect(browser.cookie).toMatch(/^[\w-]{43}$/)
     expect(JSON.stringify(await response.json())).not.toContain(browser.cookie)
     expect(attributes(await browser.request('GET', 'progress'))).toEqual(attributes(response))
   })
 
-  it('is removed when the device is no longer connected, and never because the server is down', async () => {
+  it('are removed when the device is no longer connected, and never because the server is down', async () => {
     const { browser } = await create()
     const { cookie } = browser
     database.rpc = async () => ({ data: null, error: { code: '57P01', message: 'terminating connection' } })
@@ -119,14 +123,14 @@ describe('the cookie', () => {
     vi.stubEnv('NEXT_PUBLIC_SYNC_ENABLED', 'true')
     vi.stubEnv('SYNC_PEPPER', '')
     expect((await browser.call('GET', 'progress')).status).toBe(502)
-    expect(browser.cookie).toBe(cookie)
+    expect([browser.cookie, browser.readableCookie]).toEqual([cookie, 'radiordle_connected=1'])
 
     vi.stubEnv('SYNC_PEPPER', 'an invented pepper for the tests only')
     database.rpc = db.rpc
     expect((await browser.call('GET', 'progress')).status).toBe(200)
     browser.cookie = 'not-a-token'
     expect((await browser.call('GET', 'progress')).status).toBe(401)
-    expect(browser.cookie).toBeNull()
+    expect([browser.cookie, browser.readableCookie]).toEqual([null, ''])
   })
 })
 
@@ -175,7 +179,7 @@ describe('disconnecting', () => {
   it('forgets this device and keeps what is saved', async () => {
     const { browser, code } = await create()
     expect(await browser.call('DELETE', 'connection', {})).toEqual({ status: 200, body: { ok: true } })
-    expect(browser.cookie).toBeNull()
+    expect([browser.cookie, browser.readableCookie]).toEqual([null, ''])
     expect((await browser.call('GET', 'progress')).status).toBe(401)
     expect(daysOf((await connect(code)).body)).toEqual([1, 2])
   })

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { CONNECTED_COOKIE } from '../saved';
 import { TooManyAttempts, limitAttempts } from './attempts';
 import { NotConnected, type GoogleAccount } from './database';
 import type { StartedSignIn } from './google';
@@ -34,11 +35,19 @@ function setCookie(response: NextResponse, name: string, value: string, maxAge: 
   return response;
 }
 
-/** Answers, and connects this device or keeps it connected for another year. The token is the only thing that does. */
-export const answerDevice = (token: string, body: object, status = 200) => setCookie(answer(body, status), COOKIE, token, ONE_YEAR_SECONDS);
+/** The token is the only thing that connects a device. The other cookie tells the page that there is one. */
+function setToken(response: NextResponse, token: string, maxAge: number) {
+  setCookie(response, COOKIE, token, maxAge);
+  response.cookies.set(CONNECTED_COOKIE, token && '1', { secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge });
+  return response;
+}
+const removeToken = (response: NextResponse) => setToken(response, '', 0);
+
+/** Answers, and connects this device or keeps it connected for another year. */
+export const answerDevice = (token: string, body: object, status = 200) => setToken(answer(body, status), token, ONE_YEAR_SECONDS);
 
 /** Answers a device that has just been disconnected. */
-export const answerDisconnected = () => setCookie(answer({ ok: true }), COOKIE, '', 0);
+export const answerDisconnected = () => removeToken(answer({ ok: true }));
 
 export const answerFile = (name: string, content: object) =>
   new NextResponse(JSON.stringify(content, null, 2), {
@@ -103,7 +112,7 @@ export const syncRoute =
     try {
       return await handler(request, context);
     } catch (error) {
-      if (error instanceof NotConnected) return setCookie(fail(401, 'This device isn’t connected.'), COOKIE, '', 0);
+      if (error instanceof NotConnected) return removeToken(fail(401, 'This device isn’t connected.'));
       if (error instanceof NotSignedIn) return fail(410, 'This sign-in is over. Continue with Google again.');
       if (error instanceof BadRequest) return fail(400, error.message);
       if (error instanceof TooManyAttempts) return fail(429, CODE_FAILED, { 'Retry-After': String(error.retryAfterSeconds) });

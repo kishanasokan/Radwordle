@@ -4,11 +4,12 @@ import { checkBackupStorageOnly, getOrCreatePlayerHash } from '@/lib/playerIdent
 import { askServer, complete, isProgress, syncAgain, syncNow, type Reply } from './client';
 import { findModes } from './combine';
 import { caseToSend, dayToSend, getOwnCases, getOwnDays, loggedToSend, placeGames } from './deviceGames';
+import { findLostDays } from './lostGames';
 import { readOwnResults, type OwnResults } from './ownResults';
 import { readOwnStatistics } from './ownStatistics';
 import { getPlayLog, logKey, type LoggedGame } from './playLog';
 import type { SavedProgress, SentGame, SentStart } from './saved';
-import { forgetConnection, getConnection, hasBackup, isSyncOn, notify, saveConnection } from './state';
+import { forgetConnection, getConnection, hasBackup, isCleared, isSyncOn, notify, saveConnection } from './state';
 
 /**
  * Connecting and disconnecting this device (FEATURED_PLAN.md §9.3, §9.6 and §9.9). Until the server has
@@ -155,15 +156,18 @@ async function connect(
   { onlySaved, found }: { onlySaved: boolean; found?: Found }
 ): Promise<{ ok: true; answer: Record<string, unknown> } | Failed> {
   if (!isSyncOn()) return fail('unreachable');
+  // A cleared browser can still be connected. Connecting it once more would leave that connection behind
+  if (isCleared()) await syncAgain();
   if (getConnection()) return fail('already-connected');
   const playerHash = await getLabel();
   if (!playerHash) return fail('unreachable');
   if (!hasBackup()) return fail('storage');
+  if (isCleared()) return fail('unreachable');
 
   let own: OwnResults = { results: [], puzzleOnDay: {} };
   if (!onlySaved) {
     try {
-      own = await readOwnResults(playerHash, getDayNumber());
+      own = await readOwnResults(playerHash, easternDay(Date.now() - (found?.clockIsAhead ?? 0)));
     } catch (error) {
       // Without them it isn't known which games were dailies, and none could be recognised on another device
       console.error('Error reading your results:', error);
@@ -177,6 +181,8 @@ async function connect(
   const ownGames = onlySaved ? [] : getOwnGames(own);
   const games = onlySaved || !found ? ownGames : [...ownGames, ...getLostGames(own, playerHash, found, ownGames)];
   const start: SentStart = { playerHash, ...(onlySaved ? NOTHING : statistics) };
+  // From here on this browser has a state, so if it stops before the end, it won't be taken for a cleared one
+  forgetConnection({ isNews: false });
   const reply = await askServer('POST', route, { ...body, clock: Date.now(), start, games });
   if (body.codeName && reply?.status === 400) return fail('wrong-name');
   if (body.google && reply?.status === 409) return fail('changed');
@@ -238,15 +244,13 @@ function getOwnGames({ results, puzzleOnDay }: OwnResults): SentGame[] {
   return [...days, ...cases, ...onlyLogged];
 }
 
-const HOUR_MS = 60 * 60 * 1000;
-
 /**
  * Games that this device finished and lost before it could send them: its browser was cleared while it
  * was disconnected. The daily's recovery has put them in its numbers, but only the first starting point
  * of a device counts. So the games themselves are sent, from the player's results.
  */
 function getLostGames(
-  { results, puzzleOnDay }: OwnResults,
+  own: OwnResults,
   playerHash: string,
   { saved, clockIsAhead }: Found,
   ownGames: SentGame[]
@@ -257,36 +261,8 @@ function getLostGames(
   const counted = points.filter(({ daily, archive }) => daily.gamesPlayed + archive.gamesPlayed > 0);
   const since = Math.min(...(counted.length > 0 ? counted : [{ connectedAt: 0 }]).map(({ connectedAt }) => connectedAt));
 
-  const keyOf = (day: number, won: boolean, guessCount: number) => `${day} ${won ? guessCount : 'lost'}`;
-  const known = new Set(
-    [...saved.games.filter((game) => game.playerHash === playerHash), ...ownGames].flatMap((game) =>
-      game.finished && game.mode !== 'featured' ? keyOf(game.day, game.won, game.guessCount) : []
-    )
+  const known = [...saved.games.filter((game) => game.playerHash === playerHash), ...ownGames].flatMap((game) =>
+    game.finished && game.mode !== 'featured' ? game : []
   );
-  return results.flatMap(({ puzzle_number, won, guess_count: guessCount, guesses, played_at }): SentGame[] => {
-    const finishedAt = Date.parse(played_at);
-    const finishedDay = easternDay(finishedAt);
-    const days = Object.keys(puzzleOnDay).map(Number).filter((day) => puzzleOnDay[day] === puzzle_number && day <= finishedDay);
-    if (finishedAt <= since || days.length === 0 || days.some((day) => known.has(keyOf(day, won, guessCount)))) return [];
-
-    // Just after midnight it is most likely the daily, left open since the evening
-    const dailyDay = days.find((day) => day === finishedDay || day === easternDay(finishedAt - HOUR_MS));
-    const day = dailyDay ?? Math.max(...days);
-    known.add(keyOf(day, won, guessCount));
-    return [
-      {
-        mode: dailyDay === undefined ? 'archive' : 'daily',
-        day,
-        finished: true,
-        won,
-        guessCount,
-        guesses: guesses?.length === guessCount ? guesses : [],
-        results: [],
-        hintsShown: Math.min(guessCount - 1, 4),
-        seconds: null,
-        // The server takes off what this device's clock is ahead, and this time is by the server's clock
-        finishedAt: finishedAt + clockIsAhead,
-      },
-    ];
-  });
+  return findLostDays(own, since, known, clockIsAhead);
 }

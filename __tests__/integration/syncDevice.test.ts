@@ -57,6 +57,7 @@ afterAll(() => {
 beforeEach(async () => {
   vi.clearAllTimers() // of the pages of the test before
   site.isDown = false
+  site.cases = []
   site.results = site.results.filter(({ played_at }) => Date.parse(played_at) < noon(TODAY))
   await setTime(noon(TODAY))
 })
@@ -74,6 +75,7 @@ function copy(device: SiteDevice): SiteDevice {
   const next = new SiteDevice(device.name)
   next.storage = new Map(device.storage)
   next.browser.cookie = device.browser.cookie
+  next.browser.readableCookie = device.browser.readableCookie
   next.clockIsAhead = device.clockIsAhead
   return next
 }
@@ -1017,4 +1019,195 @@ describe('trouble on the device', () => {
       for (const page of pages) await page.sync()
     }
   }
+})
+
+describe('a browser that Safari cleared, except its cookies', () => {
+  const PLAYED = { played: 15, won: 14, streak: 6, best: 6 }
+  /** The phone of a connected pair, as the player finds it a week later. */
+  async function clearPhone(playBefore: (page: Page) => void = () => {}) {
+    const both = await connectBoth()
+    playBefore(both.phonePage)
+    const phone = copy(both.phone)
+    phone.clear({ keepsBackup: true, keepsCookies: true })
+    await wait(5)
+    return { ...both, phone }
+  }
+  const seeOn = async (page: Page) => {
+    await wait(2)
+    await page.sync()
+    return page.numbers
+  }
+
+  it('is connected again by itself, with every game, and connects nothing new', async () => {
+    const { phone, laptopPage } = await clearPhone()
+    const page = await phone.open()
+    await page.start()
+    expect(page.numbers).toEqual(BOTH)
+    expect(page.requests.filter((request) => request.includes('/api/sync/'))).toEqual(['GET /api/sync/progress?after=0'])
+    expect(finishedDays(phone)).toEqual(ALL_DAYS)
+    // Its own games are its own again
+    expect(JSON.parse(phone.storage.get(DAY_KEY + 384)!)).not.toHaveProperty('fromOtherDevice')
+    expect(JSON.parse(phone.storage.get(DAY_KEY + 398)!)).toMatchObject({ fromOtherDevice: true })
+    // The daily's recovery does the stats and the player ID
+    for (const key of [...STATS, 'radiordle_player_hash']) expect(phone.storage.has(key), key).toBe(false)
+
+    page.play('daily', TODAY, 2)
+    expect(await seeOn(page)).toEqual(PLAYED)
+    expect(await seeOn(laptopPage)).toEqual(PLAYED)
+    expect(page.code.getConnection()!.saved.devices).toHaveLength(2)
+    // The next visit is like any other
+    const later = await phone.open()
+    await wait(2)
+    await later.start()
+    expect(later.requests).toEqual([expect.stringMatching(/^GET \/api\/sync\/progress\?after=[1-9]/)])
+    expect(later.numbers).toEqual(PLAYED)
+  })
+
+  it('counts what was played before the server could be reached, also with a new player ID', async () => {
+    for (const keepsBackup of [true, false]) {
+      const { phone, laptopPage } = await clearPhone()
+      if (!keepsBackup) phone.backupHash = null
+      site.isDown = true
+      const page = await phone.open()
+      await page.start()
+      expect(page.code.getConnection()).toBeNull()
+      await page.run(() => fakePlayerIdentity.getOrCreatePlayerHash())
+      page.play('daily', TODAY, 2)
+      expect(page.numbers).toEqual({ played: 1, won: 1, streak: 1, best: 1 })
+      const own = STATS.map((key) => phone.storage.get(key))
+
+      site.isDown = false
+      page.window.dispatchEvent(new Event('online'))
+      await page.sync()
+      expect(page.numbers).toEqual(PLAYED)
+      expect(await seeOn(laptopPage)).toEqual(PLAYED)
+      expect(STATS.map((key) => phone.storage.get(key))).toEqual(own)
+
+      // Connecting again later doesn't count anything twice either
+      await page.run((site) => site.disconnect())
+      expect(page.numbers).toEqual({ played: 1, won: 1, streak: 1, best: 1 })
+      await setTime(noon(TODAY))
+    }
+  })
+
+  it('gets back games that it lost before sync had them', async () => {
+    const { phone, laptopPage } = await clearPhone((page) => {
+      // The result reached the site, and the page closed before sync
+      page.play('daily', TODAY, 2)
+      page.play('archive', 350, 4)
+      page.playCase(1, 3, { releaseDay: 398, startedDay: TODAY })
+    })
+    const page = await phone.open()
+    await page.start()
+    expect(page.numbers).toEqual(PLAYED)
+    expect(page.code.getDisplayFeaturedStatistics()).toMatchObject({ played: 1, won: 1 })
+    expect(await seeOn(laptopPage)).toEqual(PLAYED)
+    expect(laptopPage.code.getDisplayFeaturedStatistics()).toMatchObject({ played: 1, won: 1 })
+    for (const device of [phone, laptopPage.device]) expect(finishedDays(device)).toEqual([350, ...ALL_DAYS, TODAY])
+    expect(JSON.parse(phone.storage.get(DAY_KEY + TODAY)!).guesses).toEqual(['Invented diagnosis 1', 'Invented diagnosis 2'])
+  })
+
+  it('leaves out what “Use only my saved progress” left out', async () => {
+    const created = await (await copy(phoneBefore).open()).run((site) => site.createCode('test'))
+    if (!created?.ok) throw new Error('not created')
+    const laptop = copy(laptopBefore)
+    expect(await (await laptop.open()).run((site) => site.connectWithCode(created.code, { onlySaved: true }))).toEqual({ ok: true })
+    laptop.clear({ keepsBackup: true, keepsCookies: true })
+    await wait(5)
+    const page = await laptop.open()
+    await page.start()
+    expect(page.code.getConnection()).not.toBeNull()
+    expect(page.numbers).toEqual(PHONE)
+  })
+
+  it('goes on counting the guess time where it was', async () => {
+    const { phone, phonePage } = await clearPhone((page) => page.play('daily', TODAY, 2))
+    phonePage.use()
+    const before = phonePage.code.getDisplayStatistics()
+    await phonePage.sync()
+    const page = await phone.open()
+    await page.start()
+    await setTime(noon(TODAY + 1))
+    page.play('daily', TODAY + 1, 3)
+    const after = page.code.getDisplayStatistics()
+    expect([after.totalGuessCount, after.totalGuessTime]).toEqual([before.totalGuessCount! + 3, before.totalGuessTime! + 30])
+  })
+
+  it('loses nothing when the page or the server stops at every step', async () => {
+    const reconnect = async (options?: Parameters<SiteDevice['open']>[0]) => {
+      const cleared = await clearPhone((page) => page.play('archive', 350, 4)) // lost before sync had it
+      const page = await cleared.phone.open(options)
+      page.play('daily', TODAY, 2)
+      await page.start()
+      return { ...cleared, page }
+    }
+    await stopAtEveryStep(async () => (await reconnect()).page.steps, async (options) => {
+      const { phone, laptopPage } = await reconnect(options)
+      site.isDown = false
+      await wait(2)
+      const again = await phone.open()
+      await again.start()
+      await again.sync()
+      expect(again.numbers).toEqual(PLAYED)
+      expect(again.code.getConnection()!.saved.devices).toHaveLength(2)
+      expect(finishedDays(phone)).toEqual([350, ...ALL_DAYS, TODAY])
+      expect(await seeOn(laptopPage)).toEqual(PLAYED)
+      expect(finishedDays(laptopPage.device)).toEqual([350, ...ALL_DAYS, TODAY])
+    })
+  })
+
+  it('is told once when it was removed in the meantime, and doesn’t ask again', async () => {
+    const { phone, laptopPage } = await clearPhone()
+    laptopPage.use()
+    const other = laptopPage.code.getConnection()!.saved.devices.find(({ isThis }) => !isThis)!
+    expect(await laptopPage.run((site) => site.removeDevice(other.id))).toEqual({ ok: true })
+    const page = await phone.open()
+    await page.start()
+    expect([page.code.getConnection(), page.code.hasDisconnectNews()]).toEqual([null, true])
+    expect(phone.browser.readableCookie).toBe('')
+    page.code.markDisconnectNewsSeen()
+    const later = await phone.open()
+    await later.start()
+    expect([later.requests, later.code.hasDisconnectNews()]).toEqual([[], false])
+  })
+
+  it('isn’t what a browser is that was never connected, was disconnected, or keeps no cookies', async () => {
+    const { phonePage, phone } = await connectBoth()
+    await phonePage.run((site) => site.disconnect())
+    const never = new SiteDevice('never')
+    const gone = copy((await connectBoth()).phone)
+    gone.clear({ keepsBackup: true })
+    for (const device of [phone, never, gone]) {
+      device.storage.delete('radiordle_sync_state')
+      const page = await device.open()
+      await page.start()
+      expect(page.requests).toEqual([])
+      expect(page.code.getConnection()).toBeNull()
+    }
+  })
+
+  it('isn’t connected twice when the player types the code meanwhile', async () => {
+    const { phone, code } = await clearPhone()
+    phone.storage.set('radiordle_player_hash', 'phone')
+    const page = await phone.open()
+    const [, result] = await Promise.all([page.start(), page.run((site) => site.connectWithCode(code, { onlySaved: false }))])
+    expect(result).toEqual({ ok: false, reason: 'already-connected' })
+    expect(page.numbers).toEqual(BOTH)
+    expect(page.code.getConnection()!.saved.devices).toHaveLength(2)
+  })
+
+  it('stays as it is while sync is turned off for the site', async () => {
+    const { phone } = await clearPhone()
+    vi.stubEnv('NEXT_PUBLIC_SYNC_ENABLED', 'false')
+    try {
+      const page = await phone.open()
+      await page.start()
+      expect([page.requests, phone.storage.size]).toEqual([[], 0])
+    } finally {
+      vi.stubEnv('NEXT_PUBLIC_SYNC_ENABLED', 'true')
+    }
+    const page = await phone.open()
+    await page.start()
+    expect(page.numbers).toEqual(BOTH)
+  })
 })
