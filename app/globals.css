@@ -3,8 +3,8 @@
 /* A window without the height for the full desktop layout, such as a small laptop's */
 @custom-variant low (@media (max-height: 840px));
 
-/* A phone whose on-screen keyboard has taken part of the page */
-@custom-variant keyboard (@media (max-width: 639px) and (max-height: 479px));
+/* Inside a page whose on-screen keyboard leaves little room (hooks/usePhoneKeyboard.ts) */
+@custom-variant keyboard (&:is([data-typing] *));
 
 :root {
   --background: #ffffff;

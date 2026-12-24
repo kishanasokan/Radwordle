@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { useSound } from '@/hooks/useSound';
 import FeedbackModal from '../FeedbackModal';
 import PageBackground from '../PageBackground';
@@ -16,14 +17,16 @@ interface FeaturedShellProps {
 
 /**
  * The frame of every Featured Case page: the purple theme, the header, the scan layer at the sides
- * and the purple that fades out as the page opens. It has the same height rules as the daily: a
- * fixed screen on phones, and at least the whole window from 640px.
+ * and the purple that fades out as the page opens. It has the same height rules as the daily: on
+ * phones exactly the screen, or what the keyboard leaves of it, and at least the whole window from 640px.
  *
  * `data-mode` must stay on the page's outermost element. globals.css looks for it there to turn the
  * space around the page purple as well.
  */
 export default function FeaturedShell({ caseNumber, onStats, children }: FeaturedShellProps) {
   const { play } = useSound();
+  const page = useRef<HTMLDivElement>(null);
+  usePhoneKeyboard(page, !!onStats);
   const [showFeedback, setShowFeedback] = useState(false);
   // Counts the taps, so that another tap shows the message for its full time again
   const [statsNotice, setStatsNotice] = useState(0);
@@ -42,12 +45,20 @@ export default function FeaturedShell({ caseNumber, onStats, children }: Feature
   return (
     <div
       data-mode="featured"
-      className="relative overflow-hidden h-[100dvh] sm:overflow-x-clip sm:overflow-y-visible sm:h-auto text-white"
-      style={{ minHeight: 'var(--full-vh)' }}
+      className="relative min-h-[var(--full-vh)] sm:overflow-x-clip text-white"
     >
       <PageBackground featured label={`Case ${caseNumber}`} />
 
-      <div className="relative z-10 flex flex-col h-full sm:h-auto" style={{ minHeight: 'var(--full-vh)' }}>
+      {/* With the keyboard open, the header and the purple bar make way for the picture. If even the
+          smallest picture doesn't fit, such as on a split screen, all of it scrolls. */}
+      <div
+        ref={page}
+        className={
+          'relative z-10 flex flex-col sm:min-h-[var(--full-vh)] ' +
+          'max-sm:top-[var(--visible-top,0px)] max-sm:h-[var(--visible-height,var(--full-vh))] ' +
+          'max-sm:overflow-x-hidden max-sm:overflow-y-auto data-typing:touch-pinch-zoom data-typing:[&>header]:hidden data-typing:[&>h1]:hidden'
+        }
+      >
         <FeaturedHeader
           caseNumber={caseNumber}
           onStats={onStats ?? (() => setStatsNotice((taps) => taps + 1))}

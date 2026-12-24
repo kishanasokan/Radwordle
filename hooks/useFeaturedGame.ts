@@ -41,6 +41,8 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
 
   const [guesses, setGuesses] = useState<FeaturedGuess[]>([]);
   const [pictureNo, setPictureNo] = useState(() => firstPicture(0)?.picture_no);
+  /** The pictures the player has had on screen, by picture number. */
+  const [seen, setSeen] = useState([pictureNo]);
 
   const won = guesses.at(-1)?.result === 'correct';
   const over = won || guesses.length === FEATURED_GUESSES;
@@ -49,6 +51,8 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
 
   /** Once the game is over the whole case is open. */
   const isOpen = (order: number) => over || order <= stage;
+  /** Opened by a guess, and not looked at yet. */
+  const isNew = ({ stage_order, picture_no }: FeaturedSeries) => stage_order > 0 && isOpen(stage_order) && !seen.includes(picture_no);
   const isGuessed = (name: string) => guesses.some((guess) => isSameName(guess.name, name));
 
   // Only open stages are handed out, so a page can't show a locked one by mistake
@@ -64,6 +68,11 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
     guess: guesses[order] ?? null,
   })).filter(({ order }) => isOpen(order));
 
+  const open = ({ picture_no }: FeaturedSeries) => {
+    setPictureNo(picture_no);
+    if (!seen.includes(picture_no)) setSeen([...seen, picture_no]);
+  };
+
   /**
    * Judges a guess and opens the next stage if it is wrong. A name that isn't on the list, or was
    * guessed before, costs nothing. Returns null when there was nothing to judge.
@@ -78,13 +87,13 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
     setGuesses([...guesses, { name, result }]);
     // A stage without a picture leaves the player's picture on screen
     const newPicture = result === 'correct' ? undefined : firstPicture(stage + 1);
-    if (newPicture) setPictureNo(newPicture.picture_no);
+    if (newPicture) open(newPicture);
     return result;
   };
 
   /** Switches to another picture. A locked one stays locked. */
   const showPicture = (next: FeaturedSeries) => {
-    if (isOpen(next.stage_order)) setPictureNo(next.picture_no);
+    if (isOpen(next.stage_order)) open(next);
   };
 
   return {
@@ -96,6 +105,7 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
     /** The picture on screen. */
     picture: series.find((picture) => picture.picture_no === pictureNo),
     isOpen,
+    isNew,
     isGuessed,
     submitGuess,
     showPicture,

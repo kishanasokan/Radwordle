@@ -12,7 +12,7 @@ interface PicturePathProps {
 }
 
 /**
- * The case's pictures as steps on a line, on phones (FEATURED_PLAN.md §6.3). A locked one shows only
+ * The case's pictures as steps on a line, under 1024px (FEATURED_PLAN.md §6.3). A locked one shows only
  * a lock: its name would be a hint.
  */
 export default function PicturePath({ series, current, isOpen, onPick, animate }: PicturePathProps) {
@@ -49,7 +49,7 @@ export default function PicturePath({ series, current, isOpen, onPick, animate }
                   {open ? (
                     <span
                       className={
-                        `rounded-full transition-colors ${animate ? 'animate-dot' : ''} ` +
+                        `rounded-full transition-colors ${animate && picture.stage_order > 0 ? 'animate-dot' : ''} ` +
                         (isCurrent ? 'size-3 bg-amber ring-3 ring-amber/35' : 'size-2.5 bg-teal')
                       }
                     />

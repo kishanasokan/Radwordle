@@ -227,12 +227,75 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 553 }
   });
 }
 
-test('with the keyboard open, the picture, the clue and the guess bar all fit', async ({ page }) => {
+for (const phone of ['Android', 'iPhone']) {
+  for (const { width, height, withKeyboard } of [{ width: 390, height: 664, withKeyboard: 380 }, { width: 375, height: 553, withKeyboard: 290 }]) {
+    test(`with the ${phone} keyboard open at ${width} × ${height}, the picture, the clue and the guess bar stay on screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      // As in daily-phone.spec.ts: Android's keyboard makes the page shorter. An iPhone's slides the page up,
+      // and only tells `visualViewport`, so that part is played here.
+      if (phone === 'iPhone') {
+        await page.addInitScript(() => {
+          const view = Object.assign(new EventTarget(), { scale: 1, height: 0, pageTop: 0 });
+          Object.defineProperty(view, 'pageTop', { get: () => window.scrollY });
+          Object.defineProperty(window, 'visualViewport', { value: view });
+          const set = (visible: number) => {
+            view.height = visible;
+            document.body.style.paddingBottom = `${window.innerHeight - visible}px`;
+            window.scrollTo(0, window.innerHeight - visible);
+            view.dispatchEvent(new Event('resize'));
+          };
+          Object.assign(window, { setKeyboard: set });
+          addEventListener('DOMContentLoaded', () => { view.height = window.innerHeight; });
+        });
+      }
+      const keyboard = async (visible: number) => {
+        if (phone === 'Android') await page.setViewportSize({ width, height: visible });
+        else await page.evaluate((v) => (window as unknown as { setKeyboard: (v: number) => void }).setKeyboard(v), visible);
+      };
+      await open(page);
+      const frame = page.locator('main [role="img"]');
+      const place = async () => [await frame.boundingBox(), await submit(page).boundingBox()];
+      const closed = await place();
+
+      for (const [i, name] of WRONG.slice(0, 3).entries()) {
+        await input(page).focus();
+        await keyboard(withKeyboard);
+        await expect(page.locator('header')).toBeHidden();
+        await expect(page.getByRole('heading', { name: /Featured Case/ })).toBeHidden();
+        await expect.poll(async () => { const { y, height: h } = (await submit(page).boundingBox())!; return y + h; }).toBeLessThanOrEqual(withKeyboard);
+        const picture = (await frame.boundingBox())!;
+        expect(picture.y).toBeGreaterThanOrEqual(0);
+        expect(picture.height).toBeGreaterThan(100);
+        const clue = (await clues(page).first().boundingBox())!;
+        expect(clue.y).toBeGreaterThan(picture.y + picture.height);
+        expect(clue.y + 40).toBeLessThan((await page.getByText(`Guess ${i + 1}/6`).boundingBox())!.y);
+
+        // The list of names leaves part of the picture in sight
+        await input(page).fill('a');
+        expect((await page.getByRole('listbox').boundingBox())!.y).toBeGreaterThan(picture.y + 30);
+
+        await guess(page, name); // puts the keyboard away
+        await expect(input(page)).not.toBeFocused();
+        await keyboard(height);
+        await expect(page.locator('header')).toBeVisible();
+        await expect.poll(place).toEqual(closed);
+      }
+      // The last guess takes the guess box away while the keyboard is open
+      await input(page).focus();
+      await keyboard(withKeyboard);
+      await guess(page, ANSWER);
+      await expect(page.locator('header')).toBeVisible();
+    });
+  }
+}
+
+test('on a split screen too low for the game, the page scrolls to the guess bar', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 340 });
   await open(page);
-  await page.setViewportSize({ width: 390, height: 380 }); // what an Android keyboard leaves
-  await expect(page.getByRole('img', { name: /^CT Axial/ })).toBeInViewport({ ratio: 1 });
-  await expect(clues(page).first()).toBeInViewport({ ratio: 0.9 });
+  await submit(page).scrollIntoViewIfNeeded();
   await expect(submit(page)).toBeInViewport({ ratio: 1 });
+  await guess(page, WRONG[0]);
+  await expect(clues(page)).toHaveCount(2);
 });
 
 test('nothing moves with reduced motion', async ({ page }) => {

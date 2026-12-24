@@ -113,7 +113,8 @@ export default function GuessBar({ conditions, guessNumber, isGuessed, onGuess }
             role="listbox"
             aria-label="Diagnoses"
             onMouseDown={keepFocus}
-            className="max-h-[232px] p-1.5 overflow-y-auto overscroll-contain"
+            // On phones at most 45% of what the keyboard leaves, so the picture stays in sight
+            className="max-h-[232px] max-sm:max-h-[min(232px,var(--visible-height,var(--full-vh))*0.45)] p-1.5 overflow-y-auto overscroll-contain"
           >
             {matches.map(({ id: conditionId, name }, i) => {
               const used = isGuessed(name);
