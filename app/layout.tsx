@@ -3,6 +3,7 @@ import "./globals.css";
 import { inter, baloo2 } from "./fonts";
 import CookieConsent from "@/components/CookieConsent";
 import StatsRecoveryProvider from "@/components/StatsRecoveryProvider";
+import SyncProvider from "@/components/SyncProvider";
 
 export const metadata: Metadata = {
   title: {
@@ -176,6 +177,7 @@ export default function RootLayout({
       >
         {children}
         <StatsRecoveryProvider />
+        <SyncProvider />
         <CookieConsent />
       </body>
     </html>

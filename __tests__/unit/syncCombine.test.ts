@@ -216,6 +216,45 @@ describe('connecting more than once', () => {
     expect(daily([phone, laptop, again], [loss('laptop', 402, { beforeStart: true })])).toEqual([121, 105, 40])
   })
 
+  describe('after “Use only my saved progress”', () => {
+    const onlySaved = start('laptop', { lastPlayedDay: undefined })
+    const meanwhile = [win('laptop', 400), win('laptop', 401), loss('laptop', 402)]
+    const everything = start('laptop', { day: 405, played: 10 + 3, won: 9 + 2, streak: 0, best: 5, lastPlayedDay: 402 })
+    const hundred = start('phone', { played: 100, won: 90, streak: 40 })
+
+    it('adds nothing of what was left out', () => {
+      expect(daily([hundred, onlySaved], meanwhile)).toEqual([103, 92, 0])
+    })
+
+    it('has all of it after “Combine them” the next time, however many of its games are known', () => {
+      const earlier = Array.from({ length: 9 }, (_, i) => win('laptop', 380 + i, old))
+      for (let known = 0; known <= 9; known++) {
+        expect(daily([hundred, onlySaved, everything], [...meanwhile, ...earlier.slice(0, known)])).toEqual([113, 101, 0])
+        // and what is played after that
+        expect(daily([hundred, onlySaved, everything], [...meanwhile, ...earlier.slice(0, known), win('laptop', 406), win('phone', 406)])).toEqual([114, 102, 1])
+      }
+    })
+
+    it('counts a day once that the phone had as well', () => {
+      expect(daily([hundred, onlySaved, everything], [...meanwhile, win('laptop', 380, old), win('phone', 380, old), win('phone', 401)])).toEqual([112, 100, 0])
+    })
+
+    it('stays the same when it connects a third time', () => {
+      const third = start('laptop', { day: 410, played: 14, won: 12, streak: 1, best: 5, lastPlayedDay: 408 })
+      const days = [...meanwhile, win('laptop', 408, { beforeStart: true })]
+      expect(daily([hundred, onlySaved, everything, third], days).slice(0, 2)).toEqual([114, 102])
+      expect(daily([hundred, onlySaved, { ...onlySaved, connectedAt: at(403) }, everything, third], days).slice(0, 2)).toEqual([114, 102])
+    })
+  })
+
+  it('counts a device that was new, cleared and recovered as before, although recovery takes archive games for dailies', () => {
+    const fresh = start('tablet', { lastPlayedDay: undefined })
+    const games = [win('tablet', 400), win('tablet', 401), win('tablet', 20, { mode: 'archive', finishedAt: at(401) }), win('tablet', 402, { beforeStart: true })]
+    const recovered = start('tablet', { day: 405, played: 4, streak: 3, lastPlayedDay: 402 })
+    const { daily, archive } = combineProgress(facts([fresh, recovered], games))
+    expect([daily.gamesPlayed, daily.currentStreak, archive.gamesPlayed]).toEqual([3, 3, 1])
+  })
+
   it('handles a Mac that has the site in Safari and in the Dock, which share a player hash', () => {
     // The Dock app starts with recovered stats and no game days, and then plays 3 dailies of its own
     const safariDays = Array.from({ length: 10 }, (_, i) => win('mac', 380 + i, { beforeStart: true, finishedAt: at(380 + i) }))

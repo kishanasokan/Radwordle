@@ -6,6 +6,7 @@ import { getChosenSystem, getDaySystems, getUnfinishedDays, loadDaySystems, setC
 import { subscribeToFeaturedRestores } from '@/lib/featuredStorage';
 import { getDayNumber } from '@/lib/gameLogic';
 import { puzzleOf, type OrganSystem } from '@/lib/organSystems';
+import { subscribeToSync } from '@/lib/sync/state';
 import type { FeaturedArchiveCase } from '@/types/featured';
 import ArchiveFilter, { type Filter } from './archive/ArchiveFilter';
 import ArchiveMonths from './archive/ArchiveMonths';
@@ -17,7 +18,8 @@ import PageHeader from './PageHeader';
 import Button from './ui/Button';
 
 // Counts how often the player came back to this tab. They may have played in another one, or left the
-// archive open overnight. Lost Featured Cases that are put back count too.
+// archive open overnight. Lost Featured Cases that are put back count too, and so does anything new from
+// the player's other devices.
 let returns = 0;
 function onReturn(update: () => void) {
   const look = () => {
@@ -28,10 +30,10 @@ function onReturn(update: () => void) {
     if (document.visibilityState === 'visible') look();
   };
   document.addEventListener('visibilitychange', handle);
-  const unsubscribe = subscribeToFeaturedRestores(look);
+  const unsubscribes = [subscribeToFeaturedRestores(look), subscribeToSync(look)];
   return () => {
     document.removeEventListener('visibilitychange', handle);
-    unsubscribe();
+    unsubscribes.forEach((unsubscribe) => unsubscribe());
   };
 }
 

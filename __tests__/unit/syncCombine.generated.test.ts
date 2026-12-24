@@ -1,7 +1,7 @@
 /**
  * The promise that sync never takes progress away (FEATURED_PLAN.md §9.3 and §9.9), on 1,000 made-up
  * players with up to 5 devices. Each device keeps its own stats with the site's real code. They play,
- * connect, disconnect, lose their connection and get cleared at random, and games arrive late.
+ * connect with everything or with only what is saved, disconnect, lose their connection and get cleared at random, and games arrive late.
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { combineProgress, type DayGame, type SyncFacts } from '@/lib/sync/combine'
@@ -16,7 +16,7 @@ const noon = (day: number) => Date.UTC(2025, 11, 29, 17) + day * 24 * 60 * MINUT
 
 setUpDeviceStorage()
 
-const count = { again: 0, cleared: 0, late: 0 }
+const count = { again: 0, cleared: 0, late: 0, onlySaved: 0, allAfterAll: 0 }
 
 /** Plays through one made-up player's weeks, and checks the promise each time a device connects. */
 function playThrough(seed: number, { alwaysConnected = false, devices: size = 0 } = {}) {
@@ -25,10 +25,13 @@ function playThrough(seed: number, { alwaysConnected = false, devices: size = 0 
   const devices = Array.from({ length: size || 1 + random.below(5) }, (_, i) => new Device(`device-${i}`, random))
   const combine = () => combineProgress(facts, LAST_DAY)
 
-  const connect = (device: Device, time: number) => {
+  const connect = (device: Device, time: number, onlySaved = false) => {
     const { daily: earlier, archive: earlierArchive } = combine()
-    if (facts.startingPoints.some(({ playerHash }) => playerHash === device.playerHash)) count.again++
-    device.connect(facts, time)
+    const isKnown = facts.startingPoints.some(({ playerHash }) => playerHash === device.playerHash)
+    if (isKnown) count.again++
+    if (onlySaved) count.onlySaved++
+    else if (isKnown && !device.hasBroughtAll) count.allAfterAll++
+    device.connect(facts, time, onlySaved)
 
     const { daily, archive } = combine()
     const own = device.stats
@@ -37,7 +40,8 @@ function playThrough(seed: number, { alwaysConnected = false, devices: size = 0 
       [earlier.gamesPlayed, earlier.gamesWon, earlier.currentStreak, earlier.maxStreak, earlierArchive.gamesPlayed, earlierArchive.gamesWon],
       [own.daily.gamesPlayed, own.daily.gamesWon, own.daily.currentStreak, own.daily.maxStreak, own.archive.gamesPlayed, own.archive.gamesWon],
     ]
-    if (device.wasCleared) {
+    if (onlySaved) atLeast.pop()
+    else if (device.wasCleared) {
       // Recovery counts archive games as dailies, so only the two together can be compared
       for (const row of [numbers, atLeast[1]]) row.splice(0, 6, row[0] + row[4], row[1] + row[5], row[2], row[3])
       atLeast.shift()
@@ -53,13 +57,13 @@ function playThrough(seed: number, { alwaysConnected = false, devices: size = 0 
     const isReleased = day >= RELEASE_DAY
     for (const device of random.shuffle(devices)) {
       const step = () => (time += 1 + random.below(20 * MINUTE))
-      if (isReleased && !device.isConnected && random.chance(0.1)) connect(device, step())
+      if (isReleased && !device.isConnected && random.chance(0.1)) connect(device, step(), random.chance(0.3))
       if (random.chance(0.6)) device.play('daily', day, step(), random)
       if (random.chance(0.3)) {
         const past = 280 + random.below(day - 280)
         if (!device.games.some((game) => game.day === past)) device.play('archive', past, step(), random)
       }
-      if (isReleased && !device.isConnected && random.chance(0.1)) connect(device, step())
+      if (isReleased && !device.isConnected && random.chance(0.1)) connect(device, step(), random.chance(0.3))
 
       // Older games don't always say how they were played
       if (!isReleased) for (const game of device.unsent) if (random.chance(0.05)) game.mode = 'unknown'
@@ -74,7 +78,7 @@ function playThrough(seed: number, { alwaysConnected = false, devices: size = 0 
     }
   }
   for (const device of devices) {
-    if (!device.isConnected) connect(device, noon(LAST_DAY + 1))
+    if (!device.isConnected || !device.hasBroughtAll || device.leftOut.length > 0) connect(device, noon(LAST_DAY + 1))
     facts.days.push(...device.unsent.splice(0))
   }
   return { random, facts, devices, combined: combine() }
@@ -118,6 +122,8 @@ describe(`${PLAYERS} made-up players`, () => {
     expect(count.again).toBeGreaterThan(500)
     expect(count.cleared).toBeGreaterThan(200)
     expect(count.late).toBeGreaterThan(2000)
+    expect(count.onlySaved).toBeGreaterThan(300)
+    expect(count.allAfterAll).toBeGreaterThan(200)
   })
 
   it('end with every game counted once', () => {

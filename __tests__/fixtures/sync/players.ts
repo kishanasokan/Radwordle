@@ -36,10 +36,16 @@ export function setUpDeviceStorage() {
   afterAll(() => vi.unstubAllGlobals())
 }
 
+const getNoStats = () => ({ gamesPlayed: 0, gamesWon: 0, currentStreak: 0, maxStreak: 0, guessDistribution: {} })
+
 export class Device {
   storage = new Map<string, string>()
   games: DayGame[] = []
   unsent: DayGame[] = []
+  /** Games that "Use only my saved progress" left out, until the device brings everything. */
+  leftOut: DayGame[] = []
+  hasBroughtAll = false
+  modes = new Map<DayGame, 'daily' | 'archive'>()
   isConnected = false
   wasCleared = false
   /** Stats from before the site kept game days. */
@@ -79,21 +85,33 @@ export class Device {
     this.use(() => (mode === 'daily' ? updateStatistics(won, guessCount, day) : updateArchiveStatistics(won, guessCount)))
     const game: DayGame = { playerHash: this.playerHash, mode, day, finished: true, won, guessCount, finishedAt, beforeStart: false }
     this.games.push(game)
+    this.modes.set(game, mode)
     this.unsent.push(game)
   }
 
-  /** Sends its stats and every game that hasn't been sent, in one go. */
-  connect(facts: SyncFacts, connectedAt: number) {
-    const { daily, archive } = this.stats
-    facts.startingPoints.push({ playerHash: this.playerHash, connectedAt, daily, archive, guessTime: { seconds: 0, guesses: 0 } })
-    facts.days.push(...this.unsent.map((game) => ({ ...game, beforeStart: true })))
-    this.unsent = []
+  /** Sends its stats and every game that hasn't been sent, in one go. With `onlySaved` it brings nothing. */
+  connect(facts: SyncFacts, connectedAt: number, onlySaved = false) {
+    const guessTime = { seconds: 0, guesses: 0 }
     this.isConnected = true
+    if (onlySaved) {
+      const none = { gamesPlayed: 0, gamesWon: 0, guessDistribution: {} }
+      facts.startingPoints.push({ playerHash: this.playerHash, connectedAt, daily: { ...none, currentStreak: 0, maxStreak: 0 }, archive: none, guessTime })
+      this.leftOut.push(...this.unsent.splice(0))
+      return
+    }
+    const { daily, archive } = this.stats
+    facts.startingPoints.push({ playerHash: this.playerHash, connectedAt, daily, archive, guessTime })
+    facts.days.push(...[...this.leftOut.splice(0), ...this.unsent.splice(0)].map((game) => ({ ...game, beforeStart: true })))
+    this.hasBroughtAll = true
   }
 
   /** The browser is cleared, and the site's own recovery brings the stats back from the results. */
   clear() {
     this.storage = new Map()
+    // Stats from before the site kept game days are in no result. If they were never brought, they are gone
+    if (!this.hasBroughtAll) this.before = { daily: getNoStats(), archive: getNoStats() }
+    // From now on the results say how these were played, and not the game days
+    for (const game of this.leftOut) game.mode = this.modes.get(game)!
     const results = this.games.map((game) => ({ puzzle_number: game.day + 1, won: game.won, guess_count: game.guessCount, played_at: '' }))
     const recovered = calculateStatsFromResults(results, Object.fromEntries(this.games.map(({ day }) => [day + 1, day])))
     this.use(() => saveStatistics({ ...recovered, lastPlayedDay: recovered.lastPlayedDay ?? undefined }))

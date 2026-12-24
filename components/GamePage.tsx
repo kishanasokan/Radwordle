@@ -13,11 +13,14 @@ import StatsModal from './StatsModal';
 import FeedbackModal from './FeedbackModal';
 import ImageZoomModal from './ImageZoomModal';
 import FeaturedPopup from './featured/FeaturedPopup';
+import { useSyncChanges } from '@/hooks/useDisplayStatistics';
 import { useFeaturedLink } from '@/hooks/useFeaturedLink';
 import { useFeaturedPrompts } from '@/hooks/useFeaturedPrompts';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { useSound } from '@/hooks/useSound';
-import { GameState, getStatistics, Statistics } from '@/lib/localStorage';
+import { useSyncedGame } from '@/hooks/useSyncedGame';
+import { GameState, Statistics } from '@/lib/localStorage';
+import { getDisplayStatistics } from '@/lib/sync/display';
 import type { CaseIntro, NewestCase } from '@/types/featured';
 
 interface GamePageProps {
@@ -72,28 +75,32 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
     guessDistribution: {},
   });
 
-  // Load stats on mount and when game state changes
+  // Load stats on mount and when game state changes, here or on another device
+  const syncChanges = useSyncChanges();
   useEffect(() => {
     // Wrap in Promise to avoid synchronous setState in effect
     Promise.resolve().then(() => {
-      setStats(getStatistics());
+      setStats(getDisplayStatistics());
     });
-  }, [gameState?.isComplete]);
+  }, [gameState?.isComplete, syncChanges]);
 
   // How many guesses a restored game already had, so only new ones animate and are read out
   const [restoredGuesses, setRestoredGuesses] = useState<number | null>(null);
-  const gameLoaded = useRef(false);
+  const { reloads, onChange: onSyncedChange } = useSyncedGame(dayNumber, isArchive);
+  /** Which start of the game that was: it starts over when it arrives from another device. */
+  const loadedGame = useRef<number | null>(null);
 
   // The annotated image is only downloaded once the player is about to guess
   const [guessBoxFocused, setGuessBoxFocused] = useState(false);
 
   const handleGameStateChange = useCallback((state: GameState) => {
     setGameState(state);
-    if (!gameLoaded.current) {
+    if (loadedGame.current !== reloads) {
       setRestoredGuesses(state.guesses.length);
-      gameLoaded.current = true;
+      loadedGame.current = reloads;
     }
-  }, []);
+    onSyncedChange(state);
+  }, [reloads, onSyncedChange]);
 
   const guessCount = gameState?.guesses.length ?? 0;
   const hasNewGuess = restoredGuesses !== null && guessCount > restoredGuesses;
@@ -246,6 +253,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
 
             {/* Input and Submit */}
             <GameClient
+              key={reloads}
               conditions={conditions}
               dayNumber={dayNumber}
               puzzleNumber={puzzle.puzzle_number}

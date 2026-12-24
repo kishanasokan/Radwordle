@@ -1,7 +1,8 @@
 import type { FeaturedArchiveCase } from '@/types/featured';
-import { getFeaturedGame, getFeaturedStatistics } from './featuredStorage';
+import { getFeaturedGame } from './featuredStorage';
 import { dayNumberToDate, weekStart } from './gameLogic';
-import { getGameState, getStatistics } from './localStorage';
+import { getGameState } from './localStorage';
+import { getDisplayFeaturedStatistics, getDisplayStatistics } from './sync/display';
 
 /** What the archive page shows: the player's finished games, and the calendar around them. It only reads. */
 
@@ -42,8 +43,8 @@ export function readArchiveProgress(today: number, cases: FeaturedArchiveCase[])
   return {
     days: readFinishedDays(today),
     cases: finishedCases,
-    streak: getStatistics().currentStreak,
-    weeklyStreak: getFeaturedStatistics(today).weeklyStreak,
+    streak: getDisplayStatistics().currentStreak,
+    weeklyStreak: getDisplayFeaturedStatistics(today).weeklyStreak,
   };
 }
 

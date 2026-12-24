@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Copy, ExternalLink, Share2 } from 'lucide-react';
+import { useDisplayFeaturedStatistics } from '@/hooks/useDisplayStatistics';
 import { FEATURED_GUESSES, type FeaturedStage } from '@/hooks/useFeaturedGame';
 import { getCaseStats } from '@/lib/featured';
-import { getFeaturedStatistics } from '@/lib/featuredStorage';
 import { copyText, featuredShareText, shareText } from '@/lib/share';
 import { calculatePuzzlePercentile } from '@/lib/supabase';
 import type { FeaturedCase, FeaturedCaseStats, FeaturedGuess, FeaturedSeries } from '@/types/featured';
@@ -93,7 +93,7 @@ interface FeaturedResultsModalProps {
  */
 export default function FeaturedResultsModal({ featuredCase, guesses, won, stages, animate, today, onClose }: FeaturedResultsModalProps) {
   const { case_number, answer, citation, radiopaedia_url, series } = featuredCase;
-  const [stats] = useState(() => getFeaturedStatistics(today));
+  const stats = useDisplayFeaturedStatistics(today);
   const [copyState, setCopyState] = useState<keyof typeof COPY_LABELS>('idle');
   const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(copyTimer.current), []);

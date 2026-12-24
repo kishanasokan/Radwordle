@@ -45,12 +45,24 @@ export interface FeaturedGame {
   lastPictureNo?: number;
   /** The image each picture was left on, counted from 0. A picture not opened yet isn't here. */
   slices: Record<number, number>;
+  /** Finished on another device of the player and brought here by sync, so not in this device's own stats. */
+  fromOtherDevice?: true;
 }
 
 export function getFeaturedGame(caseNumber: number): FeaturedGame | null {
   const game = read<FeaturedGame>(CASE_PREFIX + caseNumber);
   return Array.isArray(game?.guesses) && game.slices ? game : null;
 }
+
+/** Every case on this device that was opened. */
+export const getFeaturedGames = (): { caseNumber: number; game: FeaturedGame }[] =>
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith(CASE_PREFIX))
+    .flatMap((key) => {
+      const caseNumber = Number(key.slice(CASE_PREFIX.length));
+      const game = getFeaturedGame(caseNumber);
+      return game ? [{ caseNumber, game }] : [];
+    });
 
 /**
  * Whether the game was started in the case's own week, however late it was finished. A device whose
@@ -97,16 +109,11 @@ export interface FeaturedStatistics {
   lastLiveSolvedRelease: number | null;
 }
 
-/** The outcome of every finished game on this device. */
-function getOutcomes(): FeaturedOutcome[] {
-  return Object.keys(localStorage)
-    .filter((key) => key.startsWith(CASE_PREFIX))
-    .flatMap((key) => {
-      const game = getFeaturedGame(Number(key.slice(CASE_PREFIX.length)));
-      if (!game?.finished) return [];
-      return [{ releaseDay: game.releaseDay, won: game.won, guessCount: game.guesses.length, playedLive: isPlayedLive(game) }];
-    });
-}
+/** The outcome of every game that was finished on this device. */
+const getOutcomes = (): FeaturedOutcome[] =>
+  getFeaturedGames()
+    .filter(({ game }) => game.finished && !game.fromOtherDevice)
+    .map(({ game }) => ({ releaseDay: game.releaseDay, won: game.won, guessCount: game.guesses.length, playedLive: isPlayedLive(game) }));
 
 /**
  * The stats after these games, in whatever order they were finished: a game started on Saturday can
@@ -159,11 +166,17 @@ export function getFeaturedStatisticsOn(today: number, stats: FeaturedStatistics
 /** Whether this device knows the player's stats, even if they are all 0. */
 export const hasFeaturedStatistics = () => read(STATISTICS_KEY) !== null;
 
-let restores = 0;
+/** How often each case was put back on this page. */
+const restores = new Map<number, number>();
 const onRestore = new Set<() => void>();
 
-/** For useSyncExternalStore: goes up when lost games are put back, so an open page can show them. */
-export const getFeaturedRestores = () => restores;
+function tellRestored(caseNumbers: number[]) {
+  for (const caseNumber of caseNumbers) restores.set(caseNumber, getFeaturedRestores(caseNumber) + 1);
+  onRestore.forEach((update) => update());
+}
+
+/** For useSyncExternalStore: goes up when this case is put back or arrives from another device, so its open page can show it. */
+export const getFeaturedRestores = (caseNumber: number) => restores.get(caseNumber) ?? 0;
 export function subscribeToFeaturedRestores(update: () => void) {
   onRestore.add(update);
   return () => void onRestore.delete(update);
@@ -200,8 +213,33 @@ export function restoreFeaturedGames(results: FeaturedPlayerResult[]): boolean {
   // Also when nothing was lost: with zeros saved, the site doesn't look again. Stats that are there stay
   if (restored.length > 0 || !hasFeaturedStatistics()) write(STATISTICS_KEY, workOutStatistics(getOutcomes()));
   if (restored.length === 0) return false;
-  restores += 1;
-  onRestore.forEach((update) => update());
+  tellRestored(restored.map(({ case_number }) => case_number));
+  return true;
+}
+
+/**
+ * Saves a game that sync brought: a case this device doesn't have, or one it hasn't finished and that
+ * went further elsewhere. A finished case keeps its result. It only gets the names of its guesses, if they
+ * were lost and this is the same result. Returns whether it wrote anything.
+ */
+export function placeFeaturedGame(caseNumber: number, game: FeaturedGame): boolean {
+  const key = CASE_PREFIX + caseNumber;
+  const saved = getFeaturedGame(caseNumber);
+  if (!saved && localStorage.getItem(key) !== null) return false; // it can't be read
+  const { guesses, finished, won } = game;
+  const hasNames = ({ guesses }: FeaturedGame) => guesses.every(({ name }) => name);
+
+  let next: FeaturedGame = { ...game, lastPictureNo: saved?.lastPictureNo, slices: saved?.slices ?? {} };
+  if (saved?.finished) {
+    const isSameResult = finished && won === saved.won && guesses.length === saved.guesses.length;
+    if (!isSameResult || hasNames(saved) || !hasNames(game)) return false;
+    next = { ...saved, guesses };
+  } else if (saved && !finished && guesses.length <= saved.guesses.length) return false;
+  if (!write(key, next)) return false;
+
+  // Only this device's own cases count in its stats
+  if (finished && !next.fromOtherDevice) write(STATISTICS_KEY, workOutStatistics(getOutcomes()));
+  tellRestored([caseNumber]);
   return true;
 }
 
