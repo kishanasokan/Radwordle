@@ -26,7 +26,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] S01 Combining rules
 - [x] S02 Sync database and server routes. **Its migration isn't on the live database yet:** that waits for a backup and Kishan's approval (§4.4)
 - [x] S03 Sync on the device
-- [ ] S04 Save progress page and sync codes
+- [x] S04 Save progress page and sync codes. **Kishan still has to look at** the page on a phone and on desktop, and approve its privacy text
 - [ ] S05 Google sign-in
 - [x] S06 Privacy page
 - [x] A01 Organ system data (loaded in C17)
@@ -617,7 +617,7 @@ Never modify or delete existing stats keys or tables.
 - **Build:** `SyncProvider`, the play log, sending and fetching, `getDisplayStatistics()`, the on/off setting.
 - **Done when:** every proof in §9.9 that applies to this chunk passes, and the stats guard passes unchanged for a player who isn't connected, with no sync requests sent. When connected, the two stats keys change only through that device's own play. Playwright runs two browsers through: win on one and see it on the other, start on one and finish on the other, both offline on the same day, a recovered browser, an old result opened from the archive (adds nothing), and a server that is down (the game plays normally).
 - **In code:** `lib/sync/` (what each file does is at the top of it), `hooks/useSyncedGame.ts` for the daily and archive game, `hooks/useFeaturedGame.ts` for the Featured Case, `hooks/useDisplayStatistics.ts`, `components/SyncProvider.tsx`. How it works and what S04 needs to know is in §9.6.
-  - `/dev/sync` connects and disconnects a browser until S04 makes the real page. `pnpm dev:fake` and `pnpm dev:phone` save to a Postgres inside the command, so a phone and a computer can be tried together. It is empty again when the command stops.
+  - `pnpm dev:fake` and `pnpm dev:phone` save to a Postgres inside the command, so a phone and a computer can be tried together. It is empty again when the command stops.
   - `__tests__/integration/syncDevice.test.ts` stops the page or the server at every step. `syncDevice.generated.test.ts` plays made-up players on several devices: 12 in CI, or as many as `SYNC_PLAYERS` says.
 
 ### S04 Save progress page and sync codes
@@ -625,6 +625,8 @@ Never modify or delete existing stats keys or tables.
 - **Read:** §9.9, §9.1, §9.3 (shared computers), §9.7.
 - **Build:** `/sync` with every state in §9.7 except the Google buttons, the top bar and menu items, and the line in the stats modal. Keep `/sync` out of the sitemap and search engines.
 - **Done when:** every proof in §9.9 that applies to this chunk passes, and Kishan approves the page on a phone and on desktop. Playwright covers create, connect, combine, use only saved progress, change the code (the old one stops working), remove a device, disconnect (its own numbers return) and delete.
+- **In code:** `app/sync/page.tsx` and `components/sync/`, where `SavePage.tsx` has the steps. `lib/sync/manage.ts` has what a connected device can do with the saved progress, `hooks/useConnection.ts` tells a component about the connection. What S05 needs to know is in §9.7.
+  - `e2e/tests/save-progress.spec.ts` plays all of it with two browsers. Other tests connect a browser with `e2e/fixtures/syncDevices.ts`.
 
 ### S05 Google sign-in
 - **Effort:** extra high. **Needs:** S04, and Kishan's Google setup (§8, item 5).
@@ -833,7 +835,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 - A game of another device whose guesses aren't known counts in the numbers but isn't saved as a day, because the daily can't show it.
 - A device connects only when its player ID is in localStorage, or nowhere at all. If it is only in the cookie or IndexedDB, the daily's recovery isn't done yet, and connecting would put the ID back too early.
 - If the server's answer is about another profile (two were combined) or older than the last one (a backup was put back), the device fetches everything again and replaces its copy.
-- **S04 uses** `lookUpCode()`, `createCode()`, `connectWithCode()` and `disconnect()` in `lib/sync/connect.ts`. Each gives `{ ok: true }` or a reason to show. `getConnection()` has the devices and the code's name, and `subscribeToSync()` says when they changed. "Try again" is `syncNow()`.
+- **S04 uses** `lookUpCode()`, `createCode()`, `connectWithCode()` and `disconnect()` in `lib/sync/connect.ts`. Each gives `{ ok: true }` or a reason to show. `getConnection()` has the devices and the code's name, and `subscribeToSync()` says when they changed. "Try again" is `syncAgain()`, which also asks within the minute.
 - **S04 must** not offer `connectWithCode()` before the player has chosen, after `lookUpCode()`, between "Combine them" and "Use only my saved progress". `disconnect()` first sends what is left, and answers `unreachable` when it can't: say so, and that nothing is lost.
 
 ### 9.7 The page and its buttons
@@ -853,13 +855,21 @@ The second choice connects the device with a zero starting point and doesn't upl
 - **Delete saved progress** asks for confirmation, says every device goes back to its own stats and combined numbers are lost, says it can be restored for 30 days, and suggests downloading a copy (JSON) first.
 - Keyboard and screen-reader friendly: real labels, focus moved to each new state's title, status messages in an `aria-live` region.
 
+**In code (S04):**
+- One step at a time takes the place of the whole page, also the questions before disconnecting or deleting. There are no popups. A step is a component in `components/sync/` that puts its title in `Step.tsx`, which moves the focus. The texts for everything that can fail are in `words.ts`.
+- The question from §9.3 is asked every time, also on a device without any games.
+- Deleting and downloading first send what is left. If that fails, nothing is deleted and the page says so.
+- A code is only ever in the server's answer and on the page. The device keeps the chosen part alone.
+- While sync is off, `/sync` doesn't exist and nothing links to it.
+- **S05 adds** the Google button to `NotConnected.tsx` and "Add Google" to `Connected.tsx`. The server already sends `googleHint`. The page says that a lost code can't be read by anyone: suggest adding Google there (§9.9).
+
 ### 9.8 Privacy
 The privacy policy says game data "never leaves your device unless you choose to share your results", while finished games are already sent with an anonymous ID. Correct that sentence, and add what sync stores, why, for how long (until the player deletes it, then 30 more days) and how to delete it. The policy is a popup today. Google needs a public address on the same site, so give it its own page, `/privacy`, and keep the popup link working. Kishan approves the wording.
 
 The text is in `components/PrivacyPolicyContent.tsx`, the one copy for the page and the popup. It describes only what the site does today. **Each chunk that changes what is saved, sent or shared updates it in its own PR,** and Kishan approves the new wording with that step: C11 (Featured Case results), D03 (the sound setting), S03 and S04 (sync, and how to delete it), S05 (Google sign-in). C19 sets the date at the top to the launch day.
 
 ### 9.9 Never losing progress
-Kishan's rule: **no player may lose progress, ever.** Kishan approved the exception in §9.2 on that condition. If any test below fails, sync doesn't ship: `NEXT_PUBLIC_SYNC_ENABLED` stays off, and the rest of the launch goes ahead without it.
+Kishan's rule: **no player may lose progress, ever.** Kishan approved the exception in §9.2 on that condition. If any test below fails, sync doesn't ship: `NEXT_PUBLIC_SYNC_ENABLED` stays off, and the rest of the launch goes ahead without it. The privacy policy then needs its text about Save progress taken out.
 
 **On the device**
 - Before the first connection writes anything, copy every existing `radiordle_*` value into one new key, `radiordle_sync_backup`, and read it back to check it. If that fails (storage full, private browsing), don't connect, and change nothing. The copy is never overwritten or removed by the site.
@@ -964,7 +974,7 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 - **Desktop, 72 px:** left Archive (amber text), Stats, **Save progress** (built by §9); centre wordmark; right sound button, About, Feedback, Featured Case (purple, C13). Up to 1180 px wide the left buttons show icons only.
 - **Phone, 64 px:** left menu, centre wordmark, right Featured. The **sound button** sits at the right of the "What's the Diagnosis?" line. Menu order: Archive, Save progress, Install, Stats, About, Feedback. The prototype leaves out Install; keep it.
 - The sound button is always visible, so muting is one tap on every game screen. The Featured header has the same buttons with "Daily puzzle" on the right.
-- `TopBar` shows a button only when its page exists. S04 passes `saveProgressHref`, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. About, Install and Privacy use `PageHeader`: a Back to Game button in the same frame (`HeaderBar`). So does the archive, whose name takes the place of the wordmark under 1024 px.
+- `TopBar` shows a button only when its page exists. "Save progress" shows while sync is on, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. About, Install and Privacy use `PageHeader`: a Back to Game button in the same frame (`HeaderBar`). So does the archive, whose name takes the place of the wordmark under 1024 px.
 
 ### 11.4 Daily game, desktop (D05)
 From 1024 px wide, two columns, vertically centred, 44 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.

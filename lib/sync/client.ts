@@ -112,6 +112,19 @@ export function isProgress(body: Partial<SavedProgress> | null): body is SavedPr
   );
 }
 
+/** Only what a copy of the progress has. The answer to a new profile also has its code, which must not stay on the device. */
+const readProgress = ({ rev, more, createdAt, deletedAt, codeName, googleHint, devices, startingPoints, games }: SavedProgress): SavedProgress => ({
+  rev,
+  more,
+  createdAt,
+  deletedAt,
+  codeName,
+  googleHint,
+  devices,
+  startingPoints,
+  games,
+});
+
 /** Adds what is new to the copy. Everything may arrive twice, or after something newer. */
 export function mergeProgress(saved: SavedProgress, news: SavedProgress): SavedProgress {
   const startingPoints = new Map([...saved.startingPoints, ...news.startingPoints].map((start) => [start.id, start]));
@@ -136,7 +149,7 @@ export async function complete(reply: Reply | null, asked: number, copy: SavedPr
   for (;;) {
     if (reply?.status === 401) return 'disconnected';
     if (reply?.status !== 200 || !isProgress(reply.body)) return null;
-    const news = reply.body;
+    const news = readProgress(reply.body);
     if (copy && (news.createdAt !== copy.createdAt || news.rev < asked)) {
       // The player's profile became part of another one, or an older copy of the database was put back.
       // What this device has isn't a start for that, so it fetches everything again
@@ -171,6 +184,11 @@ function getGamesToSend(connection: Connection): { game: SentGame; logged?: stri
 }
 
 let lastTry = 0;
+let failedAt = 0;
+let isAskedFor = false;
+
+/** Whether the last try didn't reach the server. Only the page about sync tells the player. */
+export const hasSyncFailed = () => failedAt > (getConnection()?.syncedAt ?? Infinity);
 
 /** One request, or none when there is nothing to send and the last answer is from less than a minute ago. */
 async function exchange(): Promise<boolean> {
@@ -178,7 +196,8 @@ async function exchange(): Promise<boolean> {
   if (!connection) return true;
   const toSend = getGamesToSend(connection);
   const age = Date.now() - Math.max(connection.syncedAt, lastTry);
-  if (toSend.length === 0 && age >= 0 && age < FETCH_AGAIN_MS) return true;
+  if (toSend.length === 0 && age >= 0 && age < FETCH_AGAIN_MS && !isAskedFor) return true;
+  isAskedFor = false;
   lastTry = Date.now();
 
   const after = connection.saved.rev;
@@ -194,7 +213,12 @@ async function exchange(): Promise<boolean> {
     forgetConnection({ isNews: true });
     return true;
   }
-  if (!received) return false;
+  if (!received) {
+    failedAt = Date.now();
+    notify();
+    return false;
+  }
+  failedAt = 0;
 
   toSend.filter((_, i) => (reply!.body as Partial<SentAnswer>).refused?.includes(i)).forEach((sent) => refused.add(sentKey(sent)));
   const saved = received.isNewStart ? received.copy : mergeProgress(current.saved, received.copy);
@@ -231,6 +255,12 @@ export async function syncNow(): Promise<boolean> {
   } finally {
     running = null;
   }
+}
+
+/** "Try again": the same, but it asks the server even when it did so a moment ago. */
+export function syncAgain(): Promise<boolean> {
+  isAskedFor = true;
+  return syncNow();
 }
 
 function syncSoon(delay: number) {

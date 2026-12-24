@@ -47,6 +47,7 @@
   --purple-edge: #4a2a85;
   --case-bar: #5a369f; /* the bar that names the Featured Case */
   --wipe: #3a1f6b; /* covers the page between the daily and the Featured Case */
+  --error-edge: #5c2828; /* the button that deletes something */
   --teal: #5fc2a2; /* the path of pictures that are open */
   --graph-won: #4f9179; /* the bar of the game just won */
   --ink: #1a1a1a;
@@ -83,6 +84,7 @@ html:has(> body > [data-mode='featured']) {
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-error: var(--color-error);
+  --color-error-edge: var(--error-edge);
   --color-ring-success: var(--color-ring-success);
   --color-ring-warning: var(--color-ring-warning);
   --color-ring-error: var(--color-ring-error);

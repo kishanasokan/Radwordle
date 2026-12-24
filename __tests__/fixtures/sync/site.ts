@@ -66,9 +66,10 @@ export class SiteDevice {
     const page = new Page(this, options.stopAt ?? Infinity, options.what ?? 'page')
     page.use()
     vi.resetModules()
-    const [client, connect, display, state, games, storage, featured, log] = await Promise.all([
+    const [client, connect, manage, display, state, games, storage, featured, log] = await Promise.all([
       import('@/lib/sync/client'),
       import('@/lib/sync/connect'),
+      import('@/lib/sync/manage'),
       import('@/lib/sync/display'),
       import('@/lib/sync/state'),
       import('@/lib/sync/deviceGames'),
@@ -76,7 +77,7 @@ export class SiteDevice {
       import('@/lib/featuredStorage'),
       import('@/lib/sync/playLog'),
     ])
-    page.code = { ...client, ...connect, ...display, ...state, ...games, ...storage, ...featured, ...log }
+    page.code = { ...client, ...connect, ...manage, ...display, ...state, ...games, ...storage, ...featured, ...log }
     return page
   }
 
@@ -90,6 +91,7 @@ export class SiteDevice {
 
 type Code = typeof import('@/lib/sync/client') &
   typeof import('@/lib/sync/connect') &
+  typeof import('@/lib/sync/manage') &
   typeof import('@/lib/sync/display') &
   typeof import('@/lib/sync/state') &
   typeof import('@/lib/sync/deviceGames') &

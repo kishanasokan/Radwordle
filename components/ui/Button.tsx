@@ -5,7 +5,8 @@ import type { ComponentProps, ReactNode } from 'react';
  * Button: a flat face on a solid 4px bottom edge, which it presses into.
  *
  * Amber is the main action, purple leads to the Featured Case, pale leads to a page about the case on
- * another site, quiet is everything else. Renders a `<Link>` when `href` is given. Sizes are final on-screen sizes, whatever the page zoom.
+ * another site, red deletes something, quiet is everything else. While `aria-disabled`, a button keeps
+ * the focus and does nothing. Renders a `<Link>` when `href` is given. Sizes are final on-screen sizes, whatever the page zoom.
  *
  * Only the face moves. The outer element keeps its place, so the button can't slip out from under
  * the pointer while it is pressed.
@@ -14,6 +15,7 @@ const VARIANTS = {
   amber: { face: 'bg-amber text-ink', edge: 'before:bg-amber-edge' },
   purple: { face: 'bg-purple text-white', edge: 'before:bg-purple-edge' },
   pale: { face: 'bg-pale text-pale-ink', edge: 'before:bg-pale-edge' },
+  red: { face: 'bg-error text-white', edge: 'before:bg-error-edge' },
   quiet: { face: 'bg-quiet text-white', edge: 'before:bg-quiet-edge' },
 };
 
@@ -45,7 +47,8 @@ export default function Button({
   const outerClass =
     'actual-size group relative inline-block pb-1 rounded-xl cursor-pointer select-none touch-manipulation ' +
     'before:absolute before:inset-x-0 before:top-1 before:bottom-0 before:rounded-xl ' +
-    `disabled:opacity-50 disabled:pointer-events-none ${edge} ${className}`;
+    'disabled:opacity-50 disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:pointer-events-none ' +
+    `${edge} ${className}`;
 
   const inner = (
     <span

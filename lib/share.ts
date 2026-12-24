@@ -34,6 +34,18 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** Saves a text as a file on the player's device. */
+export function downloadText(fileName: string, text: string, type = 'text/plain'): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Safari still needs the address after the click
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
 /** Opens the device's share sheet. Returns false when there is none, so the caller can copy the text instead. */
 export async function shareText(text: string): Promise<boolean> {
   if (!navigator.share) return false;

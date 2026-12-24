@@ -1,5 +1,6 @@
+import { readCodeName } from '@/lib/sync/codeName';
 import { createWithCode, deleteProfile } from '@/lib/sync/server/database';
-import { hashKey, makeCode, readCodeName } from '@/lib/sync/server/keys';
+import { hashKey, makeCode } from '@/lib/sync/server/keys';
 import { readNewDevice } from '@/lib/sync/server/newDevice';
 import { BadRequest } from '@/lib/sync/server/read';
 import { answerDevice, answerDisconnected, getToken, syncChange } from '@/lib/sync/server/route';

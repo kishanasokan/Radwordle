@@ -27,7 +27,9 @@ export type Failure =
   | 'too-many-tries'
   /** The chosen part of a new code needs 3 to 20 letters, numbers or hyphens. */
   | 'wrong-name'
-  | 'already-connected';
+  | 'already-connected'
+  /** The server says that this device isn't connected any more. */
+  | 'disconnected';
 export type Failed = { ok: false; reason: Failure };
 const fail = (reason: Failure): Failed => ({ ok: false, reason });
 

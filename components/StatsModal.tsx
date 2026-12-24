@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { useConnection } from '@/hooks/useConnection';
 import { useDisplayFeaturedStatistics } from '@/hooks/useDisplayStatistics';
 import { useSound } from '@/hooks/useSound';
 import { Statistics } from '@/lib/localStorage';
 import { getGlobalStats, calculatePercentileBeat, GlobalStats } from '@/lib/supabase';
+import { isSyncOn } from '@/lib/sync/state';
 import { FeaturedDistribution, FeaturedStatRow } from './featured/FeaturedNumbers';
 import HowYouCompare, { winRate } from './HowYouCompare';
 import Button from './ui/Button';
@@ -12,6 +15,9 @@ import GuessDistribution from './ui/GuessDistribution';
 import ModalShell from './ui/ModalShell';
 import StatRow from './ui/StatRow';
 import ViewSwitch from './ui/ViewSwitch';
+
+/** Someone who has played this much has something to lose. */
+const MIN_GAMES_TO_SAVE = 5;
 
 type View = 'daily' | 'featured';
 
@@ -48,6 +54,7 @@ interface StatsModalProps {
 
 export default function StatsModal({ isOpen, onClose, stats, hasFeatured = false }: StatsModalProps) {
   const { play } = useSound();
+  const isConnected = !!useConnection();
   const [view, setView] = useState<View>('daily');
   // The popup keeps its height when the view changes, so the switch stays under the pointer
   const content = useRef<HTMLDivElement>(null);
@@ -124,6 +131,15 @@ export default function StatsModal({ isOpen, onClose, stats, hasFeatured = false
                 />
               )}
             </>
+          )}
+
+          {isSyncOn() && !isConnected && stats.gamesPlayed >= MIN_GAMES_TO_SAVE && (
+            <p className="text-center text-[14px] leading-[1.5] text-muted">
+              Playing on another device?{' '}
+              <Link href="/sync" prefetch={false} className="underline underline-offset-2 hover:text-white">
+                Save your progress
+              </Link>
+            </p>
           )}
 
           <Button size="lg" variant="quiet" onClick={close} className="mt-auto">

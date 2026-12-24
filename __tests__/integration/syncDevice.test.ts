@@ -53,6 +53,7 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 beforeEach(async () => {
+  vi.clearAllTimers() // of the pages of the test before
   site.isDown = false
   site.results = site.results.filter(({ played_at }) => Date.parse(played_at) < noon(TODAY))
   await setTime(noon(TODAY))
@@ -180,6 +181,17 @@ describe('connecting', () => {
     const { phone } = await connectBoth()
     const { values } = JSON.parse(phone.storage.get('radiordle_sync_backup')!)
     expect(new Map(Object.entries(values))).toEqual(phoneBefore.storage)
+  })
+
+  it('keeps no code on a device', async () => {
+    const { phone, phonePage, laptop, code } = await connectBoth()
+    const made = await phonePage.run((site) => site.replaceCode())
+    if (!made?.ok) throw new Error(`No new code: ${made?.reason}`)
+    for (const { storage } of [phone, laptop]) {
+      const everything = JSON.stringify([...storage])
+      expect(everything).toContain('TEST')
+      for (const secret of [code, made.code]) expect(everything).not.toContain(secret.slice(-14))
+    }
   })
 
   it('with “Use only my saved progress” brings nothing, and the device keeps it', async () => {
@@ -357,6 +369,113 @@ describe('the page or the server stops at every step', () => {
   })
 })
 
+describe('the page or the server stops at every step', () => {
+  // The same connected pair each time, with a game on the laptop that wasn't sent yet
+  const WITH_TODAY = { played: 15, won: 14, streak: 6, best: 6 }
+  const LAPTOP_WITH_TODAY = { played: 6, won: 6, streak: 6, best: 6 }
+  async function openLaptop(options?: Parameters<SiteDevice['open']>[0]) {
+    const both = await connectBoth()
+    await wait(2)
+    const page = await both.laptop.open(options)
+    page.play('daily', TODAY, 4)
+    return { ...both, page }
+  }
+  async function startAgain(device: SiteDevice) {
+    site.isDown = false
+    await wait(2)
+    const page = await device.open()
+    await page.start()
+    return page
+  }
+
+  it('of deleting the saved progress, which the code can bring back whole', async () => {
+    const remove = async (options?: Parameters<SiteDevice['open']>[0]) => {
+      const laptop = await openLaptop(options)
+      return { ...laptop, result: await laptop.page.run((site) => site.deleteProgress()) }
+    }
+    await stopAtEveryStep(async () => (await remove()).page.steps, async (options) => {
+      const { laptop, phone, code } = await remove(options)
+      const again = await startAgain(laptop)
+      if (again.code.getConnection()) expect(await again.run((site) => site.deleteProgress())).toEqual({ ok: true })
+      expect(again.numbers).toEqual(LAPTOP_WITH_TODAY)
+      expectKept(laptop, laptopBefore.storage, { played: [TODAY] })
+
+      const phonePage = await startAgain(phone)
+      expect(phonePage.code.getConnection()).toBeNull()
+      expect(phonePage.code.hasDisconnectNews()).toBe(true)
+      expect(phonePage.numbers).toEqual(PHONE)
+      expectKept(phone, phoneBefore.storage)
+
+      expect(await phonePage.run((site) => site.connectWithCode(code, { onlySaved: false }))).toEqual({ ok: false, reason: 'deleted' })
+      expect(await phonePage.run((site) => site.connectWithCode(code, { onlySaved: false, restore: true }))).toEqual({ ok: true })
+      expect(phonePage.numbers).toEqual(WITH_TODAY)
+      expect(await again.run((site) => site.connectWithCode(code, { onlySaved: false }))).toEqual({ ok: true })
+      expect(again.numbers).toEqual(WITH_TODAY)
+    })
+  }, 60_000)
+
+  it('of making a new code', async () => {
+    const replace = async (options?: Parameters<SiteDevice['open']>[0]) => {
+      const laptop = await openLaptop(options)
+      return { ...laptop, result: await laptop.page.run((site) => site.replaceCode()) }
+    }
+    await stopAtEveryStep(async () => (await replace()).page.steps, async (options) => {
+      const { laptop, phone, code } = await replace(options)
+      // Whatever became of the first try, a connected device can always make another one
+      const again = await startAgain(laptop)
+      expect(again.numbers).toEqual(WITH_TODAY)
+      const made = await again.run((site) => site.replaceCode())
+      if (!made?.ok) throw new Error(`No new code: ${made?.reason}`)
+      expect((await startAgain(phone)).numbers).toEqual(WITH_TODAY)
+
+      const tablet = await new SiteDevice('tablet').open()
+      expect(await tablet.run((site) => site.lookUpCode(code))).toEqual({ ok: false, reason: 'wrong-code' })
+      expect(await tablet.run((site) => site.connectWithCode(made.code, { onlySaved: false }))).toEqual({ ok: true })
+      expect(tablet.numbers).toEqual(WITH_TODAY)
+    })
+  }, 60_000)
+
+  it('of removing the other device, which keeps its own games and can come back', async () => {
+    const remove = async (options?: Parameters<SiteDevice['open']>[0]) => {
+      const laptop = await openLaptop(options)
+      const phone = laptop.page.code.getConnection()!.saved.devices.find((device) => !device.isThis)!
+      return { ...laptop, id: phone.id, result: await laptop.page.run((site) => site.removeDevice(phone.id)) }
+    }
+    await stopAtEveryStep(async () => (await remove()).page.steps, async (options) => {
+      const { laptop, phone, code, id } = await remove(options)
+      const again = await startAgain(laptop)
+      expect(await again.run((site) => site.removeDevice(id))).toEqual({ ok: true })
+      expect(again.code.getConnection()!.saved.devices.map((device) => device.isThis)).toEqual([true])
+      expect(again.numbers).toEqual(WITH_TODAY)
+
+      // The phone finds out when it sends its next game, which it keeps
+      const phonePage = await phone.open()
+      phonePage.play('daily', TODAY, 2)
+      await phonePage.start()
+      expect(phonePage.code.getConnection()).toBeNull()
+      expect(phonePage.numbers).toEqual({ played: 11, won: 10, streak: 6, best: 6 })
+      expectKept(phone, phoneBefore.storage, { played: [TODAY] })
+      expect(await phonePage.run((site) => site.connectWithCode(code, { onlySaved: false }))).toEqual({ ok: true })
+      expect(phonePage.numbers).toEqual(WITH_TODAY)
+    })
+  }, 60_000)
+
+  it('of changing the first part of the code, and the whole code keeps working', async () => {
+    const rename = async (options?: Parameters<SiteDevice['open']>[0]) => {
+      const laptop = await openLaptop(options)
+      return { ...laptop, result: await laptop.page.run((site) => site.renameCode('new-name')) }
+    }
+    await stopAtEveryStep(async () => (await rename()).page.steps, async (options) => {
+      const { laptop, code } = await rename(options)
+      const again = await startAgain(laptop)
+      expect(await again.run((site) => site.renameCode('new-name'))).toEqual({ ok: true })
+      expect(again.code.getConnection()!.saved.codeName).toBe('NEW-NAME')
+      expect(again.numbers).toEqual(WITH_TODAY)
+      expect(await again.run((site) => site.lookUpCode(code))).toMatchObject({ ok: true, saved: { codeName: 'NEW-NAME' } })
+    })
+  }, 60_000)
+})
+
 describe('while connected', () => {
   /** Several minutes later, everyone has looked at their device again. */
   async function meet(...pages: Page[]) {
@@ -523,6 +642,61 @@ describe('while connected', () => {
     await meet(phonePage, laptopPage)
     for (const page of [phonePage, laptopPage]) expect(page.numbers).toEqual({ ...BOTH, played: 15, won: 14 })
     expect(finishedDays(phone)).toEqual([200, ...ALL_DAYS])
+  })
+})
+
+describe('the saved progress', () => {
+  it('can be downloaded, without the player IDs that open other stats', async () => {
+    const { laptop } = await connectBoth()
+    const page = await laptop.open()
+    page.play('daily', TODAY, 4)
+    const copy = await page.run((site) => site.getCopy())
+    if (!copy?.ok) throw new Error(copy?.reason)
+    expect(copy.text).not.toMatch(/playerHash|"(phone|laptop)"/)
+    expect(JSON.parse(copy.text)).toMatchObject({ codeName: 'TEST', stats: { daily: { gamesPlayed: 15, gamesWon: 14, currentStreak: 6 } } })
+  })
+
+  it('can’t be changed by a device that was disconnected, which is told so', async () => {
+    for (const action of ['replaceCode', 'getCopy', 'deleteProgress'] as const) {
+      const { laptop, phonePage } = await connectBoth()
+      const page = await laptop.open()
+      const connection = await phonePage.run((site) => site.getConnection())
+      const { id } = connection!.saved.devices.find((device) => !device.isThis)!
+      expect(await phonePage.run((site) => site.removeDevice(id))).toEqual({ ok: true })
+      expect(await page.run((site) => site[action]())).toEqual({ ok: false, reason: 'disconnected' })
+      expect(page.code.getConnection()).toBeNull()
+      expect(page.code.hasDisconnectNews()).toBe(false)
+      expect(page.numbers).toEqual(LAPTOP)
+      expect(await phonePage.run((site) => site.renameCode('still-there'))).toEqual({ ok: true })
+    }
+  })
+
+  it('refuses a name for the code that the server wouldn’t take', async () => {
+    const { laptopPage } = await connectBoth()
+    expect(await laptopPage.run((site) => site.renameCode('-no-'))).toEqual({ ok: false, reason: 'wrong-name' })
+    expect(laptopPage.code.getConnection()!.saved.codeName).toBe('TEST')
+  })
+})
+
+describe('when the server can’t be reached', () => {
+  it('says so until a try works, and “Try again” asks at once', async () => {
+    const { laptop } = await connectBoth()
+    const page = await laptop.open()
+    await wait(2)
+    site.isDown = true
+    expect(await page.sync()).toBe(false)
+    expect(page.code.hasSyncFailed()).toBe(true)
+    expect(await page.run((site) => site.deleteProgress())).toEqual({ ok: false, reason: 'unreachable' })
+
+    site.isDown = false
+    const before = page.requests.length
+    await page.sync() // the last try was a moment ago
+    expect(page.requests).toHaveLength(before)
+    expect(page.code.hasSyncFailed()).toBe(true)
+    expect(await page.run((site) => site.syncAgain())).toBe(true)
+    expect(page.requests).toHaveLength(before + 1)
+    expect(page.code.hasSyncFailed()).toBe(false)
+    expect(page.numbers).toEqual(BOTH)
   })
 })
 
