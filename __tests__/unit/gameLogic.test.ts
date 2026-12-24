@@ -3,6 +3,7 @@ import {
   checkAnswer,
   getDayNumber,
   dayNumberToDate,
+  easternDay,
   isFeaturedLive,
   MAX_GUESSES,
   msUntilNextSundayEastern,
@@ -256,6 +257,18 @@ describe('msUntilNextSundayEastern', () => {
       expect(getDayNumber()).toBe(expected)
       vi.setSystemTime(sunday - 1)
       expect(getDayNumber()).toBe(expected - 1)
+    }
+  })
+})
+
+describe('easternDay', () => {
+  it('gives the day number of any moment, on both sides of midnight and of a clock change', () => {
+    expect(easternDay(Date.parse('2025-12-29T00:00:00-05:00'))).toBe(0)
+    expect(easternDay(Date.parse('2025-12-28T23:59:59.999-05:00'))).toBe(-1)
+    vi.useFakeTimers()
+    for (let time = Date.parse('2026-01-01T03:30:00Z'); time < Date.parse('2027-01-02T00:00:00Z'); time += 5 * 60 * 60 * 1000) {
+      vi.setSystemTime(time)
+      expect(easternDay(time)).toBe(getDayNumber())
     }
   })
 })

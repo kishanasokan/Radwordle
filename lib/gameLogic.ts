@@ -236,20 +236,28 @@ export function nextSundayDay(today: number): number {
   return weekStart(today) + DAYS_PER_WEEK;
 }
 
+// Made once, because that is slow
+const easternFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+});
+
 /** The time on a New York clock at this moment, written as if it were UTC. */
 function easternClock(time: number): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(time);
+  const parts = easternFormat.formatToParts(time);
   const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
   return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+}
+
+/** The day number at this moment, in milliseconds, as getDayNumber gives it for now. */
+export function easternDay(time: number): number {
+  return Math.floor((easternClock(time) - Date.UTC(2025, 11, 29)) / (24 * 60 * 60 * 1000));
 }
 
 /** Milliseconds until the next Sunday at midnight US Eastern, whatever the device's own time zone. */
