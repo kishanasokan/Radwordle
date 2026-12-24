@@ -20,8 +20,8 @@ export async function recoverFeaturedGames(): Promise<boolean> {
     if (localStorage.getItem(LOOKED_UP_KEY) && hasFeaturedStatistics()) return false;
     if (sessionStorage.getItem(REFUSED_KEY)) return false;
 
-    // Only looks at the ID. getOrCreatePlayerHash() would also put it back in localStorage, and the
-    // daily's recovery only runs while it is missing there
+    // Only looks at the ID. The daily's recovery runs while it is missing from localStorage, and puts it
+    // back there
     const playerHash = getPlayerHash() ?? (await checkBackupStorageOnly()).backupHash;
     if (!playerHash) return false;
 
