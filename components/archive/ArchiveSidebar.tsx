@@ -34,10 +34,10 @@ interface PuzzleCardProps {
 /** Today's daily, or this week's case. */
 function PuzzleCard({ kind, name, dates, outcome, unplayed, href, variant, ...rest }: PuzzleCardProps) {
   return (
-    <Panel card {...rest} className="flex flex-col gap-1 px-4 py-3.5 low:py-2.5">
-      <div className="flex items-center justify-between gap-2">
+    <Panel card {...rest} className="flex flex-col gap-1 px-3.5 py-3.5 low:py-2.5">
+      <div className="flex items-center justify-between gap-1">
         <span className="font-semibold text-[12px] text-muted">{kind}</span>
-        <span className={`px-2 py-[3px] rounded-lg font-bold text-[12px] leading-[1.3] whitespace-nowrap ${outcome ? 'bg-success' : 'bg-warning text-ink'}`}>
+        <span className={`px-1.5 py-[3px] rounded-lg font-bold text-[12px] leading-[1.3] whitespace-nowrap ${outcome ? 'bg-success' : 'bg-warning text-ink'}`}>
           {outcome ? 'Completed' : unplayed}
         </span>
       </div>
