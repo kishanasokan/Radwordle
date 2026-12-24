@@ -32,13 +32,13 @@ interface HowYouCompareProps {
   placeholder: string;
 }
 
-/** HowYouCompare: the player next to everyone else, in the results card and the stats popup. */
+/** HowYouCompare: the player next to everyone else, in a box of its own in the results card and the stats popup. */
 export default function HowYouCompare({ stats, percentileBeat, basis, placeholder }: HowYouCompareProps) {
   const guesses = averageGuesses(stats);
   const seconds = averageTime(stats);
 
   return (
-    <section className="flex flex-col items-center gap-3 text-center font-sans">
+    <section className="flex flex-col items-center gap-2.5 sm:low:gap-2 p-3 sm:low:py-2.5 rounded-2xl border-2 border-line bg-panel-2 text-center font-sans">
       <h3 className="font-baloo-2 font-bold text-[16px] leading-none text-muted">How You Compare</h3>
       {percentileBeat !== null ? (
         <div>

@@ -174,7 +174,7 @@ export default function ResultsModal({
       ariaLabel="Game results"
       testId="results-modal"
     >
-      <div className="flex flex-col gap-[22px] sm:gap-6 sm:low:gap-4 font-sans">
+      <div className="flex flex-col gap-[22px] sm:gap-6 sm:low:gap-3 font-sans">
         <div className="flex flex-col gap-3.5 text-center">
           <h2 className="font-baloo-2 font-extrabold text-[27px] sm:text-[32px] leading-[1.05]">
             {isWon ? '🎉 Congratulations!' : '😔 Game Over'}

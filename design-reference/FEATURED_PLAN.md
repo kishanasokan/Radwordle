@@ -932,7 +932,7 @@ The changes this redesign makes to §2.3, §3.2, §6 and the C chunks are alread
 
 As built (D07):
 - `components/ResultsModal.tsx` is the daily card, moved out of `GameClient`. C13 adds its two text links at the end of it. C12 can build the Featured card from the same parts: `StatRow`, `GuessDistribution`, `Button` with `variant="pale"` for Learn More, and `HowYouCompare`.
-- The labels stay as players know them: Played, Win %, Streak, Max Streak. So do the emojis in the title. How You Compare sits above the buttons at every width.
+- The labels stay as players know them: Played, Win %, Streak, Max Streak. So do the emojis in the title. How You Compare sits above the buttons at every width, in a box of its own with the `--panel-2` shade (Kishan, Dec 24). The stats popup has the same box.
 - `ModalShell` never gets taller than the screen. Its contents scroll and the X stays in its corner. On windows up to 840 px high the gaps get smaller, so Share still shows without scrolling at 1280 × 720.
 - `components/ui/Toast.tsx` is every floating message, and `Panel` with `card` is a section of a page.
 - The privacy page and the two legal popups have the new look too. Their text is unchanged.
