@@ -65,7 +65,8 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
 - `lib/featuredStorage.ts` - What the device keeps about the Featured Case, and how its stats and weekly streak are worked out from the saved cases
-- `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network. Nothing uses it until S02 and S03
+- `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network
+- `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). No page uses it until S03, and every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes codes and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a code, token or request body
 - `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `StagePath` and `NextCaseCountdown`. `lib/share.ts` has its share text
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
@@ -110,6 +111,12 @@ Required in `.env.local`:
 ```
 NEXT_PUBLIC_SUPABASE_URL=<supabase-url>
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key>
+```
+
+For sync, which is off without them:
+```
+NEXT_PUBLIC_SYNC_ENABLED=true
+SYNC_PEPPER=<at least 32 random characters; server only. Changing it breaks every code and connection>
 ```
 
 Note: `NEXT_PUBLIC_GAME_EPOCH` is no longer used. The epoch is hardcoded in `lib/gameLogic.ts`.
@@ -283,6 +290,7 @@ __tests__/
   statsGuard.test.tsx                   # Players' existing data must not change (see below)
   fixtures/
     playerData.ts                       # A long-time player's saved data, for both stats guards
+    sync/                               # A real Postgres with the sync migration, made-up players and their browsers
   unit/
     gameLogic.test.ts                   # checkAnswer, getDayNumber, dayNumberToDate
     supabase.pure.test.ts              # getHintsFromPuzzle, calculatePercentileBeat
@@ -300,14 +308,18 @@ __tests__/
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats
+    syncServer.test.ts                 # Sync: codes, attempt limit, device names, reading what a device sent
   integration/
     localStorage.test.ts              # All localStorage functions
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
+    syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
+    syncPlayers.generated.test.ts     # Made-up players on several devices through the sync routes: nothing is lost
     api/
       feedback.test.ts                 # POST /api/feedback
       player-stats.test.ts             # GET /api/player-stats
       featured-stats.test.ts           # GET /api/featured-stats
       set-player-id.test.ts            # POST/GET /api/set-player-id
+      sync.test.ts                     # Every route under /api/sync
   component/
     DiagnosisAutocomplete.test.tsx     # Filtering, keyboard nav, validation
     GameClient.test.tsx                # Guess flow, win/loss, persistence, sounds, results timing
@@ -334,6 +346,7 @@ __tests__/
 | Dependency | Mock approach |
 |---|---|
 | **Supabase** | `vi.mock('@supabase/supabase-js')` with chainable `.from().select()` |
+| **Sync database** | `openDatabase()` in `fixtures/sync/database.ts`: PGlite, a real Postgres inside the test, with the real migration |
 | **localStorage** | jsdom's built-in `localStorage` with `clear()` in `beforeEach` |
 | **Environment vars** | `vi.hoisted()` to set `process.env` before module-level Supabase client init |
 | **Next.js Image/Link** | Simple HTML element mocks |
@@ -353,7 +366,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (761 tests across 44 files)
+- **Tests** — `pnpm test` (966 tests across 48 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.

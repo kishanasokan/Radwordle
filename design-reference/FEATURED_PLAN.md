@@ -24,7 +24,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C15 Popups
 - [x] C16 Stats modal and recovery
 - [x] S01 Combining rules
-- [ ] S02 Sync database and server routes
+- [x] S02 Sync database and server routes. **Its migration isn't on the live database yet:** that waits for a backup and Kishan's approval (§4.4)
 - [ ] S03 Sync on the device
 - [ ] S04 Save progress page and sync codes
 - [ ] S05 Google sign-in
@@ -607,6 +607,9 @@ Never modify or delete existing stats keys or tables.
 - **Read:** §9.9, §9.4, §9.5, `app/api/player-stats/route.ts`, `design-reference/featured/featured_schema.sql` (grants).
 - **Build:** the migration; routes under `app/api/sync/` to create, connect by code, fetch, send, rename or replace the code, remove a device, disconnect, download and delete; `lib/sync/server/keys.ts`.
 - **Done when:** every proof in §9.9 that applies to this chunk passes, and on a local copy of the live version (§4.4), the public key can't read or change any sync table directly, a player hash alone opens nothing, one profile can't reach another's rows, a finished row can't be changed, a wrong origin is refused, the attempt limit works, and a database dump contains no usable code, token or Google ID. The C01 migration check passes. Then the migration is applied to the live database as §4.4 says.
+- **In code:** `supabase/migrations/20261224120000_progress_sync.sql`, `lib/sync/saved.ts` (what devices and the server send each other), `lib/sync/server/` and the routes. What S03 to S05 need to know is in §9.4 and §9.5.
+  - The migration also has what S05 needs (`sync_add_google`, `sync_combine`), because it goes on the live database only once. `lib/sync/server/combineProfiles.ts` uses them and is tested, but no route calls it yet.
+  - The tests run the real migration on a real Postgres inside the test run (PGlite, a dev-only tool), so CI checks every access rule. The same tests also passed on a copy of the live version, behind its real API.
 
 ### S03 Sync on the device
 - **Effort:** extra high. **Needs:** S02, C13, C16, D05, D06, D07.
@@ -738,6 +741,7 @@ All rules live in one pure, tested file, `lib/sync/combine.ts`. The server store
 - A result sent in the first hour after midnight for the day before is `unknown`, because it can be a daily left open since the evening.
 - **S02 must** store the time of each starting point by the server's clock, correct `finished_at` for a device's wrong clock and never store one later than the moment it arrives, and save a starting point and the games sent with it in one step. Those games, and only those, get `before_start`.
 - **S03 must** give games sent while connected no `before_start`, also after connecting again. A device that chose "Use only my saved progress" sends its guess time without what it had at that moment. If the player's `game_results` can't be read, wait with connecting: every old game would be `unknown` and none could be recognised on another device.
+- **S03 must** first correct one rule in `combine.ts`, found in S02. A device that connected with "Use only my saved progress", disconnected, and connects again with "Combine them" has its zero starting point counted and not the real one. Its older games without a day record are then missing: 10 played on a laptop and 100 on the phone gave 10 to 70, and not 110. Count the first starting point of a hash that isn't zero, with the games it sent before that as part of it. The database already keeps all that this needs.
 - **S03 must** also cover a browser that was cleared while disconnected, which no longer has the games it hadn't sent. When a known hash connects again, send the games in its own `game_results` that are newer than its first starting point and missing from the profile. Otherwise they are only in its recovered stats, and the combined count is lower.
 
 | Example | Combined result |
@@ -758,15 +762,43 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 | Table | Holds |
 |---|---|
-| `sync_profiles` | `id`, `code_name` (chosen part), `code_key` and `google_key` (each unique, nullable), `google_hint` (`k•••@gmail.com`), `created_at`, `last_seen_at`, `deleted_at`, `combined_into`. At least one key is always set |
-| `sync_devices` | `id`, `profile_id`, `token_key` (unique), `name` ("iPhone, Safari"), `created_at`, `last_seen_at` |
+| `sync_profiles` | `id`, `rev`, `created_at`, `deleted_at`, `combined_into` |
+| `sync_keys` | What opens a profile: the hash of a code or a Google account, and its label (the chosen part, or `k•••@gmail.com`) |
+| `sync_devices` | `id`, profile, source, the hash of its token (unique), `name` ("iPhone, Safari"), `created_at`, `last_seen_at` |
 | `sync_sources` | One each time a device connects to a profile: player hash, time, the starting point, and latest guess-time totals. Never changed, except for the guess time |
-| `sync_plays` | Primary key profile, player hash, mode (`daily`, `archive`, `featured` or `unknown`), day (or case number). `finished`, `won`, `guess_count`, guesses, results, hints shown, seconds, `finished_at`, `before_start`, for a Featured Case also its release day and the day it was started, `rev` (rising number, so a device fetches only what is new) |
+| `sync_plays` | Primary key profile, player hash, mode (`daily`, `archive`, `featured` or `unknown`), day (or case number) and result. `finished`, `won`, `guess_count`, guesses, results, hints shown, seconds, `finished_at`, `before_start`, for a Featured Case also its release day and the day it was started, `rev` (rising number, so a device fetches only what is new) |
 
 - Row-level security is on with **no policies and no grants** for `anon` or `authenticated`. The tables are reachable only through a few `security definer` functions with `set search_path = ''`.
 - No existing table is altered or referenced by a foreign key.
 - Unfinished rows can move forward. Finished rows never change. Profiles are hidden before they are erased (§9.9).
 - Size limits on every field, at most 20 devices per profile, and range checks (days 0 to today, guesses 1–5, or 1–6 for featured).
+
+**In code (S02),** where it goes further than the first design:
+- **Keys have their own table,** so that after two profiles are combined, the codes and Google accounts of both open the one that is left. Making a new code ends every old code.
+- **Both results are kept** when the same browser finishes a game twice (cleared, or Safari and its Dock app). `combine.ts` counts the better one.
+- **The 21st device takes the place of the one not seen for the longest.** Refusing it would lock out a player whose browser is cleared often. A device that lost its place goes back to its own numbers, and can connect again.
+- **Combining two profiles** also keeps the streak each showed, as two starting points without games. Otherwise a loss in one could end the streak of the other.
+- Triggers refuse changes to finished games and starting points, and early deletion, for the owner of the tables too.
+- Erasing after 30 days happens when any player connects, creates or deletes. Nothing has to run on a schedule.
+
+**The routes,** all under `/api/sync`. The types are in `lib/sync/saved.ts`.
+
+| Route | Does |
+|---|---|
+| `POST profile`, `DELETE profile` | Creates a profile with a code, which is only in this answer. Deletes it |
+| `POST check` | Shows what a code opens and connects nothing: for "Asking to combine" |
+| `POST connection`, `DELETE connection` | Connects by code, with `restore: true` for deleted progress. Disconnects |
+| `GET progress?after=<rev>`, `POST progress` | What is new. Sends games, and answers the same way |
+| `POST code` | Changes the chosen part, or the whole code with `makeNew: true` |
+| `DELETE devices/<id>`, `GET download` | Removes another device. The player's own copy |
+
+**S03 and S04 must**
+- Send `clock` (`Date.now()`) with games, and all games from before connecting in the one request that connects.
+- Keep games listed in `refused` on the device and not send them again: they can't be right, such as a day still to come. The others in the same request are saved.
+- Fetch again at once while `more` is true, with the `rev` of the last answer. An item that arrives again replaces the earlier copy.
+- Tell the answers apart: 401 means not connected any more. 502, 503 and no answer mean try later and change nothing. 404 is a code that doesn't work, 409 is deleted progress to offer back, and 429 is too many tries (with `Retry-After`).
+- Send a restored Featured Case (C16) with empty `guesses` and `results`, because only their number is known. Each browser's copy is kept, so show the one with the names.
+- Know that an iPad calls itself a Mac, so its name in the list is "Mac, Safari".
 
 ### 9.5 Keys and security
 - **Player hash:** never treat it as a secret. Nothing in sync may grant access, find a profile or return data because someone knows a hash.
@@ -775,7 +807,8 @@ The second choice connects the device with a zero starting point and doesn't upl
 - The routes use the existing public Supabase key, so **no service key goes on the website** (same rule as C16). `SYNC_PEPPER`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are server-only. Losing or changing the pepper breaks every code and connection, so Kishan keeps a copy in a password manager.
 - **Device connection:** a random 256-bit token in a cookie, `radiordle_sync`: `HttpOnly`, `Secure`, `SameSite=Lax`, one year, renewed on use. Page scripts can't read it.
 - A code is shown when it is made, with Copy and Download, and can't be shown again. A connected device can make a new one at any time. The old code then stops working, and connected devices stay connected.
-- Every changing route needs `POST` or `DELETE`, JSON and a matching `Origin`. Responses are `no-store`. Code attempts: 10 per 15 minutes per address, with one message for every failure: "That code didn’t work. Check it and try again."
+- Every changing route needs `POST` or `DELETE`, JSON and a matching `Origin`. Responses are `no-store`. Code attempts: 10 per 15 minutes per address, with one message for every failure: "That code didn’t work. Check it and try again." Only failed tries count, because a whole hospital can share one address.
+- **To turn it on (S02):** `SYNC_PEPPER` (at least 32 random characters) and `NEXT_PUBLIC_SYNC_ENABLED=true`. While it is off, every route answers 503 and devices keep their connection.
 - Codes never appear in web addresses, logs or analytics.
 
 **Google sign-in** is done directly in route handlers: authorization code flow with PKCE, `state` and `nonce`, no new dependency. The ID token comes straight from Google's token endpoint; check `iss`, `aud`, `exp` and `nonce`. Supabase Auth isn't used, because without a paid custom domain Google's screen would name `<project>.supabase.co` instead of radiordle.org, and it would keep every player's email address.
