@@ -142,9 +142,12 @@ export function workOutStatistics(outcomes: FeaturedOutcome[]): FeaturedStatisti
   return stats;
 }
 
-/** The player's stats today. What is saved is from their last game, and since then a week can have been missed. */
-export function getFeaturedStatistics(today = getDayNumber()): FeaturedStatistics {
-  const stats = read<FeaturedStatistics>(STATISTICS_KEY) ?? workOutStatistics([]);
+/** The player's stats today. What is saved is from their last game. */
+export const getFeaturedStatistics = (today = getDayNumber()): FeaturedStatistics =>
+  getFeaturedStatisticsOn(today, read<FeaturedStatistics>(STATISTICS_KEY) ?? workOutStatistics([]));
+
+/** What these stats have become by this day, because a week can have been missed since the last game. */
+export function getFeaturedStatisticsOn(today: number, stats: FeaturedStatistics): FeaturedStatistics {
   const { lastLiveSolvedRelease } = stats;
   // This week's case can still be solved, so last week's keeps the streak alive
   const isAlive = lastLiveSolvedRelease !== null && lastLiveSolvedRelease >= weekStart(today) - 7;
