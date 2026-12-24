@@ -20,7 +20,7 @@ import {
 } from '@/lib/localStorage';
 import { getOrCreatePlayerHash } from '@/lib/playerIdentity';
 import { submitGameResult } from '@/lib/supabase';
-import type { FeaturedLinkProps } from '@/hooks/useFeaturedLink';
+import type { FeaturedCardLinkProps } from '@/hooks/useFeaturedLink';
 import { useSound } from '@/hooks/useSound';
 
 /** The new hint's sound follows the guess's, and the results card gives the last bubble time to land. */
@@ -41,7 +41,7 @@ interface GameClientProps {
   description?: string | null;
   isArchive: boolean;
   /** Where the results card's Featured Case link leads. Left out while no case is out. */
-  featuredLink?: FeaturedLinkProps;
+  featuredLink?: FeaturedCardLinkProps;
   /** The player closed the results card. */
   onResultsClose?: () => void;
   onGameStateChange: (state: GameState) => void;

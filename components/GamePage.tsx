@@ -263,7 +263,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
               learnLink={puzzle.learn_link}
               description={puzzle.condition_description}
               isArchive={isArchive}
-              featuredLink={featured.link}
+              featuredLink={featured.cardLink}
               onResultsClose={handleResultsClose}
               onGameStateChange={handleGameStateChange}
             />

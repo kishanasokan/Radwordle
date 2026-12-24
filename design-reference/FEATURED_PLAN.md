@@ -336,7 +336,7 @@ Match `design-reference/featured/screens/*.png` for content and order, and `desi
 | Scan layer | Desktop: the light side rulers and labels from §11.2, in lavender. Phone: none |
 | Header | Solid `--bar` with a `--bar-line` border, no blur (§11.2) |
 | Sub bar | Flat `--case-bar`, `#5a369f` (approved prototype) |
-| Entry overlay and wipe (§6.9) | Flat `--wipe`, `#3a1f6b` |
+| Entry overlay and wipe (§6.9) | Flat `--wipe`, `#3a1f6b`. The way back to the daily: `--wipe-back`, the daily's `#0b1328` |
 | Clue card, not yet judged | `rgba(143,99,220,.3)`, border `1px rgba(255,255,255,.1)`, radius 12 |
 | Result colours | correct `#407763`, partial `#f6d656` (dark text), incorrect `#9e4a4a` (same as daily) |
 | Progress path | track `rgba(255,255,255,.12)` 2 px; fill `linear-gradient(90deg, #3f8a74, #5fc2a2)`; open dot `#5fc2a2`; current dot `#fbbf24` with `0 0 0 3px rgba(251,191,36,.35)`; desktop stubs `rgba(95,194,162,.6)`, current stub `#fbbf24` |
@@ -430,7 +430,8 @@ Grouped by panel (uppercase 11 px panel name). Each row: test name; value in lar
 ### 6.9 Motion summary
 | Moment | Animation | Time |
 |---|---|---|
-| Entering `/featured` from the daily's Featured Case button | Purple circle wipe grows from the button (`clip-path: circle()` 0 → 150%, `cubic-bezier(.65,0,.35,1)`), then navigate | 550 ms, navigate at 560 ms |
+| Entering `/featured` from the daily's Featured Case button | Purple circle wipe grows from the button until it covers the page (`cubic-bezier(.65,0,.35,1)`), then navigate | 550 ms, navigate at 560 ms |
+| Going back with a **Daily puzzle** link, in the header or on the results card (Kishan, Dec 24: "super lightweight and even quicker") | The same circle in navy, then navigate; the navy fades out over the daily | 260 ms, navigate at 270 ms, fade 140 ms |
 | `/featured` first paint | Purple overlay fades out | 500 ms |
 | Wrong or close guess | The card for that guess nudges; toast | 280 ms; 2.6 s |
 | Stage unlock | see §3.2 | no delay, 220 ms fade, amber border on the newest card |
@@ -442,14 +443,15 @@ Under `prefers-reduced-motion: reduce`: no wipe (navigate at once), no shake, fa
 ### 6.10 Daily page changes (files: `DailyMobile.dc.html`, `DailyDesktop.dc.html`, `DailyResults.dc.html`; screens `05`, `06`, `08`)
 - **The header itself is §11.3 (D04).** C13 adds the Featured Case button to it.
 - **Mobile header:** the right button becomes **Featured Case** (purple gradient, Baloo 700), with a 10 px yellow dot (`#f6d656`) while this week's case is unplayed. Archive moves into the menu as the first item (amber).
-- **Desktop header:** right: **Featured Case #12** purple button with the same dot.
+- **Desktop header:** right: **Featured Case** purple button with the same dot. No number (Kishan, Dec 24).
 - Clicking Featured Case runs the purple wipe (§6.9).
-- **Daily results card:** keeps everything it has, gets the §11.6 reveal in D07, and in C13 gets two text links at the bottom under a divider: **Featured Case →** (purple) and **Archive →** (amber).
+- **Daily results card:** keeps everything it has, gets the §11.6 reveal in D07, and in C13 gets two text links at the bottom under a divider: **Featured Case →** (purple, with the same dot; Kishan, Dec 24) and **Archive →** (amber).
 - Nothing about what the daily saves changes.
-- **In code (C13):** `hooks/useFeaturedLink.tsx` has all of it: `action` for `TopBar`, `link` for any other link to `/featured`, and `wipe`, which the page must render. The archive page (C14) and the popups (C15) can use the same hook. `components/ui/TextLink.tsx` is the text link with an arrow.
+- **In code (C13):** `hooks/useFeaturedLink.tsx` has all of it: `action` for `TopBar`, `cardLink` for the results card, `link` for any other link to `/featured`, and `wipe`, which the page must render. The popups (C15) use its `link`. The archive page's button stays a plain link, without the wipe or the dot (Kishan, Dec 24). `components/ui/TextLink.tsx` is the text link with an arrow.
   - The daily and archive day pages get the newest released case from `getNewestCase()`. **While no case is out, or when it can't be read, there is no button and no Featured Case link**, because `/featured` is a 404 until the first Sunday.
-  - The dot stays until the case is finished, so it also shows on a half-played one. In a week without a new case there is no dot and no number. The player's device decides that, because an archive day can have been made up to weeks before it is opened.
-  - From 768 px the button says "Featured Case #12", and "Featured" below that.
+  - The dot stays until the case is finished, so it also shows on a half-played one (Kishan confirmed, Dec 24). In a week without a new case there is no dot. The player's device decides that, because an archive day can have been made up to weeks before it is opened.
+  - From 768 px the button says "Featured Case", and "Featured" below that.
+  - `hooks/useWipeLink.tsx` is the wipe itself, for both ways. The circle is 512 px and only scaled up, so nothing is drawn again while it grows. The daily has no code for the way back: the page that is left behind leaves a cover that removes itself.
   - The results card's link has the wipe too. A new tab (Ctrl or Cmd click) and reduced motion skip it.
   - `/featured` is not downloaded with the daily. It is fetched when the pointer, finger or keyboard focus reaches a link to it, so it is ready when the purple has covered the page.
 
