@@ -5,7 +5,7 @@ import { answerDevice, forgetGoogle, getGoogleAccount, getToken, hasChanged, syn
 /** Combines what is saved with the account the player has just signed in with into this device's saved progress. */
 export const POST = syncChange(async (request) => {
   const token = getToken(request);
-  const { key, hint } = getGoogleAccount(request);
+  const { key } = getGoogleAccount(request);
   if (!(await combineProfiles(hashKey('device', token), key))) return hasChanged();
-  return forgetGoogle(answerDevice(token, { googleHint: hint }));
+  return forgetGoogle(answerDevice(token, { ok: true }));
 });

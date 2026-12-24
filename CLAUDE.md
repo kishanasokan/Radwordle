@@ -69,10 +69,10 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/featuredStorage.ts` - What the device keeps about the Featured Case, and how its stats and weekly streak are worked out from the saved cases
 - `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network
 - `components/SyncProvider.tsx`, `hooks/useSyncedGame.ts`, `lib/sync/client.ts`, `connect.ts`, `state.ts`, `playLog.ts`, `deviceGames.ts` - Sync on the device (plan §9.6). It sends finished games and guesses and adds what other devices played. `deviceGames.ts` is the only sync code that writes a game day
-- `app/sync/`, `components/sync/`, `lib/sync/manage.ts`, `hooks/useConnection.ts` - The Save progress page (plan §9.7): create a code, connect, combine, change the code, remove a device, disconnect, download, delete. It exists only while sync is on. A full code is shown once and never saved on the device. Try it with `pnpm dev:fake`, also with a phone (`pnpm dev:phone`)
-- `lib/sync/server/google.ts`, `app/api/sync/google/` - Google sign-in (plan §9.5). Without both `GOOGLE_*` settings nothing on the site mentions Google. Locally, `e2e/fixtures/fakeGoogle.mjs` stands in for it
+- `app/sync/`, `components/sync/`, `lib/sync/manage.ts`, `hooks/useConnection.ts` - The Save progress page (plan §9.7): sign in with Google, combine, add or remove an account, remove a device, stop syncing, download, delete. It exists only while sync is on. Once this device is synced, only the stats popup links to it. Try it with `pnpm dev:fake`, also with a phone (`pnpm dev:phone`)
+- `lib/sync/server/google.ts`, `app/api/sync/google/` - Google sign-in, the only way to sync (plan §9.1, §9.5). `next.config.ts` refuses to build with sync on and a setting missing. Locally, `e2e/fixtures/fakeGoogle.mjs` stands in for Google
 - `lib/sync/display.ts`, `hooks/useDisplayStatistics.ts` - The numbers to show: this device's own, or those of all the player's devices while it is connected. Anything that shows stats reads them here, and not from `getStatistics()`
-- `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). Every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes codes and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a code, token or request body
+- `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). Every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes tokens and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a token or request body
 - `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `StagePath` and `NextCaseCountdown`. `lib/share.ts` has its share text
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
@@ -122,8 +122,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key>
 For sync, which is off without them:
 ```
 NEXT_PUBLIC_SYNC_ENABLED=true
-SYNC_PEPPER=<at least 32 random characters; server only. Changing it breaks every code and connection>
-# Only for Google sign-in. Both server only
+# Needed as soon as it is on. All three are server only
+SYNC_PEPPER=<at least 32 random characters. Changing it breaks every sign-in and connection>
 GOOGLE_CLIENT_ID=<from Google Cloud>
 GOOGLE_CLIENT_SECRET=<from Google Cloud>
 ```
@@ -318,7 +318,7 @@ __tests__/
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
-    syncServer.test.ts                 # Sync: codes, attempt limit, device names, reading what a device sent
+    syncServer.test.ts                 # Sync: keys, device names, reading what a device sent
     syncGoogle.test.ts                 # Google sign-in: what the site sends, which answers it refuses, shortened addresses
   integration/
     localStorage.test.ts              # All localStorage functions
@@ -333,7 +333,7 @@ __tests__/
       featured-stats.test.ts           # GET /api/featured-stats
       set-player-id.test.ts            # POST/GET /api/set-player-id
       sync.test.ts                     # Every route under /api/sync
-      syncGoogle.test.ts               # The Google routes: every way a sign-in can fail, adding, combining, nothing readable kept
+      syncGoogle.test.ts               # The Google routes: every way a sign-in can fail, a second account, combining, nothing readable kept
   component/
     DiagnosisAutocomplete.test.tsx     # Filtering, keyboard nav, validation
     GameClient.test.tsx                # Guess flow, win/loss, persistence, sounds, results timing
@@ -438,8 +438,8 @@ e2e/
     featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, purple wipe, results card links
     featured-popup.spec.ts           # The popups after the daily: once, turned off, sizes, first visit, less motion
     featured-recovery.spec.ts        # Lost Featured Cases come back, alone or with the daily's stats
-    google-sign-in.spec.ts           # The same page with Google: save, connect, add, combine, cancel, delete and bring back
-    save-progress.spec.ts            # The Save progress page with two browsers: create, combine, change the code, remove, disconnect, delete
+    google-sign-in.spec.ts           # Signing in with Google: save, connect, a second account, combine, cancel, everything lost, delete and bring back
+    save-progress.spec.ts            # The Save progress page with two browsers: combine, shared computer, remove, stop syncing, delete, server down
     sync.spec.ts                     # Two browsers: win or start on one and see it on the other, offline, recovered, server down
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```

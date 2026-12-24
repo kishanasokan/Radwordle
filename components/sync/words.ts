@@ -5,15 +5,11 @@ import type { SavedProgress } from '@/lib/sync/saved';
 
 export const FAILURES: Record<Failure, string> = {
   unreachable: 'Can’t reach the server. Your games are safe on this device. Try again later.',
-  storage: 'This browser is out of space or doesn’t let sites save anything, so it can’t connect. Nothing has changed.',
-  'wrong-code': 'That code didn’t work. Check it and try again.',
-  deleted: 'This progress was deleted. Type the code again to bring it back.',
-  'too-many-tries': 'That was too many tries. Wait 15 minutes, then try again.',
-  'wrong-name': 'Use 3 to 20 letters, numbers or hyphens. Start and end with a letter or number.',
-  'already-connected': 'This device is already connected.',
+  storage: 'This browser is out of space or doesn’t let sites save anything, so it can’t sync. Nothing has changed.',
+  'already-connected': 'This device is already synced.',
   'sign-in-again': 'That sign-in has run out. Continue with Google again.',
   changed: 'Your saved progress has changed in the meantime. Try again.',
-  disconnected: 'This device isn’t connected any more. To see your saved progress, connect it again.',
+  disconnected: 'This device isn’t synced any more. To see your saved progress, sync it again.',
 };
 
 /** What Google sent the player back with, when that isn't an account. */
@@ -22,9 +18,9 @@ export const GOOGLE_FAILURES: Record<string, string> = {
   failed: 'Signing in with Google didn’t work. Nothing has changed. Try again.',
 };
 
-/** What opens the saved progress on another device, or after disconnecting or deleting. */
-export const describeKeys = ({ codeName, googleHint }: Pick<SavedProgress, 'codeName' | 'googleHint'>) =>
-  codeName && googleHint ? 'your code or Google account' : googleHint ? 'your Google account' : 'your code';
+/** What opens the saved progress on another device, or after this one stops syncing or the progress is deleted. */
+export const describeAccounts = ({ accounts }: Pick<SavedProgress, 'accounts'>) =>
+  accounts.length > 1 ? 'one of your Google accounts' : 'your Google account';
 
 const MINUTE = 60 * 1000;
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

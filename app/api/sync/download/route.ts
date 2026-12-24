@@ -8,7 +8,7 @@ import { answerFile, getToken, syncRoute } from '@/lib/sync/server/route';
 export const GET = syncRoute(async (request) => {
   const token = hashKey('device', getToken(request));
   const progress = await readAll((after) => fetchProgress(token, after));
-  const { codeName, googleHint, createdAt, devices, startingPoints, games } = progress;
+  const { accounts, createdAt, devices, startingPoints, games } = progress;
 
   // Player IDs also open other stats (see the privacy policy), and people share files
   const hashes = [...new Set(startingPoints.map(({ playerHash }) => playerHash))];
@@ -16,8 +16,7 @@ export const GET = syncRoute(async (request) => {
   return answerFile('radiordle-progress.json', {
     savedAt: Date.now(),
     createdAt,
-    codeName,
-    googleHint,
+    accounts: accounts.map(({ hint }) => hint),
     stats: combineProgress(toFacts(progress)),
     devices: devices.map(({ name, createdAt, lastSeenAt }) => ({ name, createdAt, lastSeenAt })),
     startingPoints: startingPoints.map(withoutId),

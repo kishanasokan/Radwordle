@@ -40,7 +40,7 @@ test('a win on the phone is on the laptop, and a day shows its combined numbers 
   const laptop = await openDevice(browser, LAPTOP, longTimePlayer(today).localStorage);
   const before = await readStats(laptop);
   const phone = await openDevice(browser, PHONE);
-  await connect(phone, await createCode(laptop));
+  await connect(phone, await createCode(laptop), null);
 
   await phone.goto('/');
   await waitForGameLoad(phone);
@@ -68,8 +68,8 @@ test('a win on the phone is on the laptop, and a day shows its combined numbers 
 
   // Disconnected, each has its own again
   await laptop.goto('/sync');
-  await laptop.getByRole('button', { name: 'Disconnect this device' }).click();
-  await laptop.getByRole('button', { name: 'Disconnect' }).click();
+  await laptop.getByRole('button', { name: 'Stop syncing this device' }).click();
+  await laptop.getByRole('button', { name: 'Stop syncing', exact: true }).click();
   await expect(laptop.getByRole('heading', { name: 'Save your progress' })).toBeVisible();
   await laptop.goto('/');
   await expectNumbers(laptop, '40', '17');
@@ -78,7 +78,7 @@ test('a win on the phone is on the laptop, and a day shows its combined numbers 
 test('a game started on the phone goes on where it was on the open page of the laptop', async ({ browser }) => {
   const today = getDayNumber();
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(laptop, await createCode(phone));
+  await connect(laptop, await createCode(phone), null);
   await phone.goto('/');
   await waitForGameLoad(phone);
   await submitGuess(phone, WRONG[0]);
@@ -114,7 +114,7 @@ test('a game started on the phone goes on where it was on the open page of the l
 
 test('both offline on the same day: one game, with the better result', async ({ browser }) => {
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(laptop, await createCode(phone));
+  await connect(laptop, await createCode(phone), null);
   for (const page of [phone, laptop]) {
     await page.goto('/');
     await waitForGameLoad(page);
@@ -184,7 +184,7 @@ test('an old result opened from the archive adds nothing', async ({ browser }) =
 
 test('with the server down the game plays as always, and catches up later', async ({ browser }) => {
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(phone, await createCode(laptop));
+  await connect(phone, await createCode(laptop), null);
   await phone.route('**/api/sync/**', (route) => route.fulfill({ status: 502, body: '<html>Bad gateway</html>' }));
   await phone.goto('/');
   await waitForGameLoad(phone);
@@ -203,7 +203,7 @@ test('with the server down the game plays as always, and catches up later', asyn
 
 test('a Featured Case solved on the laptop is solved on the phone', async ({ browser }) => {
   const [phone, laptop] = [await openDevice(browser, PHONE), await openDevice(browser, LAPTOP)];
-  await connect(laptop, await createCode(phone));
+  await connect(laptop, await createCode(phone), null);
   await laptop.goto('/featured');
   await submitGuess(laptop, WRONG[0]);
   await submitGuess(laptop, 'Invented diagnosis alpha');

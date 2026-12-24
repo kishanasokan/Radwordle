@@ -1,7 +1,6 @@
 import { NextRequest, type NextResponse } from 'next/server'
 import type { SavedProgress, SentGame, SentStart } from '@/lib/sync/saved'
-import * as check from '@/app/api/sync/check/route'
-import * as code from '@/app/api/sync/code/route'
+import * as account from '@/app/api/sync/accounts/[id]/route'
 import * as connection from '@/app/api/sync/connection/route'
 import * as device from '@/app/api/sync/devices/[id]/route'
 import * as download from '@/app/api/sync/download/route'
@@ -17,28 +16,34 @@ import type { FakeGoogle } from '../../../e2e/fixtures/fakeGoogle.mjs'
 
 type Route = (request: NextRequest, context: { params: Promise<Record<string, string>> }) => Promise<NextResponse>
 const ROUTES: Record<string, Partial<Record<string, Route>>> = {
-  check, code, connection, download, profile, progress,
+  connection, download, profile, progress,
   google, 'google/add': googleAdd, 'google/callback': googleCallback, 'google/check': googleCheck, 'google/combine': googleCombine,
 }
 
 export const SITE = 'https://radiordle.org'
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1'
 
-/** A browser that uses the sync routes and keeps their cookies. */
+/** A browser that uses the sync routes and keeps their cookies, for as long as the site asks. */
 export class Browser {
   cookie: string | null = null
+  /** When each cookie ends. */
+  private ends: Record<string, number> = {}
   /** The one for signing in with Google. */
   googleCookie: string | null = null
-  address = '10.0.0.1'
   userAgent = IPHONE
+
+  copy(): Browser {
+    return Object.assign(new Browser(), this, { ends: { ...this.ends } })
+  }
 
   async request(method: string, name: string, body?: object, headers: Record<string, string | undefined> = {}): Promise<Response> {
     const url = new URL(`/api/sync/${name}`, SITE)
+    if (Date.now() >= this.ends.radiordle_sync) this.cookie = null
+    if (Date.now() >= this.ends.radiordle_google) this.googleCookie = null
     const cookies = [this.cookie && `radiordle_sync=${this.cookie}`, this.googleCookie && `radiordle_google=${this.googleCookie}`].filter(Boolean)
     const sent = {
       host: 'radiordle.org',
       'user-agent': this.userAgent,
-      'x-forwarded-for': this.address,
       ...(cookies.length > 0 && { cookie: cookies.join('; ') }),
       ...(method !== 'GET' && { origin: SITE, 'content-type': 'application/json' }),
       ...headers,
@@ -48,8 +53,8 @@ export class Browser {
       headers: Object.entries(sent).filter((header): header is [string, string] => header[1] !== undefined),
       body: body && JSON.stringify(body),
     })
-    const id = url.pathname.match(/devices\/(.+)$/)?.[1]
-    const route = id ? device.DELETE : ROUTES[url.pathname.replace('/api/sync/', '')][method]
+    const [, list, id] = url.pathname.match(/(accounts|devices)\/(.+)$/) ?? []
+    const route = id ? { accounts: account, devices: device }[list]!.DELETE : ROUTES[url.pathname.replace('/api/sync/', '')][method]
     return route!(request, { params: Promise.resolve<Record<string, string>>(id ? { id } : {}) })
   }
 
@@ -57,6 +62,7 @@ export class Browser {
   receive(response: Response) {
     for (const cookie of response.headers.getSetCookie()) {
       const [, name, value] = cookie.match(/^(\w+)=([^;]*)/)!
+      this.ends[name] = Date.now() + Number(cookie.match(/Max-Age=(\d+)/)![1]) * 1000
       if (name === 'radiordle_sync') this.cookie = value || null
       if (name === 'radiordle_google') this.googleCookie = value || null
     }

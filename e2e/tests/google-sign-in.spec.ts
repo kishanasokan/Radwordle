@@ -1,8 +1,9 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { longTimePlayer } from '../../__tests__/fixtures/playerData';
 import { getDayNumber } from '../../lib/gameLogic';
 import {
-  button, checkLayout, closeDevices, connect, createCode, enterCode, LAPTOP, numbers, openDevice, otherPlayer, PHONE, readOwn, title, waitAMinute,
+  button, checkLayout, closeDevices, connect, devicesOf, goToGoogle, HINT, LAPTOP, newAccount, numbers, openDevice, otherPlayer, PHONE, readOwn,
+  saveProgress, signIn, title, waitAMinute,
 } from '../fixtures/syncDevices';
 
 /**
@@ -16,37 +17,23 @@ test.afterEach(closeDevices);
 
 const player = () => longTimePlayer(getDayNumber()).localStorage;
 const CONNECTED = 'Your progress is saved';
-let accounts = 0;
-/** The database stays from one test to the next, so each needs an account of its own. */
-const newAccount = () => `player-${Date.now()}-${++accounts}@example.com`;
-/** As the page shows it. */
-const HINT = 'p•••@example.com';
 
-/** "Continue with Google", up to the site's own page again. Null cancels. */
-async function goToGoogle(page: Page, account: string | null) {
-  await button(page, 'Continue with Google').click();
-  await page.waitForURL(/\/google\/auth\?/);
-  const url = new URL(page.url());
-  url.searchParams.set('account', account ?? '');
-  await page.goto(url.toString());
-}
-async function signIn(page: Page, account: string | null) {
-  await page.goto('/sync');
-  await goToGoogle(page, account);
-}
-
-test('one account saves the progress on the first device and opens it on the second', async ({ browser }) => {
+test('a player who isn’t synced continues with Google: nothing changes on the first device, and the second has it all', async ({ browser }) => {
   const account = newAccount();
   const phone = await openDevice(browser, PHONE, player());
   const before = await readOwn(phone);
-  await signIn(phone, account);
-  await expect(title(phone, 'Save your progress with Google?')).toBeFocused();
-  await expect(phone).toHaveURL(/\/sync$/);
-  await expect(phone.getByText(`You’re signed in as ${HINT}.`)).toBeVisible();
-  expect(await numbers(phone, 'This device')).toEqual(['40', '17']);
-  await button(phone, 'Save this progress').click();
+  await phone.goto('/');
+  await phone.getByRole('button', { name: 'Menu' }).click();
+  await phone.getByRole('link', { name: 'Save progress' }).click();
+  await goToGoogle(phone, account);
+  // Nothing more to tap: signing in saves the progress
   await expect(title(phone, CONNECTED)).toBeFocused();
+  await expect(phone).toHaveURL(/\/sync$/);
+  await expect(phone.getByText(`This device is synced with ${HINT}.`)).toBeVisible();
+  expect(await numbers(phone, 'All your devices together')).toEqual(['40', '98', '17', '22']);
   expect(await readOwn(phone)).toEqual(before);
+  await phone.reload();
+  await expect(title(phone, CONNECTED)).toBeVisible();
 
   const laptop = await openDevice(browser, LAPTOP, otherPlayer());
   await signIn(laptop, account);
@@ -58,7 +45,7 @@ test('one account saves the progress on the first device and opens it on the sec
   expect(await numbers(laptop, 'All your devices together')).toEqual(['45', '98', '17', '22']);
   await waitAMinute(phone);
   await phone.reload();
-  await expect(phone.getByRole('listitem')).toHaveCount(2);
+  await expect(devicesOf(phone)).toHaveCount(2);
   expect(await numbers(phone, 'All your devices together')).toEqual(['45', '98', '17', '22']);
 
   // Nothing of the account but its shortened address is on the device, and no cookie of the sign-in is left
@@ -94,54 +81,85 @@ test('the browser’s Back button at Google leads to a page that still works', a
   await page.goBack();
   await expect(button(page, 'Continue with Google')).toHaveAttribute('aria-disabled', 'false');
   await goToGoogle(page, newAccount());
-  await expect(title(page, 'Save your progress with Google?')).toBeVisible();
+  await expect(title(page, CONNECTED)).toBeVisible();
 });
 
-test('Google opens the progress of a player who has lost the code', async ({ browser }) => {
-  const account = newAccount();
-  const phone = await openDevice(browser, PHONE, player());
-  await createCode(phone);
-  await goToGoogle(phone, account);
-  await expect(phone.getByText(`${HINT} can open your progress now.`)).toBeVisible();
-  await expect(phone.getByRole('heading', { name: 'Your Google account' })).toBeVisible();
-  await expect(button(phone, 'Continue with Google')).toHaveCount(0);
+test('a browser that lost everything has it all again after signing in', async ({ browser }) => {
+  const page = await openDevice(browser, PHONE, player());
+  const account = await saveProgress(page);
+  await page.context().clearCookies();
+  await page.goto('/favicon.png');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    await new Promise((resolve) => (indexedDB.deleteDatabase('radiordle_identity').onsuccess = resolve));
+    localStorage.setItem('radiordle_cookie_consent', 'accepted');
+  });
+  await page.goto('/sync');
+  expect(await numbers(page, 'This device')).toEqual(['0', '0', '0']);
+  await connect(page, account, null);
+  expect(await numbers(page, 'All your devices together')).toEqual(['40', '98', '17', '22']);
+});
 
+test('a second account opens the same progress, and works without the first', async ({ browser }) => {
+  const phone = await openDevice(browser, PHONE, player());
+  const first = await saveProgress(phone);
+  const second = newAccount().replace('player', 'work');
+  await button(phone, 'Use another account too').click();
+  await expect(title(phone, 'Use another account too')).toBeFocused();
+  await goToGoogle(phone, second);
+  await expect(phone.getByText('w•••@example.com can open your progress now.')).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Your Google accounts' }).locator('xpath=..').getByRole('listitem')).toHaveText([`${HINT}Remove`, 'w•••@example.comRemove']);
+
+  // This laptop has no games, so there is nothing to choose
   const laptop = await openDevice(browser, LAPTOP);
-  await signIn(laptop, account);
-  await button(laptop, 'Combine them').click();
-  await expect(title(laptop, CONNECTED)).toBeVisible();
+  await connect(laptop, second, null);
   expect(await numbers(laptop, 'All your devices together')).toEqual(['40', '98', '17', '22']);
+
+  // The first account is gone, and no device notices
+  await button(laptop, `Remove ${HINT}`).click();
+  await button(laptop, 'Remove').click();
+  await expect(laptop.getByText(`${HINT} was removed.`)).toBeVisible();
+  await waitAMinute(phone);
+  await phone.reload();
+  await expect(phone.getByRole('heading', { name: 'Your Google account', exact: true })).toBeVisible();
+  expect(await numbers(phone, 'All your devices together')).toEqual(['40', '98', '17', '22']);
+  const tablet = await openDevice(browser, PHONE);
+  await signIn(tablet, first);
+  await expect(title(tablet, CONNECTED)).toBeFocused();
+  // Nothing is saved with it any more, so it starts new
+  expect(await numbers(tablet, 'All your devices together')).toEqual(['0', '0', '0', '0']);
 });
 
 test('two saved progresses become one, after the player has seen both', async ({ browser }) => {
-  const account = newAccount();
   const phone = await openDevice(browser, PHONE, otherPlayer());
-  await signIn(phone, account);
-  await button(phone, 'Save this progress').click();
-  await expect(title(phone, CONNECTED)).toBeVisible();
+  const account = await saveProgress(phone);
   const laptop = await openDevice(browser, LAPTOP, player());
-  const code = await createCode(laptop);
+  const own = await saveProgress(laptop);
+  const addAccount = async () => {
+    await button(laptop, 'Use another account too').click();
+    await goToGoogle(laptop, account);
+  };
 
-  await goToGoogle(laptop, account);
+  await addAccount();
   await expect(title(laptop, 'Combine both?')).toBeFocused();
-  expect(await numbers(laptop, 'Your progress here')).toEqual(['40', '17']);
-  expect(await numbers(laptop, 'Saved with Google')).toEqual(['5', '5']);
+  expect(await numbers(laptop, 'Saved here now')).toEqual(['40', '17']);
+  expect(await numbers(laptop, 'With the other account')).toEqual(['5', '5']);
   await button(laptop, 'Keep them apart').click();
   expect(await numbers(laptop, 'All your devices together')).toEqual(['40', '98', '17', '22']);
 
-  await goToGoogle(laptop, account);
+  await addAccount();
   await button(laptop, 'Combine them').click();
   await expect(laptop.getByText('Everything is combined now.')).toBeVisible();
   expect(await numbers(laptop, 'All your devices together')).toEqual(['45', '98', '17', '22']);
-  await expect(laptop.getByRole('listitem')).toHaveCount(2);
+  await expect(devicesOf(laptop)).toHaveCount(2);
   await waitAMinute(phone);
   await phone.reload();
-  await expect(phone.getByRole('listitem')).toHaveCount(2);
+  await expect(devicesOf(phone)).toHaveCount(2);
   expect(await numbers(phone, 'All your devices together')).toEqual(['45', '98', '17', '22']);
 
-  // The code opens everything too
+  // The laptop's own account opens everything too
   const tablet = await openDevice(browser, PHONE);
-  await connect(tablet, code);
+  await connect(tablet, own, null);
   expect(await numbers(tablet, 'All your devices together')).toEqual(['45', '98', '17', '22']);
 });
 
@@ -150,7 +168,6 @@ test('deleted progress comes back with Google, or stays deleted', async ({ brows
   const page = await openDevice(browser, PHONE, player());
   const save = async () => {
     await signIn(page, account);
-    await button(page, 'Save this progress').click();
     await expect(title(page, CONNECTED)).toBeVisible();
   };
   const remove = async () => {
@@ -177,30 +194,9 @@ test('deleted progress comes back with Google, or stays deleted', async ({ brows
   expect(await numbers(laptop, 'Your saved progress')).toEqual(['40', '17']);
 });
 
-test('progress that only Google opens can get a code', async ({ browser }) => {
-  const page = await openDevice(browser, PHONE, player());
-  await signIn(page, newAccount());
-  await button(page, 'Save this progress').click();
-  await button(page, 'Create a code').click();
-  await page.getByLabel('First part of your code').fill('shared');
-  await button(page, 'Create my code').click();
-  const code = (await page.getByTestId('sync-code').textContent())!;
-  await button(page, 'I’ve saved my code').click();
-  await expect(page.getByText('Your code can open your progress now.')).toBeVisible();
-  const laptop = await openDevice(browser, LAPTOP);
-  await enterCode(laptop, code);
-  await expect(title(laptop, 'Combine your progress?')).toBeVisible();
-  expect(await numbers(laptop, 'Your saved progress')).toEqual(['40', '17']);
-});
-
 test('every step fits every width and works by keyboard', async ({ browser }) => {
-  const account = newAccount();
   const phone = await openDevice(browser, PHONE, otherPlayer());
-  await signIn(phone, account);
-  await checkLayout(phone, 'save');
-  await button(phone, 'Save this progress').click();
-  await expect(title(phone, CONNECTED)).toBeVisible();
-  await checkLayout(phone, 'connected with Google only');
+  const account = await saveProgress(phone);
 
   const page = await openDevice(browser, LAPTOP, player());
   await page.goto('/sync');
@@ -223,12 +219,22 @@ test('every step fits every width and works by keyboard', async ({ browser }) =>
   await checkLayout(page, 'choose');
   await press('Back');
 
-  await createCode(page);
-  await checkLayout(page, 'connected with a code');
+  await saveProgress(page);
+  await checkLayout(page, 'connected');
+  await press('Use another account too');
+  await expect(title(page, 'Use another account too')).toBeFocused();
+  await checkLayout(page, 'another account');
   await goToGoogle(page, account);
   await expect(title(page, 'Combine both?')).toBeFocused();
   await checkLayout(page, 'combine');
   await press('Combine them');
   await expect(title(page, CONNECTED)).toBeFocused();
-  await checkLayout(page, 'connected with both');
+  await checkLayout(page, 'connected with two accounts');
+  for (const name of ['Stop syncing this device', 'Delete saved progress']) {
+    await press(name);
+    await expect(title(page, `${name}?`)).toBeFocused();
+    await checkLayout(page, name);
+    await press('Cancel');
+    await expect(title(page, CONNECTED)).toBeFocused();
+  }
 });

@@ -27,6 +27,8 @@ const SITE_ENV = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fake-anon-key',
   NEXT_PUBLIC_SYNC_ENABLED: 'true',
   SYNC_PEPPER: 'an invented pepper for made-up data only',
+  GOOGLE_CLIENT_ID: 'an-invented-client.example',
+  GOOGLE_CLIENT_SECRET: 'an invented secret',
 };
 
 const running: number[] = [];

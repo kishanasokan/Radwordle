@@ -7,7 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { getDayNumber } from '@/lib/gameLogic'
 import { openDatabase, type TestDatabase } from '../fixtures/sync/database'
 
-const TABLES = ['sync_profiles', 'sync_keys', 'sync_sources', 'sync_devices', 'sync_plays']
+const TABLES = ['sync_profiles', 'sync_accounts', 'sync_sources', 'sync_devices', 'sync_plays']
 const DAY_MS = 24 * 60 * 60 * 1000
 const today = getDayNumber()
 
@@ -15,7 +15,7 @@ let db: TestDatabase
 beforeAll(async () => { db = await openDatabase() })
 beforeEach(() => db.setNow(null))
 
-/** A key as the website makes it from a code, a Google account or a device token. */
+/** A key as the website makes it from a Google account or a device token. */
 const key = (value: string) => createHash('sha256').update(value).digest('hex')
 let made = 0
 const unique = (name: string) => `${name}-${++made}`
@@ -34,8 +34,7 @@ interface State {
   status: string
   rev: number
   more: boolean
-  code_name: string
-  google_hint: string | null
+  accounts: { id: string; hint: string }[]
   devices: { id: string; name: string; is_this: boolean }[]
   sources: { id: string; player_hash: string; connected_at: string; daily_streak: number }[]
   plays: { player_hash: string; mode: string; day: number; finished: boolean; won: boolean; guess_count: number; finished_at: string; before_start: boolean; rev: number }[]
@@ -51,27 +50,27 @@ async function call(name: string, args: Record<string, unknown>): Promise<State>
 class Device {
   readonly token: string
   constructor(readonly name: string) { this.token = key(`token of ${name}`) }
-  create = (code: string, { games = [] as object[], kind = 'code', label = 'KISHAN', begin = {}, startOver = false } = {}) =>
-    call('create', { p_token: this.token, p_device: this.name, p_kind: kind, p_key: key(code), p_label: label, p_start: start(this.name, begin), p_games: games, p_start_over: startOver })
-  connect = (code: string, { games = [] as object[], begin = {}, restore = false } = {}) =>
-    call('connect', { p_token: this.token, p_device: this.name, p_key: key(code), p_start: start(this.name, begin), p_games: games, p_restore: restore })
+  create = (account: string, { games = [] as object[], hint = 'k•••@gmail.com', begin = {}, startOver = false } = {}) =>
+    call('create', { p_token: this.token, p_device: this.name, p_key: key(account), p_hint: hint, p_start: start(this.name, begin), p_games: games, p_start_over: startOver })
+  connect = (account: string, { games = [] as object[], begin = {}, restore = false } = {}) =>
+    call('connect', { p_token: this.token, p_device: this.name, p_key: key(account), p_start: start(this.name, begin), p_games: games, p_restore: restore })
   fetch = (after = 0) => call('fetch', { p_token: this.token, p_after: after })
   send = (games: object[], seconds = 0, count = 0, after = 0) =>
     call('send', { p_token: this.token, p_games: games, p_guess_seconds: seconds, p_guess_count: count, p_after: after })
   remove = (device?: string) => call('remove_device', { p_token: this.token, p_device: device ?? null })
   delete = () => call('delete', { p_token: this.token })
-  addGoogle = (account: string, startOver = false) => call('add_google', { p_token: this.token, p_key: key(account), p_label: 'k•••@gmail.com', p_start_over: startOver })
-  setCode = (label: string, code?: string) => call('set_code', { p_token: this.token, p_label: label, p_key: code ? key(code) : null })
-  combine = (code: string, revs: [number, number], streaks: object[] = []) =>
-    call('combine', { p_token: this.token, p_key: key(code), p_rev: revs[0], p_other_rev: revs[1], p_streaks: streaks })
+  addAccount = (account: string, startOver = false) => call('add_account', { p_token: this.token, p_key: key(account), p_hint: 'w•••@work.example', p_start_over: startOver })
+  removeAccount = (id: string) => call('remove_account', { p_token: this.token, p_account: id })
+  combine = (account: string, revs: [number, number], streaks: object[] = []) =>
+    call('combine', { p_token: this.token, p_key: key(account), p_rev: revs[0], p_other_rev: revs[1], p_streaks: streaks })
 }
-const look = (code: string, after = 0) => call('look', { p_key: key(code), p_after: after })
+const look = (account: string, after = 0) => call('look', { p_key: key(account), p_after: after })
 
 /** A new profile with one device connected. */
 async function makeProfile(options: Parameters<Device['create']>[1] = {}) {
-  const code = unique('code')
+  const account = unique('google account')
   const device = new Device(unique('phone'))
-  return { code, device, state: await device.create(code, options) }
+  return { account, device, state: await device.create(account, options) }
 }
 const days = (state: State) => state.plays.map(({ day }) => day)
 
@@ -89,7 +88,7 @@ describe('access', () => {
     const callable = (role: string) =>
       db.query<{ proname: string }>(`select proname from pg_proc where proname like 'sync\\_%' and has_function_privilege('${role}', oid, 'execute') order by 1`)
     expect((await callable('anon')).map(({ proname }) => proname)).toEqual(
-      ['add_google', 'combine', 'connect', 'create', 'delete', 'fetch', 'look', 'remove_device', 'send', 'set_code'].map((name) => `sync_${name}`)
+      ['add_account', 'combine', 'connect', 'create', 'delete', 'fetch', 'look', 'remove_account', 'remove_device', 'send'].map((name) => `sync_${name}`)
     )
     expect(await callable('authenticated')).toEqual([])
     expect(await callable('service_role')).toEqual([])
@@ -110,7 +109,7 @@ describe('access', () => {
     for (const guess of [device.name, key(device.name), '', '%', key('')]) {
       expect(await call('look', { p_key: guess })).toEqual({ status: 'none' })
       expect(await call('connect', { p_token: key('x'), p_device: 'x', p_key: guess, p_start: start(device.name), p_games: [] })).toEqual({ status: 'none' })
-      for (const [name, rest] of Object.entries({ fetch: {}, send: { p_games: [], p_guess_seconds: 0, p_guess_count: 0 }, delete: {}, remove_device: {}, set_code: { p_label: 'ABC' } })) {
+      for (const [name, rest] of Object.entries({ fetch: {}, send: { p_games: [], p_guess_seconds: 0, p_guess_count: 0 }, delete: {}, remove_device: {}, remove_account: { p_account: '00000000-0000-0000-0000-000000000000' } })) {
         expect(await call(name, { p_token: guess, ...rest })).toEqual({ status: 'disconnected' })
       }
     }
@@ -119,7 +118,7 @@ describe('access', () => {
   it('a device with the player hash of someone else sees and changes only its own profile', async () => {
     const victim = await makeProfile({ games: [play(1)] })
     const other = new Device(unique('other'))
-    await call('create', { p_token: other.token, p_device: 'x', p_kind: 'code', p_key: key(unique('code')), p_label: 'ABC', p_start: start(victim.device.name), p_games: [play(1, { won: false }), play(2)] })
+    await call('create', { p_token: other.token, p_device: 'x', p_key: key(unique('google account')), p_hint: 'x', p_start: start(victim.device.name), p_games: [play(1, { won: false }), play(2)] })
     expect(days(await other.fetch())).toEqual([1, 2])
     expect(await victim.device.fetch()).toMatchObject({ rev: victim.state.rev, plays: victim.state.plays, sources: victim.state.sources })
   })
@@ -130,13 +129,13 @@ describe('access', () => {
     expect((await theirs.device.fetch()).status).toBe('ok')
   })
 
-  it('a copy of the database holds no code, token or Google account, nor what the website makes of them', async () => {
-    const { code, device } = await makeProfile({ games: [play(1)] })
-    await device.addGoogle('google account 1234567890')
+  it('a copy of the database holds no token or Google account, nor what the website makes of them', async () => {
+    const { account, device } = await makeProfile({ games: [play(1)] })
+    await device.addAccount('google account 1234567890')
     const rows = await Promise.all(TABLES.map((table) => db.query(`select t::text as row from ${table} t`)))
     const dump = JSON.stringify(rows)
     expect(dump).toContain(device.name)
-    for (const secret of [code, 'google account 1234567890', device.token, key(code), key('google account 1234567890')]) expect(dump).not.toContain(secret)
+    for (const secret of [account, 'google account 1234567890', device.token, key(account), key('google account 1234567890')]) expect(dump).not.toContain(secret)
 
     // What is in it doesn't connect anything either
     const [{ hash }] = await db.query<{ hash: string }>(`select encode(token_hash, 'hex') as hash from sync_devices where name = '${device.name}'`)
@@ -146,12 +145,12 @@ describe('access', () => {
 
 describe('what is saved', () => {
   it('comes back in the answer to connecting, and to a second device', async () => {
-    const { code, state } = await makeProfile({ games: [play(1), playing(2, 1)], begin: { daily_played: 9, daily_streak: 4 } })
-    expect(state).toMatchObject({ status: 'ok', rev: 3, more: false, code_name: 'KISHAN', google_hint: null })
+    const { account, state } = await makeProfile({ games: [play(1), playing(2, 1)], begin: { daily_played: 9, daily_streak: 4 } })
+    expect(state).toMatchObject({ status: 'ok', rev: 3, more: false, accounts: [{ hint: 'k•••@gmail.com' }] })
     expect(state.sources).toMatchObject([{ daily_played: 9, daily_streak: 4 }])
     expect(state.devices).toMatchObject([{ is_this: true }])
 
-    const laptop = await new Device(unique('laptop')).connect(code, { games: [play(3)] })
+    const laptop = await new Device(unique('laptop')).connect(account, { games: [play(3)] })
     expect(days(laptop)).toEqual([1, 2, 3])
     expect(laptop.sources).toHaveLength(2)
     expect(laptop.devices.map(({ is_this }) => is_this).sort()).toEqual([false, true])
@@ -211,9 +210,9 @@ describe('what is saved', () => {
 
   it('is fetched in pages when there is a lot', async () => {
     const games = ['daily', 'archive', 'unknown'].flatMap((mode) => Array.from({ length: 330 }, (_, day) => play(day, { mode })))
-    const { code, device, state } = await makeProfile({ games })
+    const { account, device, state } = await makeProfile({ games })
     expect([state.plays.length, state.more]).toEqual([990, false])
-    for (let i = 0; i < 2; i++) await new Device(unique('tablet')).connect(code, { games })
+    for (let i = 0; i < 2; i++) await new Device(unique('tablet')).connect(account, { games })
 
     const seen: string[] = []
     const sources = new Set<string>()
@@ -249,9 +248,9 @@ describe('what is saved', () => {
     await expect(device.send([play(1), wrong])).rejects.toThrow(/^(23514|22023)/)
     expect((await device.fetch()).rev).toBe(state.rev)
 
-    const [code, other] = [unique('code'), new Device(unique('other'))]
-    await expect(other.create(code, { games: [play(1), wrong] })).rejects.toThrow(/^(23514|22023)/)
-    expect([(await look(code)).status, (await other.fetch()).status]).toEqual(['none', 'disconnected'])
+    const [account, other] = [unique('google account'), new Device(unique('other'))]
+    await expect(other.create(account, { games: [play(1), wrong] })).rejects.toThrow(/^(23514|22023)/)
+    expect([(await look(account)).status, (await other.fetch()).status]).toEqual(['none', 'disconnected'])
   })
 
   it('takes a Featured Case with 6 guesses', async () => {
@@ -285,27 +284,27 @@ describe('what is saved stays, whoever tries', () => {
 
 describe('devices', () => {
   it('can be removed, by another one or by themselves, and what they saved stays', async () => {
-    const { code, device } = await makeProfile({ games: [play(1)] })
+    const { account, device } = await makeProfile({ games: [play(1)] })
     const laptop = new Device(unique('laptop'))
-    const { devices } = await laptop.connect(code, { games: [play(2)] })
+    const { devices } = await laptop.connect(account, { games: [play(2)] })
     await device.remove(devices.find(({ is_this }) => is_this)!.id)
     expect((await laptop.fetch()).status).toBe('disconnected')
     expect(await laptop.send([play(3)])).toEqual({ status: 'disconnected' })
 
     await device.remove()
     expect((await device.fetch()).status).toBe('disconnected')
-    expect(await look(code)).toMatchObject({ status: 'ok', devices: [], plays: [{ day: 1 }, { day: 2 }] })
+    expect(await look(account)).toMatchObject({ status: 'ok', devices: [], plays: [{ day: 1 }, { day: 2 }] })
   })
 
   it('are at most 20, and the one not seen for the longest makes room', async () => {
     const now = Date.UTC(2026, 11, 1)
     await db.setNow(now)
-    const { code, device } = await makeProfile({ games: [play(1)] })
+    const { account, device } = await makeProfile({ games: [play(1)] })
     const others = Array.from({ length: 20 }, () => new Device(unique('tablet')))
     for (const [i, other] of others.entries()) {
       await db.setNow(now + (i + 1) * 1000)
       if (i === 10) await device.fetch()
-      const { devices } = await other.connect(code)
+      const { devices } = await other.connect(account)
       expect(devices).toHaveLength(Math.min(i + 2, 20))
     }
     expect((await others[0].fetch()).status).toBe('disconnected')
@@ -315,88 +314,89 @@ describe('devices', () => {
   })
 })
 
-describe('the code', () => {
-  it('gets another name without changing what opens the profile', async () => {
-    const { code, device } = await makeProfile()
-    expect(await device.setCode('DR-K')).toEqual({ status: 'ok' })
-    expect(await look(code)).toMatchObject({ status: 'ok', code_name: 'DR-K' })
-    await expect(device.setCode('no')).rejects.toThrow('23514')
-  })
-
-  it('stops working when there is a new one, and devices stay connected', async () => {
-    const { code, device } = await makeProfile({ games: [play(1)] })
-    const next = unique('code')
-    await device.setCode('NEW', next)
-    expect(await look(code)).toEqual({ status: 'none' })
-    expect(await look(next)).toMatchObject({ status: 'ok', code_name: 'NEW', plays: [{ day: 1 }] })
-    expect((await device.fetch()).status).toBe('ok')
-  })
-
-  it('can’t be made for a second profile', async () => {
-    const { code } = await makeProfile()
-    const other = new Device(unique('other'))
-    expect(await other.create(code)).toEqual({ status: 'taken' })
-    expect((await other.fetch()).status).toBe('disconnected')
-  })
-})
-
 describe('a Google account', () => {
-  it('opens the profile next to the code, and is needed for neither', async () => {
-    const account = unique('google')
-    const { code, device } = await makeProfile({ games: [play(1)] })
-    expect(await device.addGoogle(account)).toEqual({ status: 'ok' })
-    expect(await device.addGoogle(account)).toEqual({ status: 'ok' })
-    expect(await look(account)).toMatchObject({ status: 'ok', code_name: 'KISHAN', google_hint: 'k•••@gmail.com', plays: [{ day: 1 }] })
-    expect((await look(code)).status).toBe('ok')
+  it('can’t start a second profile', async () => {
+    const { account } = await makeProfile({ games: [play(1)] })
+    const other = new Device(unique('other'))
+    for (const startOver of [false, true]) expect(await other.create(account, { startOver })).toEqual({ status: 'taken' })
+    expect((await other.fetch()).status).toBe('disconnected')
+    expect(await look(account)).toMatchObject({ status: 'ok', plays: [{ day: 1 }], devices: { length: 1 } })
+  })
 
-    const own = await makeProfile({ kind: 'google', label: 'd•••@gmail.com' })
-    expect(own.state).toMatchObject({ code_name: null, google_hint: 'd•••@gmail.com' })
-    expect(await own.device.setCode('ABC')).toEqual({ status: 'none' })
-    expect(await own.device.setCode('ABC', unique('code'))).toEqual({ status: 'ok' })
+  it('has a hint of 1 to 60 characters', async () => {
+    for (const hint of ['', 'k'.repeat(61)]) await expect(new Device(unique('phone')).create(unique('google account'), { hint })).rejects.toThrow('23514')
+  })
+
+  it('opens the profile beside the first one, and each works without the other', async () => {
+    const second = unique('google account')
+    const { account, device } = await makeProfile({ games: [play(1)] })
+    // The answer to the first try can get lost
+    for (let i = 0; i < 2; i++) expect(await device.addAccount(second)).toEqual({ status: 'ok' })
+    const accounts = [{ hint: 'k•••@gmail.com' }, { hint: 'w•••@work.example' }]
+    for (const each of [account, second]) expect(await look(each)).toMatchObject({ status: 'ok', accounts, plays: [{ day: 1 }] })
+    expect(await device.fetch()).toMatchObject({ accounts })
+    expect(days(await new Device(unique('laptop')).connect(second, { games: [play(2)] }))).toEqual([1, 2])
+  })
+
+  it('can be taken off again, but never the last one, or one of another profile', async () => {
+    const second = unique('google account')
+    const { account, device, state } = await makeProfile({ games: [play(1)] })
+    const stranger = await makeProfile()
+    expect(await device.removeAccount(state.accounts[0].id)).toEqual({ status: 'last' })
+    await device.addAccount(second)
+    expect(await device.removeAccount(stranger.state.accounts[0].id)).toEqual({ status: 'ok' })
+    expect((await look(stranger.account)).status).toBe('ok')
+
+    // The answer to the first try can get lost
+    for (let i = 0; i < 2; i++) expect(await device.removeAccount(state.accounts[0].id)).toEqual({ status: 'ok' })
+    expect(await look(account)).toEqual({ status: 'none' })
+    expect(await look(second)).toMatchObject({ status: 'ok', accounts: { length: 1 }, plays: [{ day: 1 }] })
+    expect(await device.removeAccount((await device.fetch()).accounts[0].id)).toEqual({ status: 'last' })
+    expect((await look(second)).status).toBe('ok')
+    // It can start a profile of its own then
+    expect((await new Device(unique('phone')).create(account)).status).toBe('ok')
   })
 
   it('isn’t taken from another profile', async () => {
-    const theirs = await makeProfile({ kind: 'google', label: 'k•••@gmail.com' })
-    const mine = await makeProfile()
-    for (const startOver of [false, true]) expect(await mine.device.addGoogle(theirs.code, startOver)).toEqual({ status: 'taken' })
-    expect((await look(theirs.code)).status).toBe('ok')
+    const [theirs, mine] = [await makeProfile(), await makeProfile()]
+    for (const startOver of [false, true]) expect(await mine.device.addAccount(theirs.account, startOver)).toEqual({ status: 'taken' })
+    expect(await look(theirs.account)).toMatchObject({ status: 'ok', devices: [{ name: theirs.device.name }] })
   })
 
   it('of a deleted profile can start a new one, when the player says so', async () => {
-    const old = await makeProfile({ kind: 'google', label: 'k•••@gmail.com', games: [play(1)] })
+    const old = await makeProfile({ games: [play(1)] })
     await old.device.delete()
     const device = new Device(unique('phone'))
-    expect(await device.create(old.code, { kind: 'google' })).toEqual({ status: 'deleted' })
-    expect(await device.create(old.code, { kind: 'google', startOver: true })).toMatchObject({ status: 'ok', plays: [] })
+    expect(await device.create(old.account)).toEqual({ status: 'deleted' })
+    expect(await device.create(old.account, { startOver: true })).toMatchObject({ status: 'ok', plays: [] })
 
-    const mine = await makeProfile()
-    const other = await makeProfile({ kind: 'google', label: 'k•••@gmail.com' })
+    const [mine, other] = [await makeProfile(), await makeProfile()]
     await other.device.delete()
-    expect(await mine.device.addGoogle(other.code)).toEqual({ status: 'deleted' })
-    expect(await mine.device.addGoogle(other.code, true)).toEqual({ status: 'ok' })
+    expect(await mine.device.addAccount(other.account)).toEqual({ status: 'deleted' })
+    expect(await mine.device.addAccount(other.account, true)).toEqual({ status: 'ok' })
   })
 })
 
 describe('deleting', () => {
   const now = Date.UTC(2026, 11, 1)
-  const count = async (code: string) => {
-    const [{ n }] = await db.query<{ n: number }>(`select count(*)::int as n from sync_plays where player_hash = '${code}'`)
+  const count = async (hash: string) => {
+    const [{ n }] = await db.query<{ n: number }>(`select count(*)::int as n from sync_plays where player_hash = '${hash}'`)
     return n
   }
 
-  it('hides everything at once, and the code brings it back for 30 days', async () => {
+  it('hides everything at once, and the account brings it back for 30 days', async () => {
     await db.setNow(now)
-    const { code, device } = await makeProfile({ games: [play(1)], begin: { daily_streak: 7 } })
+    const { account, device } = await makeProfile({ games: [play(1)], begin: { daily_streak: 7 } })
     const laptop = new Device(unique('laptop'))
-    await laptop.connect(code)
+    await laptop.connect(account)
     expect(await device.delete()).toEqual({ status: 'ok' })
     expect([(await device.fetch()).status, (await laptop.fetch()).status]).toEqual(['disconnected', 'disconnected'])
 
     await db.setNow(now + 30 * DAY_MS - 1)
-    expect(await look(code)).toMatchObject({ status: 'deleted', plays: [{ day: 1 }], devices: [] })
-    expect(await laptop.connect(code)).toMatchObject({ status: 'deleted' })
+    expect(await look(account)).toMatchObject({ status: 'deleted', plays: [{ day: 1 }], devices: [] })
+    expect(await laptop.connect(account)).toMatchObject({ status: 'deleted' })
     expect((await laptop.fetch()).status).toBe('disconnected')
-    const restored = await laptop.connect(code, { restore: true, games: [play(2)] })
+    const restored = await laptop.connect(account, { restore: true, games: [play(2)] })
     expect(restored).toMatchObject({ status: 'ok', plays: [{ day: 1 }, { day: 2 }] })
     expect(restored.sources).toHaveLength(3)
 
@@ -408,11 +408,11 @@ describe('deleting', () => {
 
   it('erases it after 30 days, the next time anyone connects', async () => {
     await db.setNow(now)
-    const { code, device } = await makeProfile({ games: [play(1)] })
+    const { account, device } = await makeProfile({ games: [play(1)] })
     await device.delete()
     await db.setNow(now + 30 * DAY_MS)
-    expect(await look(code)).toEqual({ status: 'none' })
-    expect(await device.connect(code, { restore: true })).toEqual({ status: 'none' })
+    expect(await look(account)).toEqual({ status: 'none' })
+    expect(await device.connect(account, { restore: true })).toEqual({ status: 'none' })
     expect(await count(device.name)).toBe(1)
     await makeProfile()
     expect(await count(device.name)).toBe(0)
@@ -420,32 +420,32 @@ describe('deleting', () => {
 
   it('never erases a profile that isn’t deleted, however old', async () => {
     await db.setNow(now)
-    const { code } = await makeProfile({ games: [play(1)] })
+    const { account } = await makeProfile({ games: [play(1)] })
     await db.setNow(now + 5000 * DAY_MS)
     const other = await makeProfile()
     await other.device.delete()
-    expect(await look(code)).toMatchObject({ status: 'ok', plays: [{ day: 1 }] })
+    expect(await look(account)).toMatchObject({ status: 'ok', plays: [{ day: 1 }] })
   })
 })
 
 describe('combining two profiles', () => {
   async function makeTwo() {
     const mine = await makeProfile({ games: [play(1), playing(2, 1), play(3)] })
-    const theirs = await makeProfile({ kind: 'google', label: 'k•••@gmail.com', games: [play(3), play(4)], begin: { daily_played: 50 } })
+    const theirs = await makeProfile({ hint: 't•••@gmail.com', games: [play(3), play(4)], begin: { daily_played: 50 } })
     // This device goes from one profile to the other
     await mine.device.remove()
-    await mine.device.connect(theirs.code, { games: [playing(1, 2), playing(2, 3), play(3, { won: false })] })
+    await mine.device.connect(theirs.account, { games: [playing(1, 2), playing(2, 3), play(3, { won: false })] })
     const again = new Device(unique('mine'))
-    await again.connect(mine.code)
-    return { mine, theirs, device: again, revs: [(await look(mine.code)).rev, (await look(theirs.code)).rev] as [number, number] }
+    await again.connect(mine.account)
+    return { mine, theirs, device: again, revs: [(await look(mine.account)).rev, (await look(theirs.account)).rev] as [number, number] }
   }
   const streaks = [{ streak: 40, best: 50, last_day: 350 }, { streak: 3, best: 90, last_day: null }]
   const summary = (state: State, hash: string) => state.plays.filter(({ player_hash }) => player_hash === hash).map(({ day, finished, won, guess_count }) => [day, finished, won, guess_count]).sort()
 
   it('brings every game and starting point of both together', async () => {
     const { mine, theirs, device, revs } = await makeTwo()
-    const before = [await look(mine.code), await look(theirs.code)]
-    expect(await device.combine(theirs.code, revs, streaks)).toEqual({ status: 'ok' })
+    const before = [await look(mine.account), await look(theirs.account)]
+    expect(await device.combine(theirs.account, revs, streaks)).toEqual({ status: 'ok' })
 
     const state = await device.fetch()
     expect(summary(state, mine.device.name)).toEqual([[1, true, true, 2], [2, false, false, 3], [3, true, false, 2], [3, true, true, 2]])
@@ -461,21 +461,18 @@ describe('combining two profiles', () => {
     expect(Math.max(...revsNow)).toBe(state.rev)
   })
 
-  it('leaves both ways in working, and every device connected', async () => {
+  it('leaves both accounts working, and every device connected', async () => {
     const { mine, theirs, device, revs } = await makeTwo()
-    await device.combine(theirs.code, revs, streaks)
+    await device.combine(theirs.account, revs, streaks)
     const all = await device.fetch()
-    for (const code of [mine.code, theirs.code]) expect(await look(code)).toMatchObject({ status: 'ok', rev: all.rev })
+    for (const account of [mine.account, theirs.account]) expect(await look(account)).toMatchObject({ status: 'ok', rev: all.rev, accounts: [{ hint: 'k•••@gmail.com' }, { hint: 't•••@gmail.com' }] })
     expect((await theirs.device.fetch()).rev).toBe(all.rev)
     const { plays } = await theirs.device.send([play(9)], 77, 5, all.rev)
     expect(plays).toMatchObject([{ day: 9, player_hash: theirs.device.name, before_start: false }])
     expect((await device.fetch(all.rev)).sources).toMatchObject([{ player_hash: theirs.device.name, guess_seconds: 77 }])
 
     // Combining again does nothing
-    expect(await device.combine(theirs.code, [0, 0], streaks)).toEqual({ status: 'ok' })
-    // A new code replaces those of both
-    await device.setCode('NEW', unique('code'))
-    expect([(await look(mine.code)).status, (await look(theirs.code)).status]).toEqual(['none', 'ok'])
+    expect(await device.combine(theirs.account, [0, 0], streaks)).toEqual({ status: 'ok' })
   })
 
   it('keeps the other profile for 30 days, and then erases it without touching what was combined', async () => {
@@ -483,7 +480,7 @@ describe('combining two profiles', () => {
     await db.setNow(now)
     const { theirs, device, revs } = await makeTwo()
     const [{ id }] = await db.query<{ id: string }>(`select profile_id as id from sync_devices where name = '${theirs.device.name}'`)
-    await device.combine(theirs.code, revs, streaks)
+    await device.combine(theirs.account, revs, streaks)
     const before = await device.fetch()
     const kept = () => db.query(`select 1 from sync_plays where profile_id = '${id}'`)
     expect(await kept()).toHaveLength(5)
@@ -498,37 +495,37 @@ describe('combining two profiles', () => {
   it('brings back a profile that was deleted', async () => {
     const { theirs, device, revs } = await makeTwo()
     await theirs.device.delete()
-    expect(await device.combine(theirs.code, revs, streaks)).toEqual({ status: 'ok' })
+    expect(await device.combine(theirs.account, revs, streaks)).toEqual({ status: 'ok' })
     expect((await device.fetch()).plays.filter(({ player_hash }) => player_hash === theirs.device.name)).toHaveLength(2)
   })
 
-  it('does nothing when one has changed since the website read it, or the code opens nothing', async () => {
+  it('does nothing when one has changed since the website read it, or the account opens nothing', async () => {
     const { mine, theirs, device, revs } = await makeTwo()
-    const before = [await look(mine.code), await look(theirs.code)]
-    expect(await device.combine(theirs.code, [revs[0] - 1, revs[1]], streaks)).toEqual({ status: 'changed' })
-    expect(await device.combine(theirs.code, [revs[0], revs[1] + 1], streaks)).toEqual({ status: 'changed' })
+    const before = [await look(mine.account), await look(theirs.account)]
+    expect(await device.combine(theirs.account, [revs[0] - 1, revs[1]], streaks)).toEqual({ status: 'changed' })
+    expect(await device.combine(theirs.account, [revs[0], revs[1] + 1], streaks)).toEqual({ status: 'changed' })
     expect(await device.combine('nothing', revs, streaks)).toEqual({ status: 'none' })
-    expect([await look(mine.code), await look(theirs.code)]).toEqual(before)
+    expect([await look(mine.account), await look(theirs.account)]).toEqual(before)
   })
 
   // A failure while writing the nth row of each table, which ends the transaction as a crash does
-  it.each([['sync_plays', 1], ['sync_plays', 3], ['sync_sources', 1], ['sync_sources', 4], ['sync_keys', 1], ['sync_devices', 1], ['sync_profiles', 1], ['sync_profiles', 2]])(
+  it.each([['sync_plays', 1], ['sync_plays', 3], ['sync_sources', 1], ['sync_sources', 4], ['sync_accounts', 1], ['sync_devices', 1], ['sync_profiles', 1], ['sync_profiles', 2]])(
     'changes nothing when it fails at %s, row %i', async (table, row) => {
       const { mine, theirs, device, revs } = await makeTwo()
-      const before = [await look(mine.code), await look(theirs.code)]
+      const before = [await look(mine.account), await look(theirs.account)]
       await db.query(`create sequence fail_at`)
       await db.query(`create function fail() returns trigger language plpgsql as $$ begin if nextval('public.fail_at') = ${row} then raise exception 'crash'; end if; return new; end $$`)
       await db.query(`create trigger zz_fail before insert or update on ${table} for each row execute function fail()`)
       try {
-        await expect(device.combine(theirs.code, revs, streaks)).rejects.toThrow(/crash/)
+        await expect(device.combine(theirs.account, revs, streaks)).rejects.toThrow(/crash/)
       } finally {
         await db.query(`drop trigger zz_fail on ${table}`)
         await db.query('drop function fail')
         await db.query('drop sequence fail_at')
       }
-      expect([await look(mine.code), await look(theirs.code)]).toEqual(before)
+      expect([await look(mine.account), await look(theirs.account)]).toEqual(before)
       expect((await theirs.device.fetch()).status).toBe('ok')
-      expect(await device.combine(theirs.code, revs, streaks)).toEqual({ status: 'ok' })
+      expect(await device.combine(theirs.account, revs, streaks)).toEqual({ status: 'ok' })
     }
   )
 })

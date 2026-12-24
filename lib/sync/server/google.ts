@@ -3,14 +3,10 @@ import type { GoogleAccount } from './database';
 import { hashKey } from './keys';
 
 /**
- * Signing in with Google (FEATURED_PLAN.md §9.5): the authorization code flow with PKCE, a state and a
- * nonce. The site asks only which account it is. No token of Google's is kept, and of the account only a
+ * Signing in with Google, the only way to open saved progress (FEATURED_PLAN.md §9.5): the authorization
+ * code flow with PKCE, a state and a nonce. next.config.ts makes sure that its settings are there. The site asks only which account it is. No token of Google's is kept, and of the account only a
  * hash of its ID and a shortened address.
  */
-
-/** The buttons and routes exist only with Kishan's Google setup (§8, item 5) and while sync is on. */
-export const isGoogleOn = () =>
-  process.env.NEXT_PUBLIC_SYNC_ENABLED === 'true' && Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 const TIMEOUT_MS = 10 * 1000;
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];

@@ -45,9 +45,11 @@ export async function setTime(time: number) {
 export const wait = (minutes: number) => setTime(site.now + minutes * MINUTE)
 const moveClock = (page: Page | null) => vi.setSystemTime(site.now + (page?.device.clockIsAhead ?? 0))
 
-const never = new Promise<never>(() => {})
+/** What the site sends when a game is over. */
+export const addResult = (playerHash: string, day: number, { isWon, guesses }: Pick<GameState, 'isWon' | 'guesses'>, time: number) =>
+  site.results.push({ player_hash: playerHash, puzzle_number: puzzleOf(day), won: isWon, guess_count: guesses.length, guesses, played_at: new Date(time).toISOString() })
 
-let devices = 0
+const never = new Promise<never>(() => {})
 
 /** One browser. It keeps what a browser keeps when a page is closed. */
 export class SiteDevice {
@@ -62,8 +64,6 @@ export class SiteDevice {
   constructor(readonly name: string) {
     this.backupHash = name
     this.storage.set('radiordle_player_hash', name)
-    // Of its own, or tests with the same names would share the limit on wrong codes
-    this.browser.address = `${name} ${++devices}`
   }
 
   /** Loads a page: its code starts from nothing but what the browser kept. */
@@ -84,6 +84,16 @@ export class SiteDevice {
     ])
     page.code = { ...client, ...connect, ...manage, ...display, ...state, ...games, ...storage, ...featured, ...log }
     return page
+  }
+
+  /** The same browser once more, with what it has now. */
+  copy(): SiteDevice {
+    const copy = new SiteDevice(this.name)
+    copy.storage = new Map(this.storage)
+    copy.backupHash = this.backupHash
+    copy.browser = this.browser.copy()
+    copy.clockIsAhead = this.clockIsAhead
+    return copy
   }
 
   /** The player clears the browser's data. The site's cookie for sync goes too. */
@@ -189,7 +199,9 @@ export class Page {
     moveClock(this)
     if (this.step()) return never // the server is done, and the answer doesn't arrive
     if (site.isDown) throw offline()
+    vi.setSystemTime(site.now)
     this.device.browser.receive(response)
+    moveClock(this)
     if (this.step()) return never // the cookie arrived
     const text = site.isDown ? '{"half an ans' : await response.text()
     return new Response(text, { status: response.status, headers: { date: new Date(site.now).toUTCString() } })
@@ -205,7 +217,10 @@ export class Page {
   async signIn(email: string) {
     const url = await this.run((code) => Promise.race([this.whenLeft, code.startGoogle()]))
     if (typeof url !== 'string') throw new Error('The page didn’t go to Google')
+    // Google and the site's server have the right time, whatever this device thinks
+    vi.setSystemTime(site.now)
     const end = await this.device.browser.follow(site.google.signIn(url, email))
+    moveClock(this)
     if (end !== '/sync?google=done') throw new Error(`Signing in ended at ${end}`)
   }
 
@@ -244,7 +259,7 @@ export class Page {
       }
       code.saveGameState(state)
       if (isComplete && !site.isDown) {
-        site.results.push({ player_hash: device.name, puzzle_number: puzzleOf(day), won: isRight, guess_count: guesses.length, guesses, played_at: new Date(site.now).toISOString() })
+        addResult(device.name, day, state, site.now)
       }
       code.noteDay(state, mode, { hasNewGuess: true, seconds: 30 })
     })
