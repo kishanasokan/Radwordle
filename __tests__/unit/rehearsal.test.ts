@@ -19,7 +19,7 @@ afterEach(() => {
 describe('the rehearsal’s days', () => {
   it('starts on the launch Sunday', async () => {
     const { getDayNumber, easternDay, msUntilNextSundayEastern, weekStart } = await load(true)
-    expect([getDayNumber(), easternDay(Date.now()), weekStart(384)]).toEqual([384, 384, 384])
+    expect([getDayNumber(), easternDay(Date.now()), weekStart(370)]).toEqual([370, 370, 370])
     // 1 PM on a Sunday
     expect(msUntilNextSundayEastern(new Date())).toBe((6 * 24 + 11) * 3_600_000)
   })
@@ -53,6 +53,18 @@ describe('the rehearsal’s password', () => {
     expect(cookie).toMatch(/HttpOnly/i)
     expect(cookie).toMatch(/Secure/i)
     expect((await proxy(ask('/', { headers: { cookie: cookie.split(';')[0] } }))).status).toBe(200)
+  })
+
+  it('makes a device new again, only after the button', async () => {
+    const { proxy } = await load(true)
+    const cookie = (await proxy(enter('open sesame'))).headers.get('set-cookie')!.split(';')[0]
+    const asked = await proxy(ask('/start-over', { headers: { cookie } }))
+    expect(asked.headers.get('set-cookie')).toBeNull()
+    expect(await asked.text()).not.toContain('localStorage')
+    const done = await proxy(ask('/start-over', { method: 'POST', headers: { cookie } }))
+    expect(await done.text()).toContain('localStorage.clear()')
+    expect(done.headers.getSetCookie().map((line) => line.split('=')[0])).toEqual(['radiordle_pid', 'radiordle_connected', 'radiordle_sync', 'radiordle_google'])
+    expect((await proxy(ask('/start-over', { method: 'POST' }))).status).toBe(401)
   })
 
   it('opens nothing when no password is set', async () => {
