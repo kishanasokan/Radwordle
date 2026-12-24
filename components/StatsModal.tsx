@@ -159,7 +159,7 @@ export default function StatsModal({ isOpen, onClose, stats, hasFeatured = false
             </>
           )}
 
-          {/* The only way to the page once this device is synced */}
+          {/* Another way to the Save progress page */}
           {isSyncOn() && (isConnected || stats.gamesPlayed >= MIN_GAMES_TO_SAVE) && (
             <p className="text-center text-[14px] leading-[1.5] text-muted">
               {isConnected ? 'This device is synced.' : 'Playing on another device?'}{' '}
