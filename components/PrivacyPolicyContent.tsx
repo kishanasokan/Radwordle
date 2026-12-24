@@ -7,7 +7,7 @@ import AboutFeedbackButton from './AboutFeedbackButton';
  * Every sentence describes what the code does today. When a change alters what the site saves,
  * sends or shares, change this text and PRIVACY_LAST_UPDATED in the same pull request.
  */
-export const PRIVACY_LAST_UPDATED = 'December 23, 2026';
+export const PRIVACY_LAST_UPDATED = 'December 24, 2026';
 
 const LINK_CLASS = 'underline underline-offset-2 hover:text-white';
 
@@ -44,9 +44,9 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
 
       {section('1. What is saved in your browser', <>
         {list(
-          <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won.</>,
-          <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing.</>,
-          <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a puzzle.</>,
+          <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won. For a Featured Case, also when you started, which pictures you opened, and which image you left each one on.</>,
+          <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing. The Featured Case has its own stats.</>,
+          <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a daily puzzle or finish a Featured Case.</>,
           <><strong>Small settings,</strong> such as whether sound is on, that you closed the storage notice, and when you last sent feedback.</>,
         )}
         <p>
@@ -56,7 +56,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
 
       {section('2. What is sent to us', <>
         <p>
-          <strong>When you finish a daily or archive game,</strong> we save the puzzle number, whether you won, your guesses, how many hints you saw, how long a win took, whether you were the first to solve it, the date and time, and your player ID. Unfinished games aren’t sent.
+          <strong>When you finish a daily, archive or Featured Case game,</strong> we save the puzzle or case number, whether you won, your guesses, how many hints you saw, how long a win took, whether you were the first to solve it, the date and time, and your player ID. For a Featured Case, we also save whether you started it during its own week. Unfinished games aren’t sent.
         </p>
         <p>
           We use these results to show how you compare with other players and to restore your stats. The player ID isn’t connected to your name or email address, but it does link the games played in the same browser.

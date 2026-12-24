@@ -5,8 +5,14 @@ import { getImageBase } from '@/lib/featured';
 import { getAllConditions } from '@/lib/supabase';
 import type { FeaturedCase } from '@/types/featured';
 
+interface Options {
+  getNotice?: (featuredCase: FeaturedCase) => string | undefined;
+  /** Development only: the day to play as. */
+  today?: number;
+}
+
 /** The page for a case: the game, a 404 when there is no such case yet, or a message when the database can't be reached. */
-export async function renderCase(load: () => Promise<FeaturedCase | null>, getNotice?: (featuredCase: FeaturedCase) => string | undefined) {
+export async function renderCase(load: () => Promise<FeaturedCase | null>, { getNotice, today }: Options = {}) {
   let featuredCase;
   let conditions;
   try {
@@ -34,6 +40,7 @@ export async function renderCase(load: () => Promise<FeaturedCase | null>, getNo
       conditions={conditions}
       notice={getNotice?.(featuredCase)}
       imageBase={getImageBase()}
+      today={today}
     />
   );
 }

@@ -14,6 +14,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import GamePage from '@/components/GamePage'
+import FeaturedGame from '@/components/featured/FeaturedGame'
 import ArchiveBrowser from '@/components/ArchiveBrowser'
 import CookieConsent from '@/components/CookieConsent'
 import StatsRecoveryProvider from '@/components/StatsRecoveryProvider'
@@ -22,6 +23,7 @@ import InstallPage from '@/app/install/page'
 import PrivacyPage from '@/app/privacy/page'
 import type { Puzzle } from '@/lib/supabase'
 import { getHintsFromPuzzle } from '@/lib/supabase'
+import { releasedCases } from './fixtures/featured/cases'
 import {
   ARCHIVE_LOST_DAY,
   ARCHIVE_UNFINISHED_DAY,
@@ -58,6 +60,9 @@ vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
 }))
+
+// Its canvas and downloads don't exist here
+vi.mock('@/components/featured/PictureViewer', () => ({ default: () => null }))
 
 const TODAY = 359
 const NOW = new Date('2026-12-23T15:00:00-05:00') // day 359
@@ -312,5 +317,41 @@ describe('stats guard', () => {
         '"guessResults":["incorrect","partial","incorrect","incorrect","incorrect"],"revealedHints":4,' +
         '"isComplete":true,"isWon":false,"hasPartialMatch":true}',
     })
+  })
+
+  it('a Featured Case, won, lost, half played or reopened, changes nothing the daily has', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    fetchMock.mockImplementation(async (_, init) =>
+      init?.method === 'POST' ? new Response(null, { status: 201 }) : Response.json([])
+    )
+    const [thisWeek, lastWeek, older] = releasedCases(TODAY)
+    const listed = [...conditions, { ...conditions[0], id: 'featured', name: thisWeek.answer }, { ...conditions[0], id: 'sixth', name: 'Tumor' }]
+    const featured = (featuredCase: typeof thisWeek) => <FeaturedGame featuredCase={featuredCase} conditions={listed} />
+    const wrong = ['Fracture', 'Hernia', 'Edema', 'Abscess', 'Stenosis', 'Tumor']
+
+    await visit(featured(thisWeek))
+    await guess('Fracture', 5)
+    await guess(thisWeek.answer, 5)
+    await screen.findByRole('dialog', { name: 'Featured Case results' })
+    await visit(featured(lastWeek))
+    for (const name of wrong) await guess(name, 1)
+    await screen.findByRole('dialog', { name: 'Featured Case results' })
+    await visit(featured(older))
+    await guess('Fracture', 5)
+    for (const each of [thisWeek, lastWeek, older]) await visit(featured(each))
+
+    expect(await readPlayerData()).toEqual(seeded)
+    expect(Object.keys(localStorage).filter((key) => key.includes('featured')).sort()).toEqual([
+      'radiordle_featured_case_1', 'radiordle_featured_case_2', 'radiordle_featured_case_3', 'radiordle_featured_statistics',
+    ])
+
+    // Only its own table is written, once per finished case, with the player's existing ID
+    expect(mockSubmitGameResult).not.toHaveBeenCalled()
+    const sent = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(sent.map(([url]) => new URL(url).pathname)).toEqual(['/rest/v1/featured_results', '/rest/v1/featured_results'])
+    expect(sent.map(([, init]) => JSON.parse(init.body))).toMatchObject([
+      { case_number: 3, won: true, played_live: true, player_hash: PLAYER_HASH },
+      { case_number: 2, won: false, played_live: false, player_hash: PLAYER_HASH },
+    ])
   })
 })

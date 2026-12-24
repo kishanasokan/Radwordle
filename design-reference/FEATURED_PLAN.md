@@ -17,7 +17,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C08 Featured guess logic (daily untouched)
 - [x] C09 Featured page, mobile
 - [x] C10 Featured page, desktop
-- [ ] C11 Saving progress and results
+- [x] C11 Saving progress and results
 - [ ] C12 Featured results card
 - [ ] C13 Daily page changes
 - [ ] C14 Archive
@@ -122,7 +122,7 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
    **Nothing built here may reach live players before C19.** A normal visit or a finished game writes to whichever database the site is connected to. The browser tests therefore run on made-up data, with no database and no keys, and fail if anything tries to reach an outside address. Nobody plays on a preview site until it is known not to use the live database (§8, item 1).
 2. **Green before every PR:** `pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. From C01 on, the stats guard must pass. Daily tests may only change where C13, C14 or a D chunk moves something, and that PR must say which.
 3. **Migrations.** Write them as files under `supabase/migrations/`. They only create new things, and `scripts/check-migrations.mjs` checks that in CI. Apply one to the live database only as §4.4 says.
-4. **Local work uses made-up data**, never the live database: `pnpm dev:fake` instead of `pnpm dev`. `pnpm e2e` uses the same data (`e2e/fixtures/fakeSupabase.mjs`). It accepts and throws away a finished daily game, refuses every other write, including every `sync_*` database function, and fails the run if one was tried. A chunk that needs more made-up answers adds them there.
+4. **Local work uses made-up data**, never the live database: `pnpm dev:fake` instead of `pnpm dev`. `pnpm e2e` uses the same data (`e2e/fixtures/fakeSupabase.mjs`). It accepts and throws away a finished daily or Featured Case game, refuses every other write, including every `sync_*` database function, and fails the run if one was tried. A chunk that needs more made-up answers adds them there.
 5. **No new runtime dependencies** in the app bundle without asking (no DICOM, chart, animation or video libraries). Dev-only tools for scripts are fine: `sharp`, `@aws-sdk/client-s3`, `zod`, `tsx`, `csv-parse`.
 6. **Respect `prefers-reduced-motion`** everywhere (see §6.9).
 7. Keep each chunk to its own scope. If something outside it looks wrong, note it in the PR description instead of fixing it.
@@ -174,6 +174,13 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
   radiordle.org/featured
   ```
   Use `X/6` for a loss, with one square per guess made.
+- **In code (C11):** `lib/featuredStorage.ts` saves the game and works out the stats.
+  - **When a game starts:** when the page is opened for its first guess. Looking at the pictures in the live week without guessing doesn't start it. The player's own device says which day it is.
+  - The stats are worked out again from all saved cases each time one is finished, by `workOutStatistics()`. The order in which cases were finished therefore doesn't matter: a Saturday game that ends after the next case was solved still joins the streak. C16 and S01 use the same function.
+  - `getFeaturedStatistics()` gives the stats as of today, with the streak at 0 once a week has been missed. Don't read the key directly.
+  - The streak counts weeks, so a Sunday on which no case came out ends every streak.
+  - A result is sent as soon as the game ends, and once more 3 seconds later if that failed. `time_to_complete_seconds` is sent for a win only, as on the daily.
+  - A case that was already finished opens on its results card, as on the daily, without sound or animation.
 
 ## 4. Data
 
@@ -202,7 +209,7 @@ Origin values (`full_case`, `generated`, `mixed`) are editor-only and never show
 
 ### 4.2 Device storage (C11)
 New keys only:
-- `radiordle_featured_case_<caseNumber>`: `{ guesses: [{name, result}], startedAt, startedDay, finished, won, lastPictureNo, slices: {pictureNo: sliceIndex} }` (keyed by picture number, because re-uploading a case gives its series new ids)
+- `radiordle_featured_case_<caseNumber>`: `{ releaseDay, guesses: [{name, result}], startedAt, startedDay, finished, won, lastPictureNo, slices: {pictureNo: sliceIndex} }` (keyed by picture number, because re-uploading a case gives its series new ids). `releaseDay` was added in C11, so the stats can be worked out from the saved cases alone. `slices` holds only pictures the player has opened. A saved result never changes, and a tab with fewer guesses can't overwrite one with more
 - `radiordle_featured_statistics`: `{ played, won, distribution: [6 numbers], weeklyStreak, bestWeeklyStreak, lastLiveSolvedRelease }`
 - `radiordle_featured_prompts`: `{ featureSeen: bool, lastReminderCase: number, remindersOff: bool }`
 - `radiordle_viewer_hint` (C05): `seen` once the zoom hint has shown. A device setting like the sound choice, not player data
@@ -359,7 +366,7 @@ Top to bottom, 20 px side padding, 350 px content width on a 390 px phone (fluid
   - A stage with nothing in it gets no bubble until a guess is made on it. The page scrolls to the last guess when the case ends.
   - `/featured` shows the newest case that is out. When no case is live this week, that is the last one, with the line "New case on Sunday". Before the first case it is a 404.
   - From 640 to 1023 px the same parts sit in one column and the page scrolls. From 1024 px it is §6.4.
-  - `FeaturedResultsModal` is a placeholder that says how it went and names the answer. C12 replaces it. Nothing is saved until C11, so a refresh starts the case again.
+  - `FeaturedResultsModal` is a placeholder that says how it went and names the answer. C12 replaces it. Saving is in §3.5.
   - In development, `/featured?day=N` shows the page as of that day. The invented cases use pictures drawn by `/dev/featured/images`.
   - `FeaturedShell` uses `usePhoneKeyboard` (§11.5), so the page fits what the keyboard leaves. The header, the purple bar, the path and the title line then make way.
 
@@ -557,7 +564,7 @@ Never modify or delete existing stats keys or tables.
 ### C16 Stats modal and recovery
 - **Effort:** extra high.
 - **Read:** the existing `StatsModal`, `StatsRecoveryProvider`, `/api/player-stats`.
-- **Build:** a Daily / Featured Case switch at the top of the stats modal (daily view unchanged); `/api/featured-stats` that rebuilds featured stats by calling `featured_player_results(hash)` with the anon key (no service key on the website), rate-limited like `/api/player-stats`; the recovery fills featured keys **only when they are empty** and never touches daily keys.
+- **Build:** a Daily / Featured Case switch at the top of the stats modal (daily view unchanged); `/api/featured-stats` that rebuilds featured stats by calling `featured_player_results(hash)` with the anon key (no service key on the website), rate-limited like `/api/player-stats`; the recovery fills featured keys **only when they are empty** and never touches daily keys. Restore the saved cases as well as the stats: the next finished game works the stats out from the saved cases (§3.5), so stats restored on their own would drop.
 - **Done when:** clearing only featured keys restores them; clearing daily keys still triggers the existing daily recovery unchanged.
 
 ### S01 Combining rules

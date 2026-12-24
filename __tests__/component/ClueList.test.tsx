@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, render, renderHook, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import ClueList from '@/components/featured/ClueList'
 import { useFeaturedGame } from '@/hooks/useFeaturedGame'
 import type { FeaturedCase } from '@/types/featured'
 import { releasedCases } from '../fixtures/featured/cases'
+
+vi.mock('@/lib/featured', () => ({}))
 
 // Case 3 has a stage of every kind. Its last stage is empty.
 const [everyKind] = releasedCases(342)
@@ -15,11 +17,11 @@ const PHONE = 'Clues and guesses, newest first'
 const DESKTOP = 'Clues and guesses'
 
 /** The clues after these guesses. Both lists are there, because only the browser hides one. */
-function clues(featuredCase: FeaturedCase, guesses: string[], list = PHONE) {
-  const { result } = renderHook(() => useFeaturedGame(featuredCase, conditions))
+function clues(featuredCase: FeaturedCase, guesses: string[], list = PHONE, resumedGuesses = 0) {
+  const { result } = renderHook(() => useFeaturedGame(featuredCase, conditions, { preview: true }))
   guesses.forEach((name) => act(() => void result.current.submitGuess(name)))
   const { stages, over } = result.current
-  render(<ClueList stages={stages} guessCount={guesses.length} over={over} />)
+  render(<ClueList stages={stages} guessCount={guesses.length} resumedGuesses={resumedGuesses} over={over} />)
   return [...screen.getByRole('list', { name: list }).children]
 }
 
@@ -88,5 +90,25 @@ describe('ClueList from 1024px', () => {
     expect(items[2]).toHaveTextContent('Invented hint for stage 2')
     expect(items[5]).toHaveClass('border-dashed')
     items.forEach((item) => expect(item).not.toHaveClass('border-amber'))
+  })
+})
+
+describe('a resumed game', () => {
+  const animated = (items: Element[]) => items.map((item) => /animate-\w+/.exec(item.className)?.[0] ?? '')
+
+  it.each([
+    [PHONE, 'unfinished', names.slice(0, 2)],
+    [PHONE, 'finished', ['Wrong 1', 'Invented diagnosis alpha']],
+    [DESKTOP, 'unfinished', names.slice(0, 2)],
+    [DESKTOP, 'finished', ['Wrong 1', 'Invented diagnosis alpha']],
+  ])('stays still, and is not read out again: %s, %s', (list, _, guesses) => {
+    expect(animated(clues(everyKind, guesses, list, 2)).join('')).toBe('')
+    expect(document.querySelector('[aria-live]')).toBeEmptyDOMElement()
+  })
+
+  it('animates only what the next guess changes', () => {
+    const items = clues(everyKind, names.slice(0, 3), DESKTOP, 2)
+    expect(animated(items)).toEqual(['', '', 'animate-nudge', 'animate-fill', '', ''])
+    expect(document.querySelector('[aria-live]')).toHaveTextContent('Clue 4: New image: Pathology slide. New lab results')
   })
 })

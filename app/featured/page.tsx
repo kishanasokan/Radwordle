@@ -20,8 +20,9 @@ export default async function FeaturedPage({ searchParams }: { searchParams: Pro
   const day = process.env.NODE_ENV === 'production' ? undefined : (await searchParams).day;
   const today = day ? Number(day) : getDayNumber();
 
-  return renderCase(
-    () => getLatestCase(today),
-    ({ release_day }) => (isFeaturedLive(release_day, today) ? undefined : 'New case on Sunday')
-  );
+  return renderCase(() => getLatestCase(today), {
+    getNotice: ({ release_day }) => (isFeaturedLive(release_day, today) ? undefined : 'New case on Sunday'),
+    // Otherwise the player's device says which day it is, because this page can have been made earlier
+    today: day ? today : undefined,
+  });
 }

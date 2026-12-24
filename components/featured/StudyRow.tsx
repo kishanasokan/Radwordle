@@ -6,11 +6,11 @@ interface StudyRowProps {
   /** The picture on screen. */
   current: FeaturedSeries;
   isOpen: (stage: number) => boolean;
+  /** Whether a stage opened just now. Its dots pop. */
+  isJustOpened: (stage: number) => boolean;
   /** Whether a picture has opened that the player hasn't looked at yet. */
   isNew: (picture: FeaturedSeries) => boolean;
   onPick: (picture: FeaturedSeries) => void;
-  /** Plays the animation of a dot that opens. */
-  animate: boolean;
 }
 
 const GAP = 10;
@@ -22,7 +22,7 @@ const GAP = 10;
  * A box can be 70 to 650px wide, so the text goes by the width of its own box. The longest names,
  * such as "CT Coronal C+ portal venous phase", need up to three lines.
  */
-export default function StudyRow({ series, current, isOpen, isNew, onPick, animate }: StudyRowProps) {
+export default function StudyRow({ series, current, isOpen, isJustOpened, isNew, onPick }: StudyRowProps) {
   const count = series.length;
   const lastOpen = series.findLastIndex((picture) => isOpen(picture.stage_order));
   // The line goes from the middle of the first box to the middle of the last
@@ -51,7 +51,7 @@ export default function StudyRow({ series, current, isOpen, isNew, onPick, anima
             <li key={picture_no} className="flex-1 min-w-0 flex flex-col items-center">
               <span
                 aria-hidden="true"
-                className={`size-3 rounded-full border-2 ${line} ${open ? '' : 'bg-ground!'} ${open && animate && stage_order > 0 ? 'animate-dot' : ''}`}
+                className={`size-3 rounded-full border-2 ${line} ${open ? '' : 'bg-ground!'} ${open && isJustOpened(stage_order) ? 'animate-dot' : ''}`}
               />
               <span aria-hidden="true" className={`w-0.5 h-2.5 ${line}`} />
               <button

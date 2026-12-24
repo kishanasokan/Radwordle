@@ -73,6 +73,13 @@ export interface FeaturedCase {
   lab_panels: FeaturedLabPanel[];
 }
 
+/** One guess in a game. */
+export interface FeaturedGuess {
+  /** As written in the guess list. */
+  name: string;
+  result: 'correct' | 'partial' | 'incorrect';
+}
+
 /** A released case in the archive. It holds no answer. */
 export interface FeaturedArchiveCase {
   case_number: number;

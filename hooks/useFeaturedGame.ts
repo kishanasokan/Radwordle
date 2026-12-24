@@ -1,17 +1,19 @@
 'use client';
 
-import { useState } from 'react';
-import { checkAnswer } from '@/lib/gameLogic';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { submitFeaturedResult } from '@/lib/featured';
+import { startIndex } from '@/lib/featuredImages';
+import { getFeaturedGame, isPlayedLive, saveFeaturedGame, type FeaturedGame } from '@/lib/featuredStorage';
+import { checkAnswer, getDayNumber } from '@/lib/gameLogic';
+import { getOrCreatePlayerHash } from '@/lib/playerIdentity';
 import type { Condition } from '@/lib/supabase';
-import type { FeaturedCase, FeaturedLabPanel, FeaturedSeries } from '@/types/featured';
+import { clampSlice } from '@/lib/viewer';
+import type { FeaturedCase, FeaturedGuess, FeaturedLabPanel, FeaturedResultInput, FeaturedSeries } from '@/types/featured';
 
 export const FEATURED_GUESSES = 6;
-
-export interface FeaturedGuess {
-  /** As written in the guess list. */
-  name: string;
-  result: ReturnType<typeof checkAnswer>;
-}
+/** Scrolling through a stack changes the image many times a second, and saves it this often. */
+const SAVE_VIEW_MS = 500;
+const RETRY_MS = 3000;
 
 /** What opens together. Everything but the number can be missing, also all at once. */
 export interface FeaturedStage {
@@ -29,31 +31,64 @@ export interface FeaturedStage {
 
 const isSameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** What changes during a game. */
+type Progress = Pick<FeaturedGame, 'guesses' | 'lastPictureNo' | 'slices'>;
+
+const isWon = (guesses: FeaturedGuess[]) => guesses.at(-1)?.result === 'correct';
+const isOver = (guesses: FeaturedGuess[]) => isWon(guesses) || guesses.length === FEATURED_GUESSES;
+
+const neverChanges = () => () => {};
+
+/** Adds a finished game to everyone's results. The page never waits for it. */
+async function sendResult(result: Omit<FeaturedResultInput, 'player_hash'>) {
+  const player_hash = await getOrCreatePlayerHash().catch(() => null);
+  const send = () => submitFeaturedResult({ ...result, player_hash });
+  if ((await send()).saved) return;
+  await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+  await send();
+}
+
+interface FeaturedGameOptions {
+  /** Development only: the day to play as, as an Eastern day number. */
+  today?: number;
+  /** For a case that isn't out yet: nothing is read from the device, saved or sent. */
+  preview?: boolean;
+}
+
 /**
- * One game of the weekly Featured Case (plan §3.2 to §3.4). It shares only the answer check with the
- * daily game, and saves nothing.
+ * One game of the weekly Featured Case (plan §3.2 to §3.5). It shares only the answer check and the
+ * player ID with the daily game. The game is saved on the device at every guess, so a refresh picks it
+ * up where it was, and a finished one is sent once.
  *
  * The game belongs to one case: give the component that calls this the case number as its `key`.
  */
-export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Condition[]) {
-  const { answer, clue, series, hints, lab_panels } = featuredCase;
+export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Condition[], { today, preview = false }: FeaturedGameOptions = {}) {
+  const { id, case_number, release_day, answer, clue, series, hints, lab_panels } = featuredCase;
   const firstPicture = (stage: number) => series.find((picture) => picture.stage_order === stage);
 
-  const [guesses, setGuesses] = useState<FeaturedGuess[]>([]);
-  const [pictureNo, setPictureNo] = useState(() => firstPicture(0)?.picture_no);
-  /** The pictures the player has had on screen, by picture number. */
-  const [seen, setSeen] = useState([pictureNo]);
+  // The server can't know what is on the device. So the page starts out as the server drew it, and
+  // picks up the saved game right after
+  const onDevice = useSyncExternalStore(neverChanges, () => true, () => false);
+  const saved = useMemo(() => (onDevice && !preview ? getFeaturedGame(case_number) : null), [onDevice, preview, case_number]);
+  /** The game since the player first did something on this visit. */
+  const [played, setPlayed] = useState<Progress | null>(null);
+  const progress: Progress = played ?? saved ?? { guesses: [], lastPictureNo: firstPicture(0)?.picture_no, slices: {} };
+  const { guesses, slices } = progress;
 
-  const won = guesses.at(-1)?.result === 'correct';
-  const over = won || guesses.length === FEATURED_GUESSES;
+  const won = isWon(guesses);
+  const over = isOver(guesses);
   /** The newest stage the player's guesses have opened. The last guess of a game opens nothing. */
   const stage = over ? guesses.length - 1 : guesses.length;
 
   /** Once the game is over the whole case is open. */
   const isOpen = (order: number) => over || order <= stage;
   /** Opened by a guess, and not looked at yet. */
-  const isNew = ({ stage_order, picture_no }: FeaturedSeries) => stage_order > 0 && isOpen(stage_order) && !seen.includes(picture_no);
+  const isNew = ({ stage_order, picture_no }: FeaturedSeries) => stage_order > 0 && isOpen(stage_order) && !(picture_no in slices);
   const isGuessed = (name: string) => guesses.some((guess) => isSameName(guess.name, name));
+
+  // A saved picture or image can be gone, or locked, if the case has been uploaded again since
+  const picture = series.find(({ picture_no, stage_order }) => picture_no === progress.lastPictureNo && isOpen(stage_order)) ?? firstPicture(0);
+  const slice = picture ? clampSlice(slices[picture.picture_no] ?? startIndex(picture), picture.slice_count) : 0;
 
   // Only open stages are handed out, so a page can't show a locked one by mistake
   const stages = Array.from({ length: FEATURED_GUESSES }, (_, order): FeaturedStage => ({
@@ -68,9 +103,62 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
     guess: guesses[order] ?? null,
   })).filter(({ order }) => isOpen(order));
 
-  const open = ({ picture_no }: FeaturedSeries) => {
-    setPictureNo(picture_no);
-    if (!seen.includes(picture_no)) setSeen([...seen, picture_no]);
+  // ── Changing and saving ────────────────────────────────────────────────────
+
+  // Two things can happen before the page is drawn again, such as a scroll and a guess, and the second
+  // must build on the first
+  const latest = useRef<Progress>(null);
+  const getLatest = () => latest.current ?? progress;
+  const change = (next: Partial<Progress>) => {
+    latest.current = { ...getLatest(), ...next };
+    setPlayed(latest.current);
+  };
+
+  /** The game starts when the page is opened for its first guess, not at an earlier look at the case. */
+  const opened = useRef({ startedAt: 0, startedDay: 0 });
+  useEffect(() => {
+    opened.current = { startedAt: Date.now(), startedDay: today ?? getDayNumber() };
+  }, [today]);
+
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Saves the game as it is now. Returns it, unless it already had a result or nothing may be saved. */
+  const save = (): FeaturedGame | null => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = undefined;
+    const progress = getLatest();
+    const { startedAt, startedDay } = saved?.guesses.length ? saved : opened.current;
+    const game = {
+      ...progress,
+      releaseDay: release_day,
+      startedAt,
+      startedDay,
+      finished: isOver(progress.guesses),
+      won: isWon(progress.guesses),
+    };
+    return !preview && saveFeaturedGame(case_number, game) ? game : null;
+  };
+  const saveSoon = () => {
+    saveTimer.current ??= setTimeout(save, SAVE_VIEW_MS);
+  };
+
+  // What is still waiting to be saved when the player leaves
+  const saveWaiting = useEffectEvent(() => {
+    if (saveTimer.current) save();
+  });
+  useEffect(() => {
+    const onLeave = () => saveWaiting();
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      window.removeEventListener('pagehide', onLeave);
+      onLeave();
+    };
+  }, []);
+
+  // ── What the player does ───────────────────────────────────────────────────
+
+  const open = (next: FeaturedSeries) => {
+    // Its place in `slices` also says that the player has seen it
+    change({ lastPictureNo: next.picture_no, slices: { [next.picture_no]: startIndex(next), ...getLatest().slices } });
   };
 
   /**
@@ -78,36 +166,64 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
    * guessed before, costs nothing. Returns null when there was nothing to judge.
    */
   const submitGuess = (text: string): FeaturedGuess['result'] | 'unlisted' | 'repeat' | null => {
-    if (over || !text.trim()) return null;
+    const { guesses } = getLatest();
+    if (isOver(guesses) || !text.trim()) return null;
     const name = conditions.find((condition) => isSameName(condition.name, text))?.name;
     if (!name) return 'unlisted';
-    if (isGuessed(name)) return 'repeat';
+    if (guesses.some((guess) => isSameName(guess.name, name))) return 'repeat';
 
     const result = checkAnswer(name, answer);
-    setGuesses([...guesses, { name, result }]);
+    change({ guesses: [...guesses, { name, result }] });
     // A stage without a picture leaves the player's picture on screen
-    const newPicture = result === 'correct' ? undefined : firstPicture(stage + 1);
+    const newPicture = result === 'correct' ? undefined : firstPicture(guesses.length + 1);
     if (newPicture) open(newPicture);
+
+    const game = save();
+    if (game?.finished) {
+      void sendResult({
+        case_id: id,
+        case_number,
+        won: game.won,
+        guess_count: game.guesses.length,
+        stages_unlocked: game.guesses.length - 1,
+        guesses: game.guesses.map((guess) => guess.name),
+        played_live: isPlayedLive(game),
+        time_to_complete_seconds: game.won ? Math.max(0, (Date.now() - game.startedAt) / 1000) : undefined,
+      });
+    }
     return result;
   };
 
   /** Switches to another picture. A locked one stays locked. */
   const showPicture = (next: FeaturedSeries) => {
-    if (isOpen(next.stage_order)) open(next);
+    if (!isOpen(next.stage_order)) return;
+    open(next);
+    saveSoon();
+  };
+
+  /** Moves through the picture on screen. */
+  const showSlice = (next: number) => {
+    if (!picture) return;
+    change({ slices: { ...getLatest().slices, [picture.picture_no]: next } });
+    saveSoon();
   };
 
   return {
     guesses,
+    /** How many of the guesses were made on an earlier visit. What they opened doesn't animate again. */
+    resumedGuesses: saved?.guesses.length ?? 0,
     won,
     over,
     stage,
     stages,
-    /** The picture on screen. */
-    picture: series.find((picture) => picture.picture_no === pictureNo),
+    /** The picture on screen, and which of its images, counted from 0. */
+    picture,
+    slice,
     isOpen,
     isNew,
     isGuessed,
     submitGuess,
     showPicture,
+    showSlice,
   };
 }

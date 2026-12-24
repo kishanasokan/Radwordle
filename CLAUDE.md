@@ -55,8 +55,9 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
-- `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Shares only `checkAnswer` with the daily game
-- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. Nothing is saved until C11, and `FeaturedResultsModal` is a placeholder until C12
+- `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
+- `lib/featuredStorage.ts` - What the device keeps about the Featured Case, and how its stats and weekly streak are worked out from the saved cases
+- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is a placeholder until C12
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
@@ -281,7 +282,8 @@ __tests__/
     featuredPuzzles.test.ts            # scripts/featured: reading and checking the puzzle files
     organSystems.test.ts               # scripts/archive: the organ system list
     viewer.test.ts                     # Image viewer: moving, zooming, download order
-    useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages
+    useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages, coming back, sending the result
+    featuredStorage.test.ts            # Featured Case: saved games, stats and the weekly streak
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
   integration/
     localStorage.test.ts              # All localStorage functions
@@ -329,7 +331,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (505 tests across 29 files)
+- **Tests** — `pnpm test` (547 tests across 30 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -346,7 +348,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (153 tests across 22 files):
+**Test Structure** (159 tests across 23 files):
 ```
 e2e/
   fixtures/
@@ -374,6 +376,7 @@ e2e/
     featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
     featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
     featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
+    featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
 
 **Key Patterns**:
@@ -446,6 +449,9 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 | `radiordle_feedback_cooldown` | Feedback rate limiting |
 | `radiordle_sound` | Sound `on` or `off` (a device setting, not player data) |
 | `radiordle_viewer_hint` | `seen` once the image viewer's zoom hint has shown (a device setting) |
+| `radiordle_featured_case_[N]` | One Featured Case: guesses, pictures, result |
+| `radiordle_featured_statistics` | Featured Case stats and weekly streak. Read them with `getFeaturedStatistics()` |
+| `radiordle_featured_prompts` | What the Featured Case popups remember (C15) |
 
 ### Known Limitations
 
