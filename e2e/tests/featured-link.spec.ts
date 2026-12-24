@@ -6,8 +6,8 @@ import { extractCorrectAnswer, submitGuess, waitForGameLoad } from '../fixtures/
 const UNPLAYED = 'Featured Case, not played yet';
 const button = (page: Page) => page.locator('header').getByRole('link', { name: /^Featured Case/ }).locator('visible=true');
 const back = (page: Page) => page.locator('header').getByRole('link', { name: 'Daily puzzle' }).locator('visible=true');
-/** The circle that covers the page, and on the daily the navy that fades out after it. */
-const covers = (page: Page) => page.locator('[data-testid=wipe], .animate-uncover');
+/** The circle that covers the page, and the colour that fades out after it. */
+const cover = (page: Page) => page.getByTestId('wipe');
 const results = (page: Page) => page.getByRole('dialog', { name: 'Game results' });
 const pageColor = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 
@@ -52,7 +52,7 @@ async function followWipe(page: Page, link: Locator, url: string) {
   const box = (await link.boundingBox())!;
   await link.click();
   await expect(page).toHaveURL(url);
-  await expect(covers(page)).toHaveCount(0);
+  await expect(cover(page)).toHaveCount(0);
   const [wipe, ...rest] = await seen();
   expect(rest).toEqual([]);
   const { width, height } = page.viewportSize()!;
@@ -82,13 +82,12 @@ for (const { device, viewport } of [
       await expect(button(page)).toHaveText(device === 'phone' ? 'Featured' : 'Featured Case', { useInnerText: true });
       const there = await followWipe(page, button(page), '/featured');
       await expect(page.getByRole('heading', { name: 'Radiopaedia Featured Case · #3' })).toBeVisible();
-      expect(there.ms).toBe(550);
-      // Each way ends in the colour that the next page opens with
-      expect(there.color).toBe(await page.getByTestId('entry-overlay').evaluate((e) => getComputedStyle(e).backgroundColor));
+      expect(there.color).toBe('rgb(58, 31, 107)');
+      await expect(page.getByTestId('entry-overlay')).toHaveCount(0); // the wipe fades instead
 
       const home = await followWipe(page, back(page), '/');
-      expect(home.ms).toBe(260);
       expect(home.color).toBe(await pageColor(page));
+      expect([there.ms, home.ms]).toEqual([260, 260]);
       await expect(page.getByText('You guessed Femoral fracture').locator('visible=true')).toBeVisible();
       await expect(button(page)).toHaveAccessibleName(UNPLAYED);
     });
@@ -135,7 +134,7 @@ for (const { device, viewport } of [
     test('a new tab opens the case and leaves the daily uncovered', async ({ page, context }) => {
       const [tab] = await Promise.all([context.waitForEvent('page'), button(page).click({ modifiers: ['ControlOrMeta'] })]);
       await expect(tab).toHaveURL('/featured');
-      await expect(covers(page)).toHaveCount(0);
+      await expect(cover(page)).toHaveCount(0);
       await expect(page).toHaveURL('/');
     });
 

@@ -1,63 +1,102 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import { startTransition, useEffect, useRef, useState, type ComponentProps, type MouseEvent } from 'react';
+import type Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-/** When the circle covers the page. The animations in globals.css end just before. */
-const COVERED_MS = { purple: 560, navy: 270 };
-const LOOK = { purple: 'bg-wipe animate-wipe', navy: 'bg-wipe-back animate-wipe-back' };
+/** The next page opens when the circle has covered this one, or after this long if the browser never says so. */
+const COVERED_WITHIN_MS = 600;
+const COLOR = { purple: 'bg-wipe', navy: 'bg-wipe-back' };
 /** The circle's size before it is scaled up. Small, so that it takes next to no memory. */
 const SIZE = 512;
 
 export type WipeLinkProps = { href: string } & Pick<ComponentProps<typeof Link>, 'onClick'>;
 
+/** What lies over the page. It is outside React, so that it stays in place while one page replaces the other. */
+let cover: HTMLElement | null = null;
+
+/** Whether this page is opening under the cover of a wipe. */
+export const isOpeningCovered = () => cover !== null;
+
+function removeCover() {
+  cover?.remove();
+  cover = null;
+}
+
+/** Grows a circle from the middle of the link until it covers the page. */
+function growCover(link: Element, color: string, onCovered: () => void) {
+  const { left, top, width, height } = link.getBoundingClientRect();
+  // Far enough from any point of the page
+  const radius = Math.hypot(window.innerWidth, window.innerHeight) * 1.06;
+  const circle = document.createElement('div');
+  circle.className = `absolute rounded-full will-change-transform animate-wipe ${color}`;
+  circle.style.width = circle.style.height = `${SIZE}px`;
+  circle.style.left = `${left + width / 2 - SIZE / 2}px`;
+  circle.style.top = `${top + height / 2 - SIZE / 2}px`;
+  circle.style.setProperty('--cover', String(radius / (SIZE / 2)));
+  circle.addEventListener('animationend', onCovered);
+
+  removeCover();
+  cover = document.createElement('div');
+  cover.ariaHidden = 'true';
+  cover.dataset.testid = 'wipe';
+  cover.className = 'actual-size fixed inset-0 z-[210] overflow-hidden';
+  cover.append(circle);
+  document.body.append(cover);
+}
+
+/** The circle has covered the page. A flat colour takes over, which is the lightest thing to fade. */
+function fillCover(color: string) {
+  cover?.classList.add(color);
+  cover?.replaceChildren();
+}
+
+/** Fades the cover once the page under it has been drawn, because drawing it could hold up the fade. */
+function fadeCover() {
+  const fading = cover;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      // Gone, or a new wipe has begun
+      if (!fading || fading !== cover) return;
+      fading.classList.add('pointer-events-none', 'animate-uncover');
+      fading.addEventListener('animationend', () => fading === cover && removeCover());
+    })
+  );
+}
+
 /**
  * A link between the daily and the Featured Case (FEATURED_PLAN.md §6.9). A click grows a circle from the
- * link until it covers the page, and then opens `href`.
+ * link until it covers the page, opens `href`, and fades: `purple` on the way to the Featured Case, and
+ * `navy` on the way back to the daily.
  *
- * - `purple` leads to the Featured Case, which opens under the same purple and fades it out (FeaturedShell).
- * - `navy` leads back to the daily, in half the time. The daily knows nothing about it, so that a normal
- *   visit doesn't pay for it: the page that is left behind leaves a cover that fades out by itself.
+ * It must be smooth on any phone. So the circle starts without React drawing the page again, only its
+ * scale and opacity change, and the slow part, one page replacing the other, happens while it stands still.
  *
- * `wipe` must be on the page. Reduced motion and "open in a new tab" skip it.
+ * `isLeaving` is true from soon after the click. Reduced motion and "open in a new tab" skip the wipe.
  */
-export function useWipeLink(href: string, color: keyof typeof LOOK) {
+export function useWipeLink(href: string, color: keyof typeof COLOR) {
   const router = useRouter();
-  const [circle, setCircle] = useState<CSSProperties | null>(null);
-  const isCovered = useRef(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stage = useRef<'here' | 'growing' | 'covered'>('here');
 
   useEffect(() => {
-    if (!circle) return;
-    const timer = setTimeout(() => {
-      isCovered.current = true;
-      router.push(href);
-    }, COVERED_MS[color]);
-    const uncover = () => {
-      isCovered.current = false;
-      setCircle(null);
+    const stay = () => {
+      if (stage.current === 'here') return;
+      clearTimeout(timer.current);
+      stage.current = 'here';
+      removeCover();
+      setIsLeaving(false);
     };
     // The browser can bring this page back as it was left
-    window.addEventListener('pageshow', uncover);
+    window.addEventListener('pageshow', stay);
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener('pageshow', uncover);
+      window.removeEventListener('pageshow', stay);
+      if (stage.current === 'covered') fadeCover();
+      else stay();
+      stage.current = 'here';
     };
-  }, [circle, color, href, router]);
-
-  // A layout effect, because the next page is on the screen before other effects are cleaned up
-  useLayoutEffect(
-    () => () => {
-      if (color !== 'navy' || !isCovered.current) return;
-      const cover = document.createElement('div');
-      cover.ariaHidden = 'true';
-      cover.className = 'fixed inset-0 z-[210] bg-wipe-back pointer-events-none animate-uncover';
-      cover.addEventListener('animationend', () => cover.remove());
-      document.body.append(cover);
-    },
-    [color]
-  );
+  }, []);
 
   const link: WipeLinkProps = {
     href,
@@ -65,29 +104,20 @@ export function useWipeLink(href: string, color: keyof typeof LOOK) {
       const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
       if (opensElsewhere || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       event.preventDefault();
-      const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-      // Far enough from any point of the page, also when a phone is turned meanwhile
-      const radius = Math.hypot(window.innerWidth, window.innerHeight) * 1.06;
-      const next = {
-        width: SIZE,
-        height: SIZE,
-        left: left + width / 2 - SIZE / 2,
-        top: top + height / 2 - SIZE / 2,
-        '--cover': radius / (SIZE / 2),
+      if (stage.current !== 'here') return;
+      const open = () => {
+        if (stage.current !== 'growing') return;
+        clearTimeout(timer.current);
+        stage.current = 'covered';
+        fillCover(COLOR[color]);
+        router.push(href);
       };
-      setCircle((current) => current ?? next);
+      stage.current = 'growing';
+      growCover(event.currentTarget, COLOR[color], open);
+      timer.current = setTimeout(open, COVERED_WITHIN_MS);
+      startTransition(() => setIsLeaving(true));
     },
   };
 
-  return {
-    link,
-    wipe:
-      circle &&
-      createPortal(
-        <div aria-hidden="true" data-testid="wipe" className="actual-size fixed inset-0 z-[210] overflow-hidden">
-          <div className={`absolute rounded-full ${LOOK[color]}`} style={circle} />
-        </div>,
-        document.body
-      ),
-  };
+  return { link, isLeaving };
 }
