@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useConnection } from '@/hooks/useConnection';
 import { useDisplayFeaturedStatistics } from '@/hooks/useDisplayStatistics';
 import { useSound } from '@/hooks/useSound';
+import { getFeaturedPrompts, saveFeaturedPrompts } from '@/lib/featuredStorage';
 import { Statistics } from '@/lib/localStorage';
 import { getGlobalStats, calculatePercentileBeat, GlobalStats } from '@/lib/supabase';
 import { isSyncOn } from '@/lib/sync/state';
@@ -26,6 +27,30 @@ const VIEWS: { value: View; label: string; purple?: boolean }[] = [
   { value: 'featured', label: 'Featured Case', purple: true },
 ];
 
+/** The same setting as "Turn off weekly reminders" on the reminder itself (FEATURED_PLAN.md §6.12). */
+function ReminderSwitch() {
+  const { play } = useSound();
+  const [isOn, setIsOn] = useState(() => !getFeaturedPrompts().remindersOff);
+  const toggle = () => {
+    play('tap');
+    if (saveFeaturedPrompts({ ...getFeaturedPrompts(), remindersOff: isOn })) setIsOn(!isOn);
+  };
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isOn}
+      onClick={toggle}
+      className="flex items-center justify-between gap-4 w-full min-h-[52px] px-4 py-2 rounded-xl border-2 border-line bg-ground text-left font-baloo-2 font-bold text-[16px] leading-tight cursor-pointer touch-manipulation"
+    >
+      Weekly reminders
+      <span aria-hidden="true" className={`shrink-0 w-12 h-7 p-1 rounded-full transition-colors ${isOn ? 'bg-purple' : 'bg-line'}`}>
+        <span className={`block size-5 rounded-full bg-white transition-transform ${isOn ? 'translate-x-5' : ''}`} />
+      </span>
+    </button>
+  );
+}
+
 /** The weekly Featured Case has its own games, streak and six guesses. Nothing here counts for the daily. */
 function FeaturedStats() {
   const stats = useDisplayFeaturedStatistics();
@@ -40,6 +65,7 @@ function FeaturedStats() {
           <p className="text-center text-[14px] text-muted">Finish a Featured Case to see your distribution!</p>
         )}
       </section>
+      <ReminderSwitch />
     </>
   );
 }

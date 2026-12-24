@@ -143,7 +143,7 @@ async function visit(page: ReactElement) {
 }
 
 const newestCase = { case_number: 3, release_day: weekStart(TODAY) }
-const caseIntro = { ...newestCase, pictures: 'a CT series', strip: null }
+const caseIntro = { ...newestCase, strip: null }
 
 const daily = (day = TODAY) => (
   <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={false} newestCase={newestCase} caseIntro={caseIntro} />

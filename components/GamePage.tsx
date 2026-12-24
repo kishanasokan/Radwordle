@@ -46,8 +46,6 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
   const { play } = useSound();
   const [resultsClosed, setResultsClosed] = useState(false);
   const handleResultsClose = useCallback(() => setResultsClosed(true), []);
-  const isUncovered = !showStats && !showFeedback && !showZoom && !featured.wipe;
-  const prompts = useFeaturedPrompts(caseIntro, !isArchive && resultsClosed && isUncovered);
   const closeStats = () => {
     play('tap');
     setShowStats(false);
@@ -108,6 +106,14 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
 
   const pageRef = useRef<HTMLDivElement>(null);
   usePhoneKeyboard(pageRef, gameState?.isComplete ?? false);
+
+  // When a popup about the Featured Case may come. Never while the player is guessing
+  const isUncovered = !showStats && !showFeedback && !showZoom && !featured.wipe;
+  const isUntouched = gameState !== null && !gameState.isComplete && !hasNewGuess && !guessBoxFocused;
+  const moment = resultsClosed ? 'results' : isUntouched ? 'arrival' : null;
+  const prompts = useFeaturedPrompts(caseIntro, !isArchive && isUncovered ? moment : null);
+  // The daily can arrive finished from another device while the popup is open. Its results come first then
+  const isBehindResults = !!gameState?.isComplete && !resultsClosed;
 
   // Determine image border color based on first guess result
   // The first guess is made with only the image, so it reflects how helpful the image was
@@ -296,7 +302,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
         />
       )}
 
-      {prompts.prompt && caseIntro && featured.link && (
+      {prompts.prompt && !isBehindResults && caseIntro && featured.link && (
         <FeaturedPopup
           variant={prompts.prompt}
           intro={caseIntro}

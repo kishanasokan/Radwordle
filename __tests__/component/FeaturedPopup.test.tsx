@@ -12,7 +12,6 @@ vi.mock('next/link', () => ({
 const intro: CaseIntro = {
   case_number: 12,
   release_day: 356,
-  pictures: 'an X-ray and two CT series',
   strip: { url: 'https://example.com/preview-v1.webp', label: 'CT Axial', sliceCount: 120 },
 }
 
@@ -39,7 +38,7 @@ describe('FeaturedPopup', () => {
     expect(screen.getByRole('dialog', { name: 'Radiopaedia Featured Case' })).toBeInTheDocument()
     expect(text()).toBe(
       'CT AxialNew on RadiordleRadiopaedia Featured Case' +
-        'Each week we feature a full, real-world case from Radiopaedia. Scroll through the imaging, read the clinical clues, and make your diagnosis in six guesses.' +
+        'Each week we feature a full, challenging, real-world case from Radiopaedia. Scroll through the imaging, read the clinical clues, and make your diagnosis in six guesses.' +
         'It runs alongside the daily puzzle with its own stats, so your daily streak isn’t affected.' +
         'Play Featured Case #12Not now'
     )
@@ -47,13 +46,13 @@ describe('FeaturedPopup', () => {
   })
 
   it('reminds of a new case, and mentions the streak only when there is one', () => {
-    const words = 'CT AxialThis week’s Featured Case is hereCase #12 includes an X-ray and two CT series.'
+    const words = 'CT AxialThis week’s Featured Case is hereCase #12 is a new, challenging case from Radiopaedia, with scrollable imaging and clinical clues.'
     const buttons = 'Play Case #12Not nowTurn off weekly reminders'
     expect(open().text()).toBe(words + buttons)
     cleanup()
-    expect(open({ weeklyStreak: 1 }).text()).toBe(`${words} You’re on a 1-week weekly streak.${buttons}`)
+    expect(open({ weeklyStreak: 1 }).text()).toBe(`${words} You’re on a 1-week streak.${buttons}`)
     cleanup()
-    expect(open({ weeklyStreak: 3 }).text()).toBe(`${words} You’re on a 3-week weekly streak.${buttons}`)
+    expect(open({ weeklyStreak: 3 }).text()).toBe(`${words} You’re on a 3-week streak.${buttons}`)
   })
 
   it('turns the reminders off and back on', () => {
