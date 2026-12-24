@@ -8,8 +8,8 @@ Status checklist (each chunk PR ticks its own box):
 
 - [x] C00 Plan in repo
 - [x] C01 Stats guard
-- [x] C02 Database (code merged; the tables go into the live database as a separate step, §4.4)
-- [ ] C03 Puzzle file reader and checker
+- [x] C02 Database (the tables are in the live database, still empty)
+- [x] C03 Puzzle file reader and checker
 - [ ] C04 Ingest, upload and scheduling
 - [ ] C05 Image viewer
 - [ ] C06 Featured theme and shell
@@ -247,7 +247,7 @@ From `pathology_sources.json`, matched on `catalog_n` and the picture number (or
 - `single`, `pathology` and `gross` folders hold exactly 1 image; `stack` holds 2 or more.
 - The image count matches `slices` (a warning, but an error when the series has `skip_slices`, because the ranges would then remove the wrong images).
 - `skip_slices` ranges are in order, don't overlap and stay within 1 to `slices`. `slices` minus the skipped images equals `slices_kept`. A `stack` keeps 2 or more.
-- Every `needs_source` picture has a source page, license and credit. A license with ND terms, or with NC terms that isn't Radiopaedia's own, stops that case until Kishan confirms.
+- Every `needs_source` picture has a source page, license and credit. A license with ND terms, or with NC terms that isn't Radiopaedia's own, stops that case until Kishan confirms, by adding `"license_confirmed": true` to that entry in `pathology_sources.json`.
 
 ### 4.4 The database
 Kishan decided on December 23 that the new tables go into the regular database, the one the live game uses, and not into a separate test project. They are all new, and nothing on the live site reads them before C19. That decision covers **adding** tables, views and functions. It doesn't cover changing or deleting anything that is already there, or adding rows to existing tables.

@@ -18,6 +18,7 @@ pnpm lint                 # Run ESLint
 pnpm test                 # Run all tests (vitest)
 pnpm test:watch           # Run tests in watch mode
 pnpm test:coverage        # Run tests with coverage report
+pnpm featured:check all   # Check the local Featured Case files (W01 or c037 for one case). Reads only
 ```
 
 ## Architecture
@@ -260,6 +261,7 @@ __tests__/
     supabase.pure.test.ts              # getHintsFromPuzzle, calculatePercentileBeat
     statsCalculation.test.ts           # calculateStatsFromResults (extracted from API route)
     checkMigrations.test.ts            # scripts/check-migrations.mjs
+    featuredPuzzles.test.ts            # scripts/featured: reading and checking the puzzle files
   integration/
     localStorage.test.ts              # All localStorage functions
     api/
@@ -304,7 +306,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (216 tests across 13 files)
+- **Tests** — `pnpm test` (326 tests across 17 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
