@@ -78,6 +78,15 @@ html:has(> body > [data-mode='featured']) {
   --scan-text: rgba(205, 185, 255, 0.38);
 }
 
+/* A light box in a dark popup, as white as the guess bar. The shared parts inside it take these colours. */
+.on-white {
+  --muted: #5a5470;
+  --line: #d6d8e4;
+  --panel-2: #dcdfea;
+  background: #f3f6fc;
+  color: var(--ink);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
