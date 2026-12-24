@@ -39,7 +39,7 @@ export default function StudyRow({ series, current, isOpen, isJustOpened, isNew,
       </div>
       <ol className="relative flex" style={{ gap: GAP }}>
         {series.map((picture) => {
-          const { picture_no, label, stage_order, slice_count } = picture;
+          const { picture_no, label, stage_order } = picture;
           const open = isOpen(stage_order);
           const isCurrent = picture_no === current.picture_no;
           let line = 'border-line bg-line';
@@ -64,13 +64,8 @@ export default function StudyRow({ series, current, isOpen, isJustOpened, isNew,
                 className={`@container relative w-full h-[58px] rounded-[14px] border-2 ${box}`}
               >
                 {open ? (
-                  <span className="flex flex-col items-center justify-center gap-0.5 px-1 @min-[140px]:px-2.5">
-                    <span className="font-baloo-2 font-bold text-[12px] leading-[1.05] line-clamp-3 break-words @min-[130px]:text-[13px] @min-[180px]:line-clamp-2 @min-[180px]:text-[16px]">
-                      {label}
-                    </span>
-                    <span className={`text-[11px] leading-none @min-[180px]:text-[13px] ${isCurrent ? '' : 'text-muted'}`}>
-                      {slice_count} image{slice_count === 1 ? '' : 's'}
-                    </span>
+                  <span className="px-1 font-baloo-2 font-bold text-[12px] leading-[1.05] line-clamp-3 break-words @min-[130px]:text-[13px] @min-[140px]:px-2.5 @min-[180px]:line-clamp-2 @min-[180px]:text-[16px]">
+                    {label}
                   </span>
                 ) : (
                   <span className="flex flex-col items-center justify-center gap-x-[7px] gap-y-0.5 px-1 text-[12px] font-semibold leading-[1.1] @min-[130px]:flex-row @min-[130px]:text-[14px]">

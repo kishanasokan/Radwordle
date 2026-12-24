@@ -146,7 +146,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
             )}
             {picture && viewer && (
               <>
-                <div className="flex-shrink-0 mb-2.5 keyboard:hidden lg:hidden">
+                <div className="flex-shrink-0 sm:mb-2.5 keyboard:hidden lg:hidden">
                   <PicturePath series={series} current={picture} isOpen={isOpen} isJustOpened={isJustOpened} onPick={pick} />
                 </div>
                 {/* 5:4 across the page. On a low screen it gives up some height, so a clue still has room below it */}
@@ -217,7 +217,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
                   </p>
                 </>
               ) : (
-                <GuessBar conditions={conditions} guessNumber={guesses.length + 1} isGuessed={isGuessed} onGuess={guess} />
+                <GuessBar conditions={conditions} guessNumber={guesses.length + 1} guessed={guesses.map(({ name }) => name.trim())} isGuessed={isGuessed} onGuess={guess} />
               )}
             </footer>
           </section>

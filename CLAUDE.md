@@ -315,6 +315,7 @@ __tests__/
     archive.test.ts                    # Archive calendar: dates, weeks, months
     archiveSystems.test.ts             # Archive: loading the organ systems, which days are left to pick
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
+    studyNames.test.ts                 # Featured Case: short names such as CT, MR and Slide
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
@@ -384,7 +385,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1199 tests across 56 files)
+- **Tests** — `pnpm test` (1211 tests across 57 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.

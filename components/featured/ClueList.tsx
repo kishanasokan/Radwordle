@@ -93,6 +93,8 @@ function OpenClues(props: ClueListProps) {
           marker={stage.order + 1}
           label={`Clue ${stage.order + 1}`}
           guess={stage.guess?.name.trim()}
+          // The colour and the icon say how it went, and GuessBar lists the names
+          hideGuessOnPhones={!isEmpty(stage)}
           animate={isNewBubble(props, stage.order)}
           // Beside a tall lab card, the number and the icon stay at the top
           className={`flex-shrink-0 ${stage.labPanels.length ? 'items-start!' : ''}`}
