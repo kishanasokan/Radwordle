@@ -2,7 +2,8 @@
  * A stand-in for Supabase, so the site can run without a database or keys.
  *
  * `pnpm dev:fake` runs this and starts the dev server connected to it, whatever .env.local says.
- * The browser tests use the same command. It answers the site's reads with invented puzzles, for
+ * `pnpm dev:phone` does the same at this computer's Wi-Fi address, so a phone can open the site.
+ * The browser tests use `pnpm dev:fake`. It answers the site's reads with invented puzzles, for
  * the server-rendered pages as well as the browser. Nothing is stored or sent anywhere.
  *
  * - A finished game may be sent to `game_results` or `featured_results`: it is accepted and thrown away.
@@ -15,7 +16,30 @@
  */
 import { spawn } from 'node:child_process';
 import http from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { pathToFileURL } from 'node:url';
+
+/** This computer's address on its Wi-Fi or cable network. Skips VPNs, which a phone can't reach. */
+export function findNetworkAddress(interfaces) {
+  return Object.entries(interfaces)
+    .filter(([name]) => /^(en|eth|wl)/.test(name))
+    .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+    .flatMap(([, addresses]) => addresses)
+    .find((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))?.address;
+}
+
+const isMain = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
+const forPhone = isMain && process.argv[2] === '--phone';
+const host = forPhone ? findNetworkAddress(networkInterfaces()) : '127.0.0.1';
+if (!host) {
+  console.error('This computer has no Wi-Fi address. Connect it to the same Wi-Fi as the phone, then try again.');
+  process.exit(1);
+}
+// Not 3000 for a phone: a plain `pnpm dev`, which may use the live database, answers there on
+// Wi-Fi too, so an address or home screen icon saved on the phone could open that one by mistake.
+// Not 3100 either: page-speed.spec.ts uses it.
+const PHONE_SITE_PORT = 3200;
+const SITE_URL = forPhone ? `http://${host}:${PHONE_SITE_PORT}` : 'http://localhost:3000';
 
 const EPOCH = Date.UTC(2025, 11, 29);
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -24,7 +48,7 @@ const DAYS = Math.floor((Date.now() - EPOCH) / MS_PER_DAY) + 3;
 
 const IMAGES = ['/placeholder-xray.png', '/placeholder-ct.png', '/placeholder-scan.png'];
 // The site only accepts a full address here. "?annotated" tells it apart from the first picture.
-const ANNOTATED_IMAGE = 'http://localhost:3000/placeholder-ct.png?annotated';
+const ANNOTATED_IMAGE = `${SITE_URL}/placeholder-ct.png?annotated`;
 
 // Everyday terms, not the site's own list. The existing tests need matches for every entry in
 // SEARCH_TERMS (helpers.ts) and at least 40 names containing "a".
@@ -184,21 +208,25 @@ export function createFakeSupabase() {
   return server;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isMain) {
   const port = Number(process.env.FAKE_SUPABASE_PORT ?? 54399);
-  createFakeSupabase().listen(port, '127.0.0.1', () => {
-    console.log(`Made-up database on http://127.0.0.1:${port}. No real data is read or written.`);
-    const [command, ...args] = process.argv.slice(2);
+  createFakeSupabase().listen(port, host, () => {
+    console.log(`Made-up database on http://${host}:${port}. No real data is read or written.`);
+    const [command, ...args] = forPhone
+      ? ['next', 'dev', '-H', host, '-p', String(PHONE_SITE_PORT)]
+      : process.argv.slice(2);
     if (!command) return;
+    if (forPhone) console.log(`\nOn a phone on the same Wi-Fi, open ${SITE_URL}\nPress Control-C here to stop.\n`);
     const site = spawn(command, args, {
       stdio: 'inherit',
       // These win over .env.local.
       env: {
         ...process.env,
-        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}`,
+        NEXT_PUBLIC_SUPABASE_URL: `http://${host}:${port}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fake-anon-key',
         // The Featured Case pages show the invented cases (lib/featured.ts).
         FEATURED_FIXTURES: '1',
+        ...(forPhone && { NEXT_PUBLIC_HIDE_DEV_BADGE: '1' }),
       },
     });
     site.on('exit', (code) => process.exit(code ?? 1));
