@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { acceptCookieConsent, waitForGameLoad } from '../fixtures/helpers';
 
-/** The header (FEATURED_PLAN.md §11.3). `/dev/header` has every button, including the later ones. */
+/** The header (FEATURED_PLAN.md §11.3). `/dev/header` has it with its longest labels, in both themes. */
 
 const visibleControls = (page: Page) =>
   page
@@ -64,16 +64,16 @@ test.describe('on the game page', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Menu' }).click();
     const links = await page.locator('header a').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
-    expect(new Set(links)).toEqual(new Set(['/', '/archive', '/about', '/install', '/featured']));
+    expect(new Set(links)).toEqual(new Set(['/', '/archive', '/sync', '/about', '/install', '/featured']));
     for (const link of new Set(links)) expect((await request.get(link)).status(), link).toBe(200);
   });
 
   test('desktop: every item works by keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const order = ['Archive', 'Stats', 'Radiordle home', 'Turn sound off', 'About', 'Feedback', 'Featured Case'];
+    const order = ['Archive', 'Stats', 'Save progress', 'Radiordle home', 'Turn sound off', 'About', 'Feedback', 'Featured Case'];
     for (const name of order) {
       await page.keyboard.press('Tab');
-      await expect(page.locator('header').getByRole(/Archive|home|About|Featured/.test(name) ? 'link' : 'button', { name })).toBeFocused();
+      await expect(page.locator('header').getByRole(/Archive|Save|home|About|Featured/.test(name) ? 'link' : 'button', { name })).toBeFocused();
     }
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
@@ -87,7 +87,7 @@ test.describe('on the game page', () => {
     await expect(menu).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
-    for (const name of ['Archive', 'Install', 'Stats', 'About', 'Feedback']) {
+    for (const name of ['Archive', 'Save progress', 'Install', 'Stats', 'About', 'Feedback']) {
       await page.keyboard.press('Tab');
       await expect(page.locator(':focus')).toHaveText(name);
     }
@@ -98,7 +98,7 @@ test.describe('on the game page', () => {
 
     // Tabbing past the last item closes it too
     await page.keyboard.press('Enter');
-    for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 7; i++) await page.keyboard.press('Tab');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
 
     await menu.press('Enter');

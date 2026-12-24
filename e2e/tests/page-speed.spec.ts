@@ -31,6 +31,15 @@ async function expectAnnotatedImageShown(page: Page) {
     .toBe(true);
 }
 
+// This build is as the live site is until sync is turned on
+test('while sync is off there is no Save progress page, and nothing leads to it', async ({ page }) => {
+  expect((await page.goto('/sync'))!.status()).toBe(404);
+  await page.goto('/');
+  await waitForGameLoad(page);
+  await expect(page.locator('header').getByRole('link', { name: 'Archive' }).locator('visible=true')).toBeVisible();
+  await expect(page.locator('a[href="/sync"]')).toHaveCount(0);
+});
+
 for (const { device, viewport } of [
   { device: 'desktop', viewport: { width: 1280, height: 720 } },
   { device: 'phone', viewport: { width: 390, height: 844 } },

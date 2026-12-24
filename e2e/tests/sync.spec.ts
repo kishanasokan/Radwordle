@@ -1,64 +1,20 @@
-import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { dayKey, longTimePlayer, PLAYER_HASH, savePlayerData } from '../../__tests__/fixtures/playerData';
 import { getDayNumber } from '../../lib/gameLogic';
-import { countAsOwnVisitor, extractCorrectAnswer, submitGuess, waitForGameLoad } from '../fixtures/helpers';
+import { extractCorrectAnswer, submitGuess, waitForGameLoad } from '../fixtures/helpers';
+import { closeDevices, connect, createCode, LAPTOP, openDevice, PHONE, waitAMinute } from '../fixtures/syncDevices';
 
 /**
  * One player with a laptop and a phone (FEATURED_PLAN.md S03). The site saves to a real Postgres inside
- * fakeSupabase.mjs. /dev/sync connects them until the real page is there.
+ * fakeSupabase.mjs. The page that connects them has its own tests in save-progress.spec.ts.
  */
 
-const LAPTOP = { width: 1440, height: 900 };
-const PHONE = { width: 390, height: 844 };
 const WRONG = ['Femoral fracture', 'Tibial fracture', 'Renal abscess', 'Hepatic tumor', 'Cardiac edema'];
 
 // Two browsers each, and the pages are only built when they are first opened
 test.describe.configure({ timeout: 90_000 });
+test.afterEach(closeDevices);
 
-const contexts: BrowserContext[] = [];
-test.afterEach(async () => {
-  for (const context of contexts.splice(0)) await context.close();
-});
-
-/** A browser of its own, with what an earlier visit saved. */
-async function openDevice(browser: Browser, viewport: typeof LAPTOP, saved: Record<string, string> = {}): Promise<Page> {
-  const context = await browser.newContext({ viewport });
-  contexts.push(context);
-  const page = await context.newPage();
-  await countAsOwnVisitor(page);
-  await page.goto('/favicon.png'); // same address as the site, without running its code
-  await page.evaluate(savePlayerData, {
-    localStorage: {
-      radiordle_cookie_consent: 'accepted',
-      // The popups about the Featured Case have tests of their own
-      radiordle_featured_prompts: JSON.stringify({ featureSeen: true, remindersOff: true }),
-      ...saved,
-    },
-    sessionStorage: {},
-    cookie: null,
-    indexedDB: {},
-  });
-  return page;
-}
-
-async function createCode(page: Page): Promise<string> {
-  await page.goto('/dev/sync');
-  await page.getByRole('button', { name: 'Save my progress under a new code' }).click();
-  await expect(page.getByTestId('status')).toHaveText('This device is connected');
-  return page.getByLabel('Code').inputValue();
-}
-async function connect(page: Page, code: string, choice = 'Combine them') {
-  await page.goto('/dev/sync');
-  await page.getByLabel('Code').fill(code);
-  await page.getByRole('button', { name: choice }).click();
-  await expect(page.getByTestId('status')).toHaveText('This device is connected');
-}
-/** The site asks for news at most once a minute. This makes the last time longer ago. */
-const waitAMinute = (page: Page) =>
-  page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem('radiordle_sync_state')!);
-    localStorage.setItem('radiordle_sync_state', JSON.stringify({ ...state, syncedAt: state.syncedAt - 61_000 }));
-  });
 const unsent = (page: Page) =>
   page.evaluate(() => {
     const { saved, playerHash, settled } = JSON.parse(localStorage.getItem('radiordle_sync_state')!);
@@ -111,9 +67,10 @@ test('a win on the phone is on the laptop, and a day shows its combined numbers 
   expect(await readDay(phone, today - 1)).toMatchObject({ isWon: true, fromOtherDevice: true });
 
   // Disconnected, each has its own again
-  await laptop.goto('/dev/sync');
+  await laptop.goto('/sync');
+  await laptop.getByRole('button', { name: 'Disconnect this device' }).click();
   await laptop.getByRole('button', { name: 'Disconnect' }).click();
-  await expect(laptop.getByTestId('status')).toHaveText('This device isn’t connected');
+  await expect(laptop.getByRole('heading', { name: 'Save your progress' })).toBeVisible();
   await laptop.goto('/');
   await expectNumbers(laptop, '40', '17');
 });

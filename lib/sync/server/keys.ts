@@ -35,10 +35,4 @@ export function readCode(typed: string): string | null {
   return isCode ? hashKey('code', secret) : null;
 }
 
-/** The part of a code that the player chooses: 3 to 20 letters, numbers or hyphens. Null for anything else. */
-export function readCodeName(typed: unknown): string | null {
-  const name = typeof typed === 'string' ? typed.trim().toUpperCase() : '';
-  return /^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$/.test(name) ? name : null;
-}
-
 export const makeToken = () => randomBytes(32).toString('base64url');

@@ -2,8 +2,10 @@
 
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Archive, BarChart3, CloudUpload, Download, Info, Menu, MessageCircle } from 'lucide-react';
+import { Archive, BarChart3, CloudCheck, CloudUpload, Download, Info, Menu, MessageCircle } from 'lucide-react';
+import { useConnection } from '@/hooks/useConnection';
 import { useSound } from '@/hooks/useSound';
+import { isSyncOn } from '@/lib/sync/state';
 import HeaderBar from './HeaderBar';
 import Button from './ui/Button';
 import IconButton from './ui/IconButton';
@@ -17,6 +19,7 @@ import SoundButton from './ui/SoundButton';
  *   wide. Sound, About, Feedback and the action on the right.
  * - Phones: 64px tall. A menu on the left and the action on the right. The sound button isn't here:
  *   it sits beside "What's the Diagnosis?".
+ * - Once this device is connected, Save progress says "Synced".
  *
  * Its colours follow `data-mode`, so the Featured Case uses the same header. Pages without a game have
  * PageHeader instead.
@@ -24,8 +27,6 @@ import SoundButton from './ui/SoundButton';
 interface TopBarProps {
   onStats: () => void;
   onFeedback: () => void;
-  /** Where Save progress leads. Left out until that page exists (S04), and then there is no button. */
-  saveProgressHref?: string;
   /** The button on the far right: Featured Case on the daily (useFeaturedLink), Daily puzzle on the Featured Case. */
   action?: ActionProps;
 }
@@ -41,14 +42,16 @@ interface ActionProps extends Omit<ComponentProps<typeof Link>, 'children' | 'cl
 }
 
 /** A link when it has an address, otherwise a button. */
-function Control({ href, ...rest }: { href?: string; onClick?: () => void; className: string; title?: string; children: ReactNode }) {
-  return href ? <Link href={href} {...rest} /> : <button type="button" {...rest} />;
+function Control({ href, prefetch, ...rest }: { href?: string; prefetch?: boolean; onClick?: () => void; className: string; title?: string; children: ReactNode }) {
+  return href ? <Link href={href} prefetch={prefetch} {...rest} /> : <button type="button" {...rest} />;
 }
 
 interface ItemProps {
   icon: ReactNode;
   label: string;
   href?: string;
+  /** False for a page that few players open. */
+  prefetch?: boolean;
   onClick?: () => void;
   /** Amber text, for the items that stand out. */
   highlight?: boolean;
@@ -112,7 +115,15 @@ function Action({ label, shortLabel, dot, ...rest }: ActionProps) {
   );
 }
 
-export default function TopBar({ onStats, onFeedback, saveProgressHref, action }: TopBarProps) {
+export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
+  const isConnected = !!useConnection();
+  // Without sync there is no such page
+  const sync = isSyncOn() && {
+    href: '/sync',
+    prefetch: false,
+    label: isConnected ? 'Synced' : 'Save progress',
+    icon: isConnected ? <CloudCheck size={20} /> : <CloudUpload size={20} />,
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const { play } = useSound();
@@ -168,9 +179,7 @@ export default function TopBar({ onStats, onFeedback, saveProgressHref, action }
                 <div className="fixed inset-0" onClick={dismissMenu} aria-hidden="true" />
                 <Panel floating className="absolute left-4 top-full mt-1 w-[234px] py-2 overflow-hidden animate-rise">
                   <MenuItem highlight icon={<Archive size={20} />} label="Archive" href="/archive" onClick={dismissMenu} />
-                  {saveProgressHref && (
-                    <MenuItem icon={<CloudUpload size={20} />} label="Save progress" href={saveProgressHref} onClick={dismissMenu} />
-                  )}
+                  {sync && <MenuItem {...sync} onClick={dismissMenu} />}
                   <MenuItem highlight icon={<Download size={20} />} label="Install" href="/install" onClick={dismissMenu} />
                   <MenuItem icon={<BarChart3 size={20} />} label="Stats" onClick={() => { closeMenu(); openStats(); }} />
                   <MenuItem icon={<Info size={20} />} label="About" href="/about" onClick={dismissMenu} />
@@ -182,9 +191,7 @@ export default function TopBar({ onStats, onFeedback, saveProgressHref, action }
           <div className="hidden sm:flex gap-2">
             <BarItem highlight icon={<Archive size={20} />} label="Archive" href="/archive" />
             <BarItem icon={<BarChart3 size={20} />} label="Stats" onClick={openStats} />
-            {saveProgressHref && (
-              <BarItem icon={<CloudUpload size={20} />} label="Save progress" href={saveProgressHref} />
-            )}
+            {sync && <BarItem {...sync} />}
           </div>
         </>
       }

@@ -39,6 +39,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         'There are no accounts, and you don’t need to give a name or email address to play.',
         'Your progress and stats are saved in your browser.',
         'When you finish a game, the result is sent to our database with a random player ID.',
+        'If you choose to use Save progress, we also keep your games and stats, so your other devices can show them. You can delete that copy on the same page.',
         'We don’t show ads, sell your data, or follow you on other websites.',
       ))}
 
@@ -46,24 +47,40 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         {list(
           <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won. For a Featured Case, also when you started, which pictures you opened, and which image you left each one on.</>,
           <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing. The Featured Case has its own stats.</>,
-          <><strong>A list of your finished games:</strong> for each, which puzzle or case it was, whether you played it as the daily or from the archive, when you finished it, how long it took, and how it ended. This list stays in your browser.</>,
+          <><strong>A list of your finished games:</strong> for each, which puzzle or case it was, whether you played it as the daily or from the archive, when you finished it, how long it took, and how it ended. This list stays in your browser unless you use Save progress.</>,
+          <><strong>If you use Save progress:</strong> a copy of what is saved for all your devices, and a copy of what this browser had before you first connected it. Your code isn’t kept in the browser.</>,
           <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a daily puzzle or finish a Featured Case.</>,
           <><strong>Small settings,</strong> such as whether sound is on, that you closed the storage notice, which Featured Case popups you have seen or turned off, and when you last sent feedback.</>,
         )}
         <p>
-          The player ID is saved in three places in your browser, so your stats can be restored if some of its storage is cleared. One of them is a cookie that lasts one year. Like any cookie, it is sent to our website when you visit. It is the only cookie our site sets.
+          The player ID is saved in three places in your browser, so your stats can be restored if some of its storage is cleared. One of them is a cookie that lasts one year. Like any cookie, it is sent to our website when you visit.
+        </p>
+        <p>
+          If you use Save progress, a second cookie keeps this browser connected. It holds a random key, lasts one year from your last visit, and is removed when you disconnect. Our site sets no other cookies.
         </p>
       </>)}
 
       {section('2. What is sent to us', <>
         <p>
-          <strong>When you finish a daily, archive or Featured Case game,</strong> we save the puzzle or case number, whether you won, your guesses, how many hints you saw, how long a win took, whether you were the first to solve it, the date and time, and your player ID. For a Featured Case, we also save whether you started it during its own week. Unfinished games aren’t sent.
+          <strong>When you finish a daily, archive or Featured Case game,</strong> we save the puzzle or case number, whether you won, your guesses, how many hints you saw, how long a win took, whether you were the first to solve it, the date and time, and your player ID. For a Featured Case, we also save whether you started it during its own week. Unfinished games aren’t sent unless you use Save progress.
         </p>
         <p>
           We use these results to show how you compare with other players and to restore your stats. The player ID isn’t connected to your name or email address, but it does link the games played in the same browser.
         </p>
         <p>
           <strong>If your stats are missing</strong> but your browser still has your player ID, the site sends us the ID to look up your past results and restore your stats and finished Featured Cases. It also checks this once if you have never finished a Featured Case, because it can’t tell that from lost data. To limit how often this can be done, the website’s server briefly remembers a scrambled code made from your IP address. That code isn’t saved in our database.
+        </p>
+        <p>
+          <strong>If you use Save progress,</strong> which is optional, we save what your devices need to show the same progress:
+        </p>
+        {list(
+          'your games, including unfinished ones: the puzzle or case, your guesses and how close they were, how many hints you saw, how long you took, when you finished, and for a Featured Case the day you started',
+          'the stats each device had when you connected it, and its total time spent guessing',
+          'for each device, its player ID, its type (such as “iPhone, Safari”), when you connected it, and when it was last used',
+          'the first part of your code, which you choose, and scrambled versions of the full code and of each device’s key, which can’t be turned back',
+        )}
+        <p>
+          We use this only to show your progress on your devices. When you connect a device, the site also looks up the results that were already saved with its player ID, to tell daily games from archive games. If someone types a wrong code, the website’s server briefly remembers a scrambled code made from their IP address, to stop guessing.
         </p>
         <p>
           <strong>When you send feedback,</strong> we save your message, its category, the page or puzzle you sent it from, the date and time, and a scrambled code made from your IP address. The code limits how many messages can be sent in a day. Please don’t include patient information.
@@ -82,15 +99,17 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
       {section('4. How long it is kept', <>
         <p>What is saved in your browser stays there until you clear it, except the cookie, which expires after one year.</p>
         <p>Finished games and feedback in our database have no automatic end date. They stay until we delete them.</p>
+        <p>What you keep with Save progress stays until you delete it. We then hide it at once and keep it for 30 days, so you can bring it back with your code. After that it can’t be opened, and it is erased.</p>
       </>)}
 
       {section('5. Your choices', list(
         <><strong>Clear your browser’s data for this site</strong> to remove your progress, stats and player ID from that device. If only some of it is cleared, the site may restore your stats. Results already sent to us stay in our database.</>,
+        <><strong>Delete your saved progress</strong> on the Save progress page, from any connected device. You can download a copy there first. Disconnecting a device only stops it from sending and receiving, and games it already received stay in its browser. Neither one removes the results described under “When you finish a game”.</>,
         <><strong>Ask what we hold, or ask us to delete it.</strong> To find your games we need your player ID, which you can see <a href="/api/set-player-id" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>on this page</a> in the browser you play in. To find your feedback, tell us roughly when you sent it and what it said.</>,
       ))}
 
       {section('6. Security', <p>
-        Everything you send us travels over an encrypted connection (HTTPS). Your player ID isn’t a password. Anyone who has it could look up the stats saved with it, so don’t post it publicly.
+        Everything you send us travels over an encrypted connection (HTTPS). Your player ID isn’t a password. Anyone who has it could look up the stats saved with it, so don’t post it publicly. A Save progress code works like a password: anyone who has it can see your saved progress, change it or delete it. If someone else has yours, make a new code on the Save progress page.
       </p>)}
 
       {section('7. Children', <p>

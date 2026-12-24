@@ -149,6 +149,7 @@ function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
             <Button variant="pale" icon={<BookOpen size={17} />}>
               Learn More
             </Button>
+            <Button variant="red">Delete</Button>
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <Button size="sm">Small</Button>
