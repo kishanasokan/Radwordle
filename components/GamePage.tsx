@@ -8,6 +8,7 @@ import { Puzzle, Hint, Condition } from '@/lib/supabase';
 import GameClient from './GameClient';
 import GuessBubbles from './GuessBubbles';
 import PageBackground from './PageBackground';
+import { PhoneScanRulers, PhoneScanSpace } from './PhoneScan';
 import TopBar from './TopBar';
 import SoundButton from './ui/SoundButton';
 import StatsModal from './StatsModal';
@@ -186,6 +187,8 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
               '[--picture:min(49vw,640px,max(100vh,640px)-136px)]'
             }
           >
+            <PhoneScanRulers />
+
             {/* The picture. On phones it is 4:3, and gives up height first when the screen is low, so
                 there is always room to read a hint. */}
             <div
@@ -250,12 +253,17 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
               </span>
             </div>
 
-            <GuessBubbles
-              game={gameState}
-              hints={hints}
-              answer={puzzle.answer}
-              restoredGuesses={restoredGuesses ?? 0}
-            />
+            {/* On phones this is the room between the title and the guess bar, never less than two or three
+                lines of a hint. It reaches the edges of the screen, so a nudge isn't cut off. */}
+            <div className="sm:contents relative flex flex-col flex-[1_1_96px] min-h-12 -mx-5">
+              <GuessBubbles
+                game={gameState}
+                hints={hints}
+                answer={puzzle.answer}
+                restoredGuesses={restoredGuesses ?? 0}
+              />
+              <PhoneScanSpace label={`Day ${dayNumber + 1}`} />
+            </div>
             <p className="sr-only" aria-live="polite">
               {newHint && `Hint ${guessCount}: ${newHint.hint_text || newHint.image_caption}`}
             </p>

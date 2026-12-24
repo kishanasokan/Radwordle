@@ -77,10 +77,7 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses }: G
       className={
         'relative flex flex-col gap-2.5 lg:grid lg:low:gap-2 lg:auto-rows-[minmax(min-content,1fr)] lg:overflow-y-auto ' +
         '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden ' +
-        // On phones it takes the room between the title and the guess bar, never less than two or three
-        // lines of a hint. It reaches the edges of the screen, so a nudge isn't cut off.
-        'max-sm:flex-[1_1_96px] max-sm:min-h-12 max-sm:-mx-5 max-sm:px-5 max-sm:overflow-y-auto max-sm:overflow-x-hidden ' +
-        'max-sm:overscroll-contain'
+        'max-sm:min-h-0 max-sm:px-5 max-sm:overflow-y-auto max-sm:overflow-x-hidden max-sm:overscroll-contain'
       }
     >
       {Array.from({ length: MAX_GUESSES }, (_, i) => {
