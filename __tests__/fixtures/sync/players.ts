@@ -25,7 +25,7 @@ export type Random = ReturnType<typeof makeRandom>
 let storage = new Map<string, string>()
 
 /** Call this in a test file that uses Device. */
-export function useDeviceStorage() {
+export function setUpDeviceStorage() {
   beforeAll(() => {
     vi.stubGlobal('window', {})
     vi.stubGlobal('localStorage', {

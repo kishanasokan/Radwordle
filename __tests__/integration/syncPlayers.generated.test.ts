@@ -13,7 +13,7 @@ import { combineProfiles } from '@/lib/sync/server/combineProfiles'
 import { hashKey, readCode } from '@/lib/sync/server/keys'
 import { Browser } from '../fixtures/sync/browser'
 import { openDatabase, type TestDatabase } from '../fixtures/sync/database'
-import { Device, FIRST_DAY, makeRandom, useDeviceStorage, type Random } from '../fixtures/sync/players'
+import { Device, FIRST_DAY, makeRandom, setUpDeviceStorage, type Random } from '../fixtures/sync/players'
 
 const PLAYERS = Number(process.env.SYNC_PLAYERS ?? 24)
 const FIRST_PLAYER = Number(process.env.SYNC_FIRST_PLAYER ?? 0)
@@ -38,7 +38,7 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 // After opening the database, which would take this for a browser
-useDeviceStorage()
+setUpDeviceStorage()
 
 async function setTime(time: number) {
   vi.setSystemTime(time)

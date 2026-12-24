@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { combineProgress, type DayGame, type SyncFacts } from '@/lib/sync/combine'
-import { Device, FIRST_DAY, makeRandom, useDeviceStorage } from '../fixtures/sync/players'
+import { Device, FIRST_DAY, makeRandom, setUpDeviceStorage } from '../fixtures/sync/players'
 
 const PLAYERS = 1000
 /** From here on devices can connect, and it is known how each game was played. */
@@ -14,7 +14,7 @@ const LAST_DAY = 335
 const MINUTE = 60 * 1000
 const noon = (day: number) => Date.UTC(2025, 11, 29, 17) + day * 24 * 60 * MINUTE
 
-useDeviceStorage()
+setUpDeviceStorage()
 
 const count = { again: 0, cleared: 0, late: 0 }
 
