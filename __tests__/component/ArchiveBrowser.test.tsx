@@ -125,7 +125,7 @@ describe('the list of weeks', () => {
 
   it('gives a missed case the dark middle of an unplayed daily', () => {
     show()
-    const links = screen.getAllByRole('link', { name: /Radiopaedia Featured Case( ·|) #10\b/ })
+    const links = screen.getAllByRole('link', { name: /Radiopaedia Featured Case (· )?#10/ })
     expect(links.length).toBeGreaterThanOrEqual(2)
     for (const link of links) {
       expect(link).toHaveClass('border-purple', 'bg-panel')
