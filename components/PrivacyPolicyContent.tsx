@@ -46,6 +46,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         {list(
           <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won. For a Featured Case, also when you started, which pictures you opened, and which image you left each one on.</>,
           <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing. The Featured Case has its own stats.</>,
+          <><strong>A list of your finished games:</strong> for each, which puzzle or case it was, whether you played it as the daily or from the archive, when you finished it, how long it took, and how it ended. This list stays in your browser.</>,
           <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a daily puzzle or finish a Featured Case.</>,
           <><strong>Small settings,</strong> such as whether sound is on, that you closed the storage notice, which Featured Case popups you have seen or turned off, and when you last sent feedback.</>,
         )}

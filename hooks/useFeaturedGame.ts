@@ -14,6 +14,8 @@ import {
 import { checkAnswer, getDayNumber } from '@/lib/gameLogic';
 import { getOrCreatePlayerHash } from '@/lib/playerIdentity';
 import type { Condition } from '@/lib/supabase';
+import { forgetOpenGame, noteCase } from '@/lib/sync/client';
+import { holdGame } from '@/lib/sync/deviceGames';
 import { clampSlice } from '@/lib/viewer';
 import type { FeaturedCase, FeaturedGuess, FeaturedLabPanel, FeaturedResultInput, FeaturedSeries } from '@/types/featured';
 
@@ -72,13 +74,15 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
   const firstPicture = (stage: number) => series.find((picture) => picture.stage_order === stage);
 
   // The server can't know what is on the device. So the page starts out as the server drew it, and
-  // picks up the saved game right after. It looks again if lost games are put back
-  const restores = useSyncExternalStore(subscribeToFeaturedRestores, getFeaturedRestores, () => null);
+  // picks up the saved game right after. It looks again if this case is put back, or arrives from
+  // another device
+  const restores = useSyncExternalStore(subscribeToFeaturedRestores, () => getFeaturedRestores(case_number), () => null);
   const saved = useMemo(() => (restores !== null && !preview ? getFeaturedGame(case_number) : null), [restores, preview, case_number]);
   /** The game since the player first did something on this visit. */
   const [played, setPlayed] = useState<Progress | null>(null);
-  /** Only a game put back while the page was open has more guesses than the one on screen. */
-  const isBehind = (game: Progress) => game.guesses.length < (saved?.guesses.length ?? 0);
+  /** Only a game that arrived while the page was open is further than the one on screen. */
+  const isBehind = ({ guesses }: Progress) =>
+    saved !== null && !isOver(guesses) && (saved.finished || saved.guesses.length > guesses.length);
   const progress: Progress =
     (played && !isBehind(played) ? played : saved) ?? { guesses: [], lastPictureNo: firstPicture(0)?.picture_no, slices: {} };
   const { guesses, slices } = progress;
@@ -162,6 +166,22 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
     };
   }, []);
 
+  // ── The player's other devices (§9.6) ──────────────────────────────────────
+
+  useEffect(() => {
+    if (saved) noteCase(case_number, saved, { hasNewGuess: false });
+  }, [saved, case_number]);
+  /** Set once the player has guessed here. Until then the game can still arrive from another device. */
+  const letGo = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      letGo.current?.();
+      letGo.current = null;
+      forgetOpenGame('featured', case_number);
+    },
+    [case_number]
+  );
+
   // ── What the player does ───────────────────────────────────────────────────
 
   const open = (next: FeaturedSeries) => {
@@ -187,6 +207,10 @@ export function useFeaturedGame(featuredCase: FeaturedCase, conditions: Conditio
     if (newPicture) open(newPicture);
 
     const game = save();
+    if (game) {
+      letGo.current ??= holdGame('featured', case_number);
+      noteCase(case_number, game, { hasNewGuess: true });
+    }
     if (game?.finished) {
       void sendResult({
         case_id: id,

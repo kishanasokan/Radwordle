@@ -7,6 +7,7 @@
  * the server-rendered pages as well as the browser. Nothing is stored or sent anywhere.
  *
  * - A finished game may be sent to `game_results` or `featured_results`: it is accepted and thrown away.
+ * - Sync works: its functions run in a real Postgres inside this process, which is gone when it stops.
  * - Every other write is refused.
  * - In the browser tests it is also the browser's proxy, so a request to any address outside this
  *   machine ends here.
@@ -204,6 +205,16 @@ function selectRows(rows, params) {
   return { total: result.length, page: result.slice(offset, offset + limit) };
 }
 
+/** Only opened for the first device that connects, because it takes a second or two. */
+let syncDatabase;
+async function callSync(name, req) {
+  syncDatabase ??= import('./syncDatabase.mjs').then(({ openSyncDatabase }) => openSyncDatabase());
+  const { rpc, has } = await syncDatabase;
+  if (!has(name)) return { data: null, error: { code: 'PGRST202', message: `There is no function ${name}` } };
+  const text = await new Response(req).text();
+  return rpc(name, JSON.parse(text));
+}
+
 export function createFakeSupabase() {
   const violations = [];
 
@@ -233,6 +244,14 @@ export function createFakeSupabase() {
 
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
     const isRead = req.method === 'GET' || req.method === 'HEAD';
+    const syncFunction = url.pathname.match(/^\/rest\/v1\/rpc\/(sync_\w+)$/)?.[1];
+    if (syncFunction && req.method === 'POST') {
+      callSync(syncFunction, req).then(
+        ({ data, error }) => (error ? reply(400, error) : reply(200, data)),
+        (error) => reply(500, { code: 'E2E', message: String(error) })
+      );
+      return;
+    }
     if (!isRead) {
       if (req.method === 'POST' && RESULTS.includes(table)) return reply(201);
       return refuse(`write: ${req.method} ${url.pathname}`);
@@ -284,6 +303,8 @@ if (isMain) {
         NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fake-anon-key',
         // The Featured Case pages show the invented cases (lib/featured.ts).
         FEATURED_FIXTURES: '1',
+        NEXT_PUBLIC_SYNC_ENABLED: 'true',
+        SYNC_PEPPER: 'an invented pepper for made-up data only',
         ...(forPhone && { NEXT_PUBLIC_HIDE_DEV_BADGE: '1' }),
       },
     });

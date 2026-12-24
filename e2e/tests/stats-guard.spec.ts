@@ -80,6 +80,8 @@ for (const { device, viewport } of [
       // Whatever the site sends to the database. Only a finished game may be sent.
       const writes: { url: string; body: Record<string, unknown> }[] = [];
       page.on('request', (request) => {
+        // This player hasn't connected their devices, so nothing goes to sync
+        if (request.url().includes('/api/sync')) writes.push({ url: request.url(), body: {} });
         if (request.url().startsWith(FAKE_SUPABASE_URL) && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())) {
           writes.push({ url: request.url(), body: request.postDataJSON() });
         }

@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useDisplayFeaturedStatistics } from '@/hooks/useDisplayStatistics';
 import { useSound } from '@/hooks/useSound';
-import { getFeaturedStatistics } from '@/lib/featuredStorage';
 import { Statistics } from '@/lib/localStorage';
 import { getGlobalStats, calculatePercentileBeat, GlobalStats } from '@/lib/supabase';
 import { FeaturedDistribution, FeaturedStatRow } from './featured/FeaturedNumbers';
@@ -22,7 +22,7 @@ const VIEWS: { value: View; label: string; purple?: boolean }[] = [
 
 /** The weekly Featured Case has its own games, streak and six guesses. Nothing here counts for the daily. */
 function FeaturedStats() {
-  const [stats] = useState(() => getFeaturedStatistics());
+  const stats = useDisplayFeaturedStatistics();
   return (
     <>
       <FeaturedStatRow stats={stats} />

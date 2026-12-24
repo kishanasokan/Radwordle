@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { getCookieConsent } from '@/components/CookieConsent';
-import { getFeaturedGame, getFeaturedPrompts, getFeaturedStatistics, saveFeaturedPrompts } from '@/lib/featuredStorage';
+import { getFeaturedGame, getFeaturedPrompts, saveFeaturedPrompts } from '@/lib/featuredStorage';
 import { getDayNumber, isFeaturedLive } from '@/lib/gameLogic';
-import { getStatistics } from '@/lib/localStorage';
+import { getDisplayFeaturedStatistics, getDisplayStatistics } from '@/lib/sync/display';
 import type { CaseIntro } from '@/types/featured';
 import { useSound } from './useSound';
 
@@ -19,14 +19,14 @@ function choosePrompt({ case_number, release_day }: CaseIntro): Prompt | null {
   // Not over the cookie banner
   if (getCookieConsent() !== 'accepted') return null;
   // Not on a first visit: only today's daily has been finished then
-  if (getStatistics().gamesPlayed < 2) return null;
+  if (getDisplayStatistics().gamesPlayed < 2) return null;
   // The page can be from before Sunday. A device whose clock runs behind can say the case isn't out yet
   if (!isFeaturedLive(release_day, Math.max(getDayNumber(), release_day))) return null;
   // Already opened: there is nothing left to tell
   if (getFeaturedGame(case_number)) return null;
 
   const { featureSeen, lastReminderCase, remindersOff } = getFeaturedPrompts();
-  if (!featureSeen && getFeaturedStatistics().played === 0) return 'feature';
+  if (!featureSeen && getDisplayFeaturedStatistics().played === 0) return 'feature';
   return !remindersOff && case_number > lastReminderCase ? 'reminder' : null;
 }
 
@@ -53,7 +53,7 @@ export function useFeaturedPrompts(intro: CaseIntro | null | undefined, isMoment
       if (next === 'feature') seen.featureSeen = true;
       // One that can't be remembered would come back every time
       if (!saveFeaturedPrompts(seen)) return;
-      setWeeklyStreak(getFeaturedStatistics().weeklyStreak);
+      setWeeklyStreak(getDisplayFeaturedStatistics().weeklyStreak);
       setPrompt(next);
     }, DELAY_MS);
     return () => clearTimeout(timer);

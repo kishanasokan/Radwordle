@@ -25,7 +25,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C16 Stats modal and recovery
 - [x] S01 Combining rules
 - [x] S02 Sync database and server routes. **Its migration isn't on the live database yet:** that waits for a backup and Kishan's approval (§4.4)
-- [ ] S03 Sync on the device
+- [x] S03 Sync on the device
 - [ ] S04 Save progress page and sync codes
 - [ ] S05 Google sign-in
 - [x] S06 Privacy page
@@ -122,7 +122,7 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
    **Nothing built here may reach live players before C19.** A normal visit or a finished game writes to whichever database the site is connected to. The browser tests therefore run on made-up data, with no database and no keys, and fail if anything tries to reach an outside address. Nobody plays on a preview site until it is known not to use the live database (§8, item 1).
 2. **Green before every PR:** `pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. From C01 on, the stats guard must pass. Daily tests may only change where C13, C14 or a D chunk moves something, and that PR must say which.
 3. **Migrations.** Write them as files under `supabase/migrations/`. They only create new things, and `scripts/check-migrations.mjs` checks that in CI. Apply one to the live database only as §4.4 says.
-4. **Local work uses made-up data**, never the live database: `pnpm dev:fake` instead of `pnpm dev`, or `pnpm dev:phone` to play on a real phone on the same Wi-Fi. `pnpm e2e` uses the same data (`e2e/fixtures/fakeSupabase.mjs`). It accepts and throws away a finished daily or Featured Case game, refuses every other write, including every `sync_*` database function, and fails the run if one was tried. A chunk that needs more made-up answers adds them there.
+4. **Local work uses made-up data**, never the live database: `pnpm dev:fake` instead of `pnpm dev`, or `pnpm dev:phone` to play on a real phone on the same Wi-Fi. `pnpm e2e` uses the same data (`e2e/fixtures/fakeSupabase.mjs`). It accepts and throws away a finished daily or Featured Case game, runs the `sync_*` functions in a Postgres of its own (`e2e/fixtures/syncDatabase.mjs`), refuses every other write, and fails the run if one was tried. A chunk that needs more made-up answers adds them there.
 5. **No new runtime dependencies** in the app bundle without asking (no DICOM, chart, animation or video libraries). Dev-only tools for scripts are fine: `sharp`, `@aws-sdk/client-s3`, `zod`, `tsx`, `csv-parse`.
 6. **Respect `prefers-reduced-motion`** everywhere (see §6.9).
 7. Keep each chunk to its own scope. If something outside it looks wrong, note it in the PR description instead of fixing it.
@@ -616,6 +616,9 @@ Never modify or delete existing stats keys or tables.
 - **Read:** §9.9, §9.2, §9.6, `components/GamePage.tsx`, `components/StatsModal.tsx`, `lib/statsRecovery.ts`.
 - **Build:** `SyncProvider`, the play log, sending and fetching, `getDisplayStatistics()`, the on/off setting.
 - **Done when:** every proof in §9.9 that applies to this chunk passes, and the stats guard passes unchanged for a player who isn't connected, with no sync requests sent. When connected, the two stats keys change only through that device's own play. Playwright runs two browsers through: win on one and see it on the other, start on one and finish on the other, both offline on the same day, a recovered browser, an old result opened from the archive (adds nothing), and a server that is down (the game plays normally).
+- **In code:** `lib/sync/` (what each file does is at the top of it), `hooks/useSyncedGame.ts` for the daily and archive game, `hooks/useFeaturedGame.ts` for the Featured Case, `hooks/useDisplayStatistics.ts`, `components/SyncProvider.tsx`. How it works and what S04 needs to know is in §9.6.
+  - `/dev/sync` connects and disconnects a browser until S04 makes the real page. `pnpm dev:fake` and `pnpm dev:phone` save to a Postgres inside the command, so a phone and a computer can be tried together. It is empty again when the command stops.
+  - `__tests__/integration/syncDevice.test.ts` stops the page or the server at every step. `syncDevice.generated.test.ts` plays made-up players on several devices: 12 in CI, or as many as `SYNC_PLAYERS` says.
 
 ### S04 Save progress page and sync codes
 - **Effort:** extra high. **Needs:** S03, D02, D04.
@@ -741,8 +744,8 @@ All rules live in one pure, tested file, `lib/sync/combine.ts`. The server store
 - A result sent in the first hour after midnight for the day before is `unknown`, because it can be a daily left open since the evening.
 - **S02 must** store the time of each starting point by the server's clock, correct `finished_at` for a device's wrong clock and never store one later than the moment it arrives, and save a starting point and the games sent with it in one step. Those games, and only those, get `before_start`.
 - **S03 must** give games sent while connected no `before_start`, also after connecting again. A device that chose "Use only my saved progress" sends its guess time without what it had at that moment. If the player's `game_results` can't be read, wait with connecting: every old game would be `unknown` and none could be recognised on another device.
-- **S03 must** first correct one rule in `combine.ts`, found in S02. A device that connected with "Use only my saved progress", disconnected, and connects again with "Combine them" has its zero starting point counted and not the real one. Its older games without a day record are then missing: 10 played on a laptop and 100 on the phone gave 10 to 70, and not 110. Count the first starting point of a hash that isn't zero, with the games it sent before that as part of it. The database already keeps all that this needs.
-- **S03 must** also cover a browser that was cleared while disconnected, which no longer has the games it hadn't sent. When a known hash connects again, send the games in its own `game_results` that are newer than its first starting point and missing from the profile. Otherwise they are only in its recovered stats, and the combined count is lower.
+- **S03 corrected** one rule in `combine.ts`, found in S02. A device that connected with "Use only my saved progress", disconnected, and connects again with "Combine them" has its zero starting point counted and not the real one. Its older games without a day record are then missing: 10 played on a laptop and 100 on the phone gave 10 to 70, and not 110. Now the first starting point of a hash that isn't zero counts, with the games it sent before that as part of it. If the hash also played while only its zero one was there, the first one with more games than those counts.
+- **S03 also covers** a browser that was cleared while disconnected, which no longer has the games it hadn't sent. When a known hash connects again, it sends the games in its own `game_results` that are newer than its first starting point and missing from the profile. Otherwise they are only in its recovered stats, and the combined count is lower.
 
 | Example | Combined result |
 |---|---|
@@ -794,7 +797,7 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 **S03 and S04 must**
 - Send `clock` (`Date.now()`) with games, and all games from before connecting in the one request that connects.
-- Keep games listed in `refused` on the device and not send them again: they can't be right, such as a day still to come. The others in the same request are saved.
+- Keep games listed in `refused` on the device: they can't be right, such as a day still to come. The others in the same request are saved. S03 tries a refused game once more on each visit, so that a mistake of the server's can never lose one for good.
 - Fetch again at once while `more` is true, with the `rev` of the last answer. An item that arrives again replaces the earlier copy.
 - Tell the answers apart: 401 means not connected any more. 502, 503 and no answer mean try later and change nothing. 404 is a code that doesn't work, 409 is deleted progress to offer back, and 429 is too many tries (with `Retry-After`).
 - Send a restored Featured Case (C16) with empty `guesses` and `results`, because only their number is known. Each browser's copy is kept, so show the one with the names.
@@ -816,13 +819,22 @@ The second choice connects the device with a zero starting point and doesn't upl
 - If the Google account is already connected to a profile, connect this device to it, after the question in §9.3. If this device belongs to a different profile, offer to combine the two profiles, following §9.9.
 
 ### 9.6 On the device
-- New keys only (besides `radiordle_sound`, which sync ignores): `radiordle_sync_backup` (§9.9), `radiordle_play_log` (mode, day, finished time and seconds of each game finished from this release on, with a sent mark) and `radiordle_sync_state` (last saved copy, `rev`, connected or not). The log is kept for every player, stays on the device until they connect, and is what makes later combining exact.
+- New keys only (besides `radiordle_sound`, which sync ignores): `radiordle_sync_backup` (§9.9), `radiordle_play_log` (mode, day, won, number of guesses, finished time and seconds of each game finished from this release on) and `radiordle_sync_state` (last saved copy, `rev`, connected or not). The log is kept for every player, stays on the device until they connect, and is what makes later combining exact.
 - `components/SyncProvider.tsx` listens to `GamePage`'s existing `onGameStateChange`. It records a finish only when it sees a game go from unfinished to finished, never when an old result is opened. **The game loop in `GameClient.tsx` doesn't change.**
 - **Send:** after each guess (1 second delay) and at the finish. If offline, keep it in the log and retry on the next load, on `online`, and when the tab is shown again. The game never waits for sync.
 - **Fetch:** on load and when the tab is shown again, at most once a minute. If today's game arrives from another device before the player has guessed here, the game reloads with it, with no sounds or animations. If they have guessed here, leave the game alone; the combining rules handle it.
 - **Showing numbers:** `getDisplayStatistics()` returns `getStatistics()` unchanged when not connected, and the combined numbers when connected. It counts games not yet sent, so a win shows at once. The stats modal, the results card and the archive totals use it.
 - If the server says the device is no longer connected, go back to its own numbers and show "Sync is off on this device" once.
 - `NEXT_PUBLIC_SYNC_ENABLED` turns everything off, including the page and buttons, without a rollback.
+
+**In code (S03):**
+- The log has no sent mark. What still has to be sent is worked out by comparing the log with the last saved copy, so a lost answer or a closed page can't leave a wrong mark. `settled` in the connection lists what was in the log when the device connected: those games came along then, or were left out by "Use only my saved progress".
+- A game that another device finished is saved here with `fromOtherDevice: true`. This device never sends it as its own, and its own Featured Case stats leave it out. So disconnecting really brings back its own numbers.
+- A game of another device whose guesses aren't known counts in the numbers but isn't saved as a day, because the daily can't show it.
+- A device connects only when its player ID is in localStorage, or nowhere at all. If it is only in the cookie or IndexedDB, the daily's recovery isn't done yet, and connecting would put the ID back too early.
+- If the server's answer is about another profile (two were combined) or older than the last one (a backup was put back), the device fetches everything again and replaces its copy.
+- **S04 uses** `lookUpCode()`, `createCode()`, `connectWithCode()` and `disconnect()` in `lib/sync/connect.ts`. Each gives `{ ok: true }` or a reason to show. `getConnection()` has the devices and the code's name, and `subscribeToSync()` says when they changed. "Try again" is `syncNow()`.
+- **S04 must** not offer `connectWithCode()` before the player has chosen, after `lookUpCode()`, between "Combine them" and "Use only my saved progress". `disconnect()` first sends what is left, and answers `unreachable` when it can't: say so, and that nothing is lost.
 
 ### 9.7 The page and its buttons
 - **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats. **Mobile menu:** "Save progress" directly under Archive. Once connected, both read "Synced" with a small check.

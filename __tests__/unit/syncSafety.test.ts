@@ -27,6 +27,14 @@ describe('sync code', () => {
     expect(FORBIDDEN.filter(([, pattern]) => pattern.test(code)).map(([problem]) => problem)).toEqual([])
   })
 
+  it('saves game days in one place only', () => {
+    // The hook may ask whether a game went further, but not write it
+    const names = files.filter((file) => /radiordle_game_|\bsaveGameState\b/.test(fs.readFileSync(path.join(ROOT, file), 'utf8')))
+    expect(names).toEqual([path.join('lib', 'sync', 'deviceGames.ts')])
+    const code = fs.readFileSync(path.join(ROOT, names[0]), 'utf8')
+    expect(code.match(/\.setItem\(/g)).toHaveLength(1)
+  })
+
   it('has no storage or network in the combining rules', () => {
     expect(fs.readFileSync(path.join(ROOT, 'lib/sync/combine.ts'), 'utf8')).not.toMatch(STORAGE_OR_NETWORK)
   })

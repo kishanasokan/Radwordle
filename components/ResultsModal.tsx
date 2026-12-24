@@ -5,9 +5,9 @@ import { ChevronDown, Copy, ExternalLink, Share2 } from 'lucide-react';
 import { readFinishedDays } from '@/lib/archive';
 import { getChosenSystem, getDaySystems, getUnfinishedDays } from '@/lib/archiveSystems';
 import { checkAnswer, getDayNumber, MAX_GUESSES } from '@/lib/gameLogic';
-import { getStatistics } from '@/lib/localStorage';
 import { puzzleOf } from '@/lib/organSystems';
 import { calculatePuzzlePercentile, getGlobalStats, getPuzzleGuessDistribution, type GlobalStats } from '@/lib/supabase';
+import { useDisplayStatistics } from '@/hooks/useDisplayStatistics';
 import type { FeaturedLinkProps } from '@/hooks/useFeaturedLink';
 import { useSound } from '@/hooks/useSound';
 import RandomPuzzleButton from './archive/RandomPuzzleButton';
@@ -113,7 +113,7 @@ export default function ResultsModal({
   onClose,
   onCopied,
 }: ResultsModalProps) {
-  const stats = getStatistics();
+  const stats = useDisplayStatistics();
   const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
   const [percentileBeat, setPercentileBeat] = useState<number | null>(null);
 

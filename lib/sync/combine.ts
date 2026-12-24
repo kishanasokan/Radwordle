@@ -115,12 +115,33 @@ function isFinishedAfter(game: DayGame, { connectedAt }: StartingPoint, connecte
   return (game.finishedAt ?? 0) > connectedAt;
 }
 
+/** A device that was new when it connected, or that chose "Use only my saved progress". */
+const isEmpty = ({ daily, archive }: StartingPoint) => daily.gamesPlayed + archive.gamesPlayed === 0;
+
+/** The games of one device as the counts see them: finished ones, with those of one day together. */
+const countGames = (games: DayGame[]) => new Set(games.flatMap(({ mode, day }) => (mode === 'unknown' ? [] : `${mode} ${day}`))).size;
+
 /**
- * Played, won and guesses: the games of every device, less those also finished on another device.
+ * The one starting point of a device that is counted. That is its first: a later one has the same games
+ * in it again, and after stats recovery also archive games, which that counts as dailies.
  *
- * Only a device's first starting point is counted. A later one has the same games in it again, and
- * after stats recovery also archive games, which that counts as dailies.
+ * An empty one says nothing, though. The device may have left its earlier games out with "Use only my
+ * saved progress", and brought them the next time. So then it is the first that has more in it than the
+ * games known from before it.
  */
+function findCounted(points: StartingPoint[], games: DayGame[]): StartingPoint {
+  const [first, ...later] = [...points].sort((a, b) => a.connectedAt - b.connectedAt);
+  if (!isEmpty(first)) return first;
+  return (
+    later.find((point) => {
+      const connectedDay = easternDay(point.connectedAt);
+      const known = countGames(games.filter((game) => !isFinishedAfter(game, point, connectedDay)));
+      return point.daily.gamesPlayed + point.archive.gamesPlayed > known;
+    }) ?? first
+  );
+}
+
+/** Played, won and guesses: the games of every device, less those also finished on another device. */
 function combineCounts(mode: 'daily' | 'archive', startingPoints: StartingPoint[], finished: DayGame[]): ArchiveStatistics {
   const total: ArchiveStatistics = { gamesPlayed: 0, gamesWon: 0, guessDistribution: {} };
   const addWins = (guessCount: number, wins: number) => {
@@ -134,18 +155,25 @@ function combineCounts(mode: 'daily' | 'archive', startingPoints: StartingPoint[
   };
 
   const counted: DayGame[] = [];
+  const gamesOf = new Map(groupBy(finished, (game) => game.playerHash).map((games) => [games[0].playerHash, games]));
   for (const points of groupBy(startingPoints, (start) => start.playerHash)) {
-    const start = points.reduce((first, point) => (point.connectedAt < first.connectedAt ? point : first));
+    const allGames = gamesOf.get(points[0].playerHash) ?? [];
+    const start = findCounted(points, allGames);
     const { gamesPlayed, gamesWon, guessDistribution } = start[mode];
     total.gamesPlayed += gamesPlayed;
     total.gamesWon += gamesWon;
     for (const [guessCount, wins] of Object.entries(guessDistribution)) addWins(Number(guessCount), wins);
 
     const connectedDay = easternDay(start.connectedAt);
-    // After connecting again, some of the games finished "before" can be newer than the first starting point
+    // Games can have come with another starting point than this one. Then only their time says whether
+    // they are in it: older ones that were sent while connected are, and newer ones "before" a later start aren't
+    const hasEarlierStart = points.some((point) => point.connectedAt < start.connectedAt);
     const hasLaterStart = points.some((point) => point.connectedAt > start.connectedAt);
-    const isIncluded = (game: DayGame) => game.beforeStart && !(hasLaterStart && isFinishedAfter(game, start, connectedDay));
-    const games = finished.filter((game) => game.mode === mode && game.playerHash === start.playerHash);
+    const isIncluded = (game: DayGame) => {
+      if (game.beforeStart ? !hasLaterStart : !hasEarlierStart) return game.beforeStart;
+      return !isFinishedAfter(game, start, connectedDay);
+    };
+    const games = allGames.filter((game) => game.mode === mode);
     // The games of each result in the starting point that haven't turned up yet, with losses under 0
     const unseen: Record<number, number> = { ...guessDistribution, 0: gamesPlayed - gamesWon };
 

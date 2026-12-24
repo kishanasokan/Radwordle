@@ -66,7 +66,9 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
 - `lib/featuredStorage.ts` - What the device keeps about the Featured Case, and how its stats and weekly streak are worked out from the saved cases
 - `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network
-- `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). No page uses it until S03, and every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes codes and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a code, token or request body
+- `components/SyncProvider.tsx`, `hooks/useSyncedGame.ts`, `lib/sync/client.ts`, `connect.ts`, `state.ts`, `playLog.ts`, `deviceGames.ts` - Sync on the device (plan §9.6). It sends finished games and guesses and adds what other devices played. `deviceGames.ts` is the only sync code that writes a game day. Try it at `/dev/sync` in development, also with a phone (`pnpm dev:phone`)
+- `lib/sync/display.ts`, `hooks/useDisplayStatistics.ts` - The numbers to show: this device's own, or those of all the player's devices while it is connected. Anything that shows stats reads them here, and not from `getStatistics()`
+- `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). Every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes codes and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a code, token or request body
 - `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `StagePath` and `NextCaseCountdown`. `lib/share.ts` has its share text
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
@@ -290,7 +292,7 @@ __tests__/
   statsGuard.test.tsx                   # Players' existing data must not change (see below)
   fixtures/
     playerData.ts                       # A long-time player's saved data, for both stats guards
-    sync/                               # A real Postgres with the sync migration, made-up players and their browsers
+    sync/                               # A real Postgres with the sync migration, made-up players and their browsers. site.ts runs the site's code in them
   unit/
     gameLogic.test.ts                   # checkAnswer, getDayNumber, dayNumberToDate
     supabase.pure.test.ts              # getHintsFromPuzzle, calculatePercentileBeat
@@ -307,12 +309,15 @@ __tests__/
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
-    syncSafety.test.ts                 # No sync file deletes saved data or writes the stats
+    syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
+    useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
     syncServer.test.ts                 # Sync: codes, attempt limit, device names, reading what a device sent
   integration/
     localStorage.test.ts              # All localStorage functions
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
+    syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock
+    syncDevice.generated.test.ts      # Made-up players with the site's own code on each device: every game counts once
     syncPlayers.generated.test.ts     # Made-up players on several devices through the sync routes: nothing is lost
     api/
       feedback.test.ts                 # POST /api/feedback
@@ -366,7 +371,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (966 tests across 48 files)
+- **Tests** — `pnpm test` (1035 tests across 51 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -383,12 +388,13 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (221 tests across 29 files):
+**Test Structure** (229 tests across 30 files):
 ```
 e2e/
   fixtures/
     helpers.ts                        # Shared utilities, selectors, mocks
     fakeSupabase.mjs                  # Stands in for Supabase with invented puzzles
+    syncDatabase.mjs                  # The Postgres for sync, also used by the unit tests
     globalTeardown.ts                 # Fails the run on a forbidden write or an outside address
     productionSite.ts                 # Builds and serves the site for page-speed.spec.ts
   tests/
@@ -417,6 +423,7 @@ e2e/
     featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, purple wipe, results card links
     featured-popup.spec.ts           # The popups after the daily: once, turned off, sizes, first visit, less motion
     featured-recovery.spec.ts        # Lost Featured Cases come back, alone or with the daily's stats
+    sync.spec.ts                     # Two browsers: win or start on one and see it on the other, offline, recovered, server down
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
 
@@ -498,6 +505,9 @@ Runs beside the daily's recovery, and neither waits for or touches the other. It
 | `radiordle_featured_statistics` | Featured Case stats and weekly streak. Read them with `getFeaturedStatistics()` |
 | `radiordle_featured_prompts` | Which Featured Case popups were seen or turned off |
 | `radiordle_featured_looked_up` | `true` once this device has asked the server for lost Featured Cases |
+| `radiordle_play_log` | Every game finished on this device since sync came out: how it was played and when. Only added to, for every player |
+| `radiordle_sync_state` | Whether this device is connected, and its copy of what is saved |
+| `radiordle_sync_backup` | Everything from before the first connection. Never changed or removed |
 
 ### Known Limitations
 
