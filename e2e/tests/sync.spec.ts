@@ -161,11 +161,17 @@ test('a browser that Safari cleared syncs again by itself, with a game it hadnâ€
   await phone.unroute('**/api/sync/**');
   const row = { puzzle_number: today + 1, won: true, guess_count: 1, guesses: [answer], played_at: new Date().toISOString() };
   await phone.route('**/rest/v1/game_results?*', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: [row] }) : route.fallback()));
+  // The daily's own recovery runs at the same time. It knows that game too, and may not count it again
+  const gameStates = [{ dayNumber: today, puzzleNumber: today + 1, won: true, guessCount: 1 }];
+  await phone.route('**/api/player-stats*', (route) =>
+    route.fulfill({ json: { gamesPlayed: 30, gamesWon: 30, currentStreak: 18, maxStreak: 18, guessDistribution: { 1: 30 }, lastPlayedDay: today, gameStates } })
+  );
 
   await phone.goto('/');
   await expectNumbers(phone, '41', '18');
   await expect(phone.getByText(/Sync is off/)).toHaveCount(0);
   await expect.poll(() => unsent(phone)).toBe(0);
+  expect((await readStats(phone))[0]).toContain('"gamesPlayed":30');
   expect(await readDay(phone, today)).toMatchObject({ isComplete: true, isWon: true });
   expect(await readDay(phone, today - 1)).toMatchObject({ isComplete: true });
   await phone.goto('/sync');

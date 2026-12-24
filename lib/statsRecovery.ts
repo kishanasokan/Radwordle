@@ -10,7 +10,9 @@ import {
   storePlayerHash,
   syncExistingHashToBackups,
 } from './playerIdentity';
-import { Statistics, saveStatistics, getStatistics } from './localStorage';
+import { Statistics, getPlayerHash, getStatistics, saveStatistics, updateStatistics } from './localStorage';
+import { getPlayLog } from './sync/playLog';
+import { notify } from './sync/state';
 
 const RECOVERY_ATTEMPTED_KEY = 'radiordle_recovery_attempted';
 
@@ -32,6 +34,10 @@ interface RecoveredStats {
 /**
  * Checks if statistics need to be recovered and fetches from server if needed.
  * Returns true if recovery was performed, false otherwise.
+ *
+ * A player ID that is in the backups but not in localStorage means the browser lost its data and this
+ * hasn't looked yet. So only this puts it back, once the server has answered. Until then every page load
+ * tries again, also after the player has finished a new game.
  */
 export async function attemptStatsRecovery(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
@@ -40,81 +46,75 @@ export async function attemptStatsRecovery(): Promise<boolean> {
     // First, sync any existing hash to backups (for existing users)
     await syncExistingHashToBackups();
 
-    // Check if we already have stats in localStorage
-    const existingStats = getStatistics();
-    if (existingStats.gamesPlayed > 0) {
-      // Already have stats, no recovery needed
-      return false;
-    }
+    // The server refused earlier in this visit. The next visit tries again
+    if (sessionStorage.getItem(RECOVERY_ATTEMPTED_KEY)) return false;
 
-    // Check if we've already attempted recovery this session
-    const recoveryAttempted = sessionStorage.getItem(RECOVERY_ATTEMPTED_KEY);
-    if (recoveryAttempted) {
-      return false;
-    }
-
-    // Mark that we've attempted recovery (prevent multiple attempts)
-    sessionStorage.setItem(RECOVERY_ATTEMPTED_KEY, 'true');
-
-    // Check backup storage WITHOUT restoring to localStorage yet
-    // This is critical - we need to know if hash exists in backup
-    // BEFORE retrievePlayerHash() copies it to localStorage
-    const backupStatus = await checkBackupStorageOnly();
-
-    // If hash is in localStorage, this isn't a recovery scenario
-    if (backupStatus.hasLocalStorage) {
-      return false;
-    }
-
-    // If no backup hash exists, this is a truly new user
-    if (!backupStatus.backupHash) {
-      return false;
-    }
-
-    // We have a backup hash but no localStorage - this is a recovery scenario!
-    const playerHash = backupStatus.backupHash;
+    const { hasLocalStorage, backupHash: playerHash } = await checkBackupStorageOnly();
+    // Nothing was lost, or this is a truly new user. A new user's ID can be saved while the backups are read
+    if (hasLocalStorage || !playerHash || getPlayerHash()) return false;
 
     console.log('Attempting to recover stats for player:', playerHash.slice(0, 8) + '...');
 
     // Fetch stats from server
     const response = await fetch(`/api/player-stats?hash=${encodeURIComponent(playerHash)}`);
 
-    if (!response.ok) {
-      if (response.status === 404) {
-        console.log('No server-side stats found for player');
-      } else if (response.status === 429) {
-        console.log('Rate limited - try again later');
-      } else {
-        console.error('Failed to fetch stats:', response.status);
-      }
-      // Still restore the player hash even if no stats found
-      await storePlayerHash(playerHash);
+    if (response.status === 429 || response.status >= 500) {
+      console.error('Failed to fetch stats:', response.status);
+      sessionStorage.setItem(RECOVERY_ATTEMPTED_KEY, 'true');
       return false;
     }
+    const recoveredStats: RecoveredStats | null = response.ok ? await response.json() : null;
 
-    const recoveredStats: RecoveredStats = await response.json();
+    // Another tab was faster
+    if (getPlayerHash()) return false;
 
-    // Restore stats to localStorage
-    const stats: Statistics = {
-      gamesPlayed: recoveredStats.gamesPlayed,
-      gamesWon: recoveredStats.gamesWon,
-      currentStreak: recoveredStats.currentStreak,
-      maxStreak: recoveredStats.maxStreak,
-      guessDistribution: recoveredStats.guessDistribution,
-      lastPlayedDay: recoveredStats.lastPlayedDay ?? undefined,
-    };
+    const wasRecovered = recoveredStats !== null && restoreStatistics(recoveredStats);
 
-    saveStatistics(stats);
-
-    // Restore player hash to all storage locations
+    // Restore player hash to all storage locations, even if no stats were found
     await storePlayerHash(playerHash);
-
-    console.log('Successfully recovered stats:', stats);
-    return true;
+    return wasRecovered;
   } catch (error) {
+    // Offline, or the player went to another page. The next page tries again
     console.error('Error during stats recovery:', error);
     return false;
   }
+}
+
+/**
+ * Saves the server's stats, and keeps what the player did here since the loss: the time spent on guesses,
+ * and dailies that the server didn't have yet when it answered. Returns false if that would lower a number.
+ */
+function restoreStatistics(recovered: RecoveredStats): boolean {
+  const { gamesPlayed, gamesWon, currentStreak, maxStreak, guessDistribution, lastPlayedDay, gameStates } = recovered;
+  const own = getStatistics();
+  const onServer = new Set((gameStates ?? []).map(({ dayNumber }) => dayNumber));
+  // Cleared together with the stats, so it only has games from after the loss
+  const missing = getPlayLog().filter(({ mode, day }) => mode === 'daily' && !onServer.has(day));
+  if (!(gamesPlayed + missing.length >= own.gamesPlayed)) return false;
+
+  saveStatistics({
+    ...own,
+    gamesPlayed,
+    gamesWon,
+    currentStreak,
+    maxStreak,
+    guessDistribution,
+    lastPlayedDay: lastPlayedDay ?? undefined,
+  });
+  for (const { won, guessCount, day } of missing) updateStatistics(won, guessCount, day);
+
+  const stats = getStatistics();
+  if (stats.currentStreak < own.currentStreak || stats.maxStreak < own.maxStreak) {
+    saveStatistics({
+      ...stats,
+      currentStreak: Math.max(stats.currentStreak, own.currentStreak),
+      maxStreak: Math.max(stats.maxStreak, own.maxStreak),
+    });
+  }
+
+  // The page may already show the numbers from before
+  notify();
+  return true;
 }
 
 /**

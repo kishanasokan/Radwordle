@@ -7,7 +7,8 @@
  *    - Set via HTTP header for Safari ITP compatibility
  * 3. IndexedDB (separate storage, often survives when localStorage is cleared)
  *
- * On retrieval, checks all locations and restores to localStorage if found elsewhere.
+ * On retrieval, checks all locations. A hash that is only in the backups means the browser lost its data
+ * and statsRecovery.ts hasn't looked yet. Only that puts it back in localStorage, once it has.
  */
 
 const PLAYER_HASH_KEY = 'radiordle_player_hash';
@@ -286,7 +287,8 @@ export async function checkBackupStorageOnly(): Promise<{
 
 /**
  * Retrieves the player hash, checking all storage locations.
- * If found in a backup location but missing from localStorage, restores it.
+ * One that is only in a backup location is returned, but not restored to localStorage: the stats
+ * recovery does that. It couldn't tell that anything was lost if the game did it first.
  * Returns null only if not found anywhere (truly new user).
  */
 export async function retrievePlayerHash(): Promise<string | null> {
@@ -305,8 +307,6 @@ export async function retrievePlayerHash(): Promise<string | null> {
   // 2. Check cookie (survives localStorage clears)
   hash = getCookie();
   if (hash) {
-    console.log('Restored player hash from cookie');
-    setLocalStorage(hash);
     setIDB(hash).catch(() => {});
     return hash;
   }
@@ -315,8 +315,6 @@ export async function retrievePlayerHash(): Promise<string | null> {
   try {
     hash = await getIDB();
     if (hash) {
-      console.log('Restored player hash from IndexedDB');
-      setLocalStorage(hash);
       await setCookie(hash);
       return hash;
     }
@@ -369,14 +367,5 @@ export async function getOrCreatePlayerHash(): Promise<string> {
 export function getPlayerHashSync(): string | null {
   if (typeof window === 'undefined') return null;
 
-  let hash = getLocalStorage();
-  if (hash) return hash;
-
-  hash = getCookie();
-  if (hash) {
-    setLocalStorage(hash);
-    return hash;
-  }
-
-  return null;
+  return getLocalStorage() ?? getCookie();
 }

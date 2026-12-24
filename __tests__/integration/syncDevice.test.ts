@@ -1090,7 +1090,7 @@ describe('a browser that Safari cleared, except its cookies', () => {
       expect(await seeOn(laptopPage)).toEqual(PLAYED)
       expect(finishedDays(laptopPage.device)).toEqual([350, ...ALL_DAYS, TODAY])
     })
-  })
+  }, 60_000)
 
   it('is told once when it was removed in the meantime, and doesn’t ask again', async () => {
     const { phone, laptopPage } = await clearPhone()

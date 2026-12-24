@@ -324,7 +324,9 @@ export const fakePlayerIdentity = {
   checkBackupStorageOnly: async () => ({ backupHash: site.page!.device.backupHash }),
   getOrCreatePlayerHash: async () => {
     const { device } = site.page!
-    const hash = device.storage.get('radiordle_player_hash') ?? device.backupHash ?? `${device.name} new`
+    const known = device.storage.get('radiordle_player_hash') ?? device.backupHash
+    if (known) return known // only the daily's recovery puts one back that is missing in localStorage
+    const hash = `${device.name} new`
     device.storage.set('radiordle_player_hash', hash)
     device.backupHash = hash
     return hash
