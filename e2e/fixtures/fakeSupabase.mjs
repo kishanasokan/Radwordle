@@ -35,6 +35,12 @@ const OTHER_NAMES = ['Pneumonia', 'Pneumothorax', 'Pneumoperitoneum', 'Pneumomed
 // The trailing space is deliberate: some real names have one.
 const ANSWERS = ['Invented diagnosis alpha', 'Invented diagnosis beta ', 'Invented diagnosis gamma'];
 
+// This archive day has hints as long as the longest real ones.
+const LONG_HINTS_DAY = 20;
+const hint = (day, n) =>
+  `Invented hint ${n}` +
+  (day === LONG_HINTS_DAY ? ', which goes on for a while so that it takes up several lines'.repeat(3) : '');
+
 const conditions = [
   ...PLACES.flatMap((place) => FINDINGS.map((finding) => `${place} ${finding}`)),
   ...OTHER_NAMES,
@@ -52,10 +58,10 @@ const puzzles = Array.from({ length: DAYS }, (_, day) => ({
   is_active: true,
   status: 'active',
   last_shown_day: day,
-  hint_1: 'Invented hint 1',
-  hint_2: 'Invented hint 2',
-  hint_3: 'Invented hint 3',
-  hint_4: 'Invented hint 4',
+  hint_1: hint(day, 1),
+  hint_2: hint(day, 2),
+  hint_3: hint(day, 3),
+  hint_4: hint(day, 4),
   citation: 'Invented puzzle for browser tests',
   learn_link: null,
   annotated_image_url: ANNOTATED_IMAGE,

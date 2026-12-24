@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-/** Real Web Audio, with a counter for the notes that are started. No game calls it yet (D05, D06). */
+/** Real Web Audio, with a counter for the notes that are started. */
 const notes = (page: Page) => page.evaluate(() => (window as unknown as { notes: number }).notes);
 
 test('sound waits for the first tap, mutes with one tap and stays muted', async ({ page }) => {

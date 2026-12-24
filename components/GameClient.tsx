@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Condition, getGlobalStats, getPuzzleGuessDistribution, calculatePuzzlePercentile, GlobalStats } from '@/lib/supabase';
 import { Share2, Copy, Info, ChevronDown } from 'lucide-react';
 import { getCookieConsent } from './CookieConsent';
 import DiagnosisAutocomplete from './DiagnosisAutocomplete';
+import Button from './ui/Button';
 import ModalShell from './ui/ModalShell';
 import StatRow from './ui/StatRow';
 import GuessDistribution from './ui/GuessDistribution';
@@ -21,15 +23,18 @@ import {
 } from '@/lib/localStorage';
 import { getOrCreatePlayerHash } from '@/lib/playerIdentity';
 import { submitGameResult } from '@/lib/supabase';
+import { useSound } from '@/hooks/useSound';
+
+/** The new hint's sound follows the guess's, and the results card gives the last bubble time to land. */
+const HINT_SOUND_MS = 200;
+const RESULTS_MS = 900;
 
 // Toast feedback types
 type ToastType = 'correct' | 'partial' | 'incorrect' | 'copied' | null;
 
 interface ToastConfig {
   message: string;
-  bgColor: string;
-  textColor: string;
-  icon: string;
+  className: string;
 }
 
 interface GameClientProps {
@@ -48,30 +53,10 @@ interface GameClientProps {
 
 // Toast configuration for different result types
 const TOAST_CONFIG: Record<Exclude<ToastType, null>, ToastConfig> = {
-  correct: {
-    message: 'Correct!',
-    bgColor: 'bg-success',
-    textColor: 'text-white',
-    icon: '✓',
-  },
-  partial: {
-    message: "Close! You're on the right track",
-    bgColor: 'bg-warning',
-    textColor: 'text-black',
-    icon: '◐',
-  },
-  incorrect: {
-    message: 'Not quite - try again',
-    bgColor: 'bg-error',
-    textColor: 'text-white',
-    icon: '✗',
-  },
-  copied: {
-    message: 'Results copied to clipboard!',
-    bgColor: 'bg-blue-600',
-    textColor: 'text-white',
-    icon: '📋',
-  },
+  correct: { message: 'Correct!', className: 'bg-success text-white' },
+  partial: { message: "Close! You're on the right track", className: 'bg-warning text-ink' },
+  incorrect: { message: 'Not quite - try again', className: 'bg-error text-white' },
+  copied: { message: 'Results copied to clipboard!', className: 'bg-blue-600 text-white' },
 };
 
 export default function GameClient({
@@ -106,6 +91,9 @@ export default function GameClient({
   const [showModal, setShowModal] = useState(() => gameState?.isComplete || false);
   const [toast, setToast] = useState<ToastType>(null);
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hintSoundTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const resultsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { play } = useSound();
   // Always start false to avoid SSR/client hydration mismatch, then check localStorage after mount
   const [consentGiven, setConsentGiven] = useState(false);
   const consentFallbackFired = useRef(false);
@@ -160,12 +148,14 @@ export default function GameClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only on mount, intentionally excluding gameState/onGameStateChange
 
-  // Clear toast timeout on unmount
+  // Clear timers on unmount
   useEffect(() => {
     return () => {
       if (toastTimeoutRef.current) {
         clearTimeout(toastTimeoutRef.current);
       }
+      clearTimeout(hintSoundTimer.current);
+      clearTimeout(resultsTimer.current);
     };
   }, []);
 
@@ -178,12 +168,19 @@ export default function GameClient({
 
     setToast(type);
 
-    // Auto-dismiss after 2 seconds (longer for correct to let celebration sink in)
-    const duration = type === 'correct' ? 2500 : 2000;
+    // Auto-dismiss. When the game ends, the results card takes over sooner
     toastTimeoutRef.current = setTimeout(() => {
       setToast(null);
-    }, duration);
+    }, 2000);
   }, []);
+
+  /** Opens the results card, unless the player already did: the button is there during the wait. */
+  const openResults = useCallback(() => {
+    clearTimeout(resultsTimer.current);
+    setToast(null);
+    setShowModal(true);
+    play('results');
+  }, [play]);
 
   const handleSubmit = useCallback(
     (diagnosis: string) => {
@@ -237,7 +234,6 @@ export default function GameClient({
           saveGameState(updatedState);
           setGameState(updatedState);
         });
-        setShowModal(true);
       } else if (newGuesses.length >= MAX_GUESSES) {
         // Loss condition
         newState = {
@@ -261,7 +257,6 @@ export default function GameClient({
           guesses: newGuesses,
           player_hash: playerHashRef.current,
         });
-        setShowModal(true);
       } else {
         // Incorrect or partial - reveal next hint
         const isPartial = result === 'partial';
@@ -277,8 +272,18 @@ export default function GameClient({
       setGameState(newState);
       saveGameState(newState);
       onGameStateChange(newState);
+
+      // Everything is saved and sent by now. What follows is only for show.
+      if (newState.isComplete) {
+        play(newState.isWon ? 'correct' : 'lose');
+        resultsTimer.current = setTimeout(openResults, RESULTS_MS);
+      } else {
+        play(result === 'partial' ? 'close' : 'wrong');
+        clearTimeout(hintSoundTimer.current);
+        hintSoundTimer.current = setTimeout(() => play('hint'), HINT_SOUND_MS);
+      }
     },
-    [gameState, correctAnswer, onGameStateChange, isArchive, dayNumber, puzzleNumber, showToast]
+    [gameState, correctAnswer, onGameStateChange, isArchive, dayNumber, puzzleNumber, showToast, openResults, play]
   );
 
   const handleDropdownStateChange = useCallback((isOpen: boolean) => {
@@ -286,49 +291,32 @@ export default function GameClient({
   }, [onTypingStateChange]);
 
   const handleCloseModal = useCallback(() => {
+    play('tap');
     setShowModal(false);
-  }, []);
+  }, [play]);
 
   if (!gameState) return null;
 
   return (
     <>
-      {/* Toast notification for guess feedback */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fixed top-20 left-1/2 z-[200] px-6 py-3 rounded-lg shadow-lg
-            ${TOAST_CONFIG[toast].bgColor} ${TOAST_CONFIG[toast].textColor}
-            animate-toast-in
-            font-baloo-2 font-semibold text-lg flex items-center gap-2`}
-        >
-          <span className="text-xl">{TOAST_CONFIG[toast].icon}</span>
-          {TOAST_CONFIG[toast].message}
+      {/* The result of a guess, over the top of the picture */}
+      {toast && toast !== 'copied' && (
+        <div className="fixed top-20 inset-x-4 z-[200] lg:absolute lg:top-4 lg:z-20 lg:col-start-1 lg:col-end-2 lg:row-start-1 flex justify-center pointer-events-none">
+          <Toast type={toast} />
         </div>
       )}
 
-      {/* Desktop layout - normal flow */}
-      <div className="hidden sm:block w-full pb-[220px]">
+      {/* From 640px: the guess bar, or the way back to the results. Both are equally tall, so the page
+          stays still when the game ends. Under 1024px the bubbles scroll past behind it. */}
+      <div className="hidden sm:block max-lg:sticky max-lg:bottom-0 z-10 max-lg:pt-3 max-lg:pb-5 bg-ground lg:col-start-2 lg:row-start-3">
         {gameState.isComplete ? (
-          <div className="text-center text-white text-xl font-baloo-2 font-bold">
-            {gameState.isWon ? (
-              <>
-                <p>Congratulations! The answer was:</p>
-                <p className="text-2xl mt-1 text-accent">{correctAnswer}</p>
-              </>
-            ) : (
-              <>
-                <p>Game Over. The answer was:</p>
-                <p className="text-2xl mt-1 text-accent">{correctAnswer}</p>
-              </>
-            )}
-            <button
-              onClick={() => setShowModal(true)}
-              className="mt-4 px-6 py-2 bg-gradient-to-r from-accent to-accent-light hover:from-accent hover:to-accent text-black font-bold font-baloo-2 rounded-lg transition-all shadow-lg"
-            >
+          <div className="flex items-center justify-between gap-3.5 h-[83px]">
+            <p className="text-[15px] leading-[1.4] text-white/80">
+              {gameState.isWon ? `Solved in ${gameState.guesses.length}.` : `The answer was ${correctAnswer.trim()}.`}
+            </p>
+            <Button size="lg" onClick={openResults} className="flex-shrink-0">
               View Results
-            </button>
+            </Button>
           </div>
         ) : (
           <DiagnosisAutocomplete
@@ -362,7 +350,7 @@ export default function GameClient({
               </>
             )}
             <button
-              onClick={() => setShowModal(true)}
+              onClick={openResults}
               className="mt-4 px-6 py-2 bg-gradient-to-r from-accent to-accent-light hover:from-accent hover:to-accent text-black font-bold font-baloo-2 rounded-lg transition-all shadow-lg"
             >
               View Results
@@ -387,23 +375,46 @@ export default function GameClient({
         )}
       </div>
 
-      {showModal && (
-        <ResultsModal
-          isWon={gameState.isWon}
-          guessCount={gameState.guesses.length}
-          guesses={gameState.guesses}
-          correctAnswer={correctAnswer}
-          citation={citation}
-          learnLink={learnLink}
-          description={description}
-          dayNumber={dayNumber}
-          puzzleNumber={puzzleNumber}
-          isArchive={isArchive}
-          onClose={handleCloseModal}
-          onCopied={() => showToast('copied')}
-        />
-      )}
+      {/* Outside the page, so it isn't affected by the page's layout or size */}
+      {showModal &&
+        createPortal(
+          <ResultsModal
+            isWon={gameState.isWon}
+            guessCount={gameState.guesses.length}
+            guesses={gameState.guesses}
+            correctAnswer={correctAnswer}
+            citation={citation}
+            learnLink={learnLink}
+            description={description}
+            dayNumber={dayNumber}
+            puzzleNumber={puzzleNumber}
+            isArchive={isArchive}
+            onClose={handleCloseModal}
+            onCopied={() => showToast('copied')}
+          />,
+          document.body
+        )}
+      {toast === 'copied' &&
+        createPortal(
+          <div className="actual-size fixed top-20 inset-x-4 z-[200] flex justify-center pointer-events-none">
+            <Toast type={toast} />
+          </div>,
+          document.body
+        )}
     </>
+  );
+}
+
+function Toast({ type }: { type: Exclude<ToastType, null> }) {
+  const { message, className } = TOAST_CONFIG[type];
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`px-[18px] py-2.5 rounded-xl shadow-float animate-pop font-baloo-2 font-bold text-[18px] leading-[1.2] ${className}`}
+    >
+      {message}
+    </div>
   );
 }
 
