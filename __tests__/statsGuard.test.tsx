@@ -61,6 +61,8 @@ vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
 }))
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+
 // Its canvas and downloads don't exist here
 vi.mock('@/components/featured/PictureViewer', () => ({ default: () => null }))
 
@@ -191,7 +193,10 @@ describe('stats guard', () => {
 
     expect(await readPlayerData()).toEqual(seeded)
     expect(mockSubmitGameResult).not.toHaveBeenCalled()
-    expect(fetchMock).not.toHaveBeenCalled() // stats recovery must stay idle when there are stats
+    // Stats recovery must stay idle when there are stats. The archive reads its organ systems, once
+    expect(fetchMock.mock.calls.map(([url, init]) => `${init.method} ${new URL(url).pathname}`)).toEqual([
+      'GET /rest/v1/rpc/archive_systems',
+    ])
   })
 
   it('a daily win changes only the daily stats and that day', async () => {

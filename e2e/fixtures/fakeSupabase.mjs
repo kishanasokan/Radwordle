@@ -99,6 +99,15 @@ const puzzles = Array.from({ length: DAYS }, (_, day) => ({
   created_at: '2026-01-01T00:00:00Z',
 }));
 
+// Each day has the next of the ten systems, and every seventh day a second one. Every eleventh has none.
+const SYSTEMS = ['Chest', 'Cardiovascular', 'Neuro', 'Head and neck', 'GI', 'GU', 'OB/GYN', 'Breast', 'MSK', 'Endocrine'];
+const TODAY = Math.floor((Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })) - EPOCH) / MS_PER_DAY);
+const archiveSystems = puzzles
+  .slice(0, TODAY)
+  .flatMap(({ puzzle_number }, day) =>
+    (day % 11 === 0 ? [] : day % 7 === 0 ? [day, day + 1] : [day]).map((n) => ({ day_number: day, puzzle_number, system: SYSTEMS[n % 10] }))
+  );
+
 const guessRows = [20, 30, 15, 7, 3].map((wins, i) => ({ guess_count: i + 1, total_games: wins, wins }));
 
 const TABLES = {
@@ -130,6 +139,9 @@ const TABLES = {
     [5, 15, 25, 20, 10, 5].map((wins, i) => ({ case_number: n, guess_count: i + 1, wins }))
   ),
 };
+
+/** Database functions that only read. */
+const FUNCTIONS = { archive_systems: archiveSystems };
 
 /** Where the site may add a finished game. */
 const RESULTS = ['game_results', 'featured_results'];
@@ -186,7 +198,7 @@ export function createFakeSupabase() {
       return refuse(`write: ${req.method} ${url.pathname}`);
     }
 
-    const rows = TABLES[table];
+    const rows = TABLES[table] ?? FUNCTIONS[url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1]];
     if (!rows) return reply(404, { code: 'PGRST205', message: `No fake data for ${url.pathname}` });
 
     let selected;

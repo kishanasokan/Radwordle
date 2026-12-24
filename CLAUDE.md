@@ -57,6 +57,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
+- `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx` - Random puzzles and organ systems in the archive. A system is a hint, so the list is fetched in the browser, never on the server, and only finished days show theirs
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
@@ -94,7 +95,7 @@ The game uses a schedule-based puzzle selection system instead of modulo calcula
 
 ### Archive Feature
 
-- URL: `/archive` - Browse all past puzzles and Featured Cases. The filter and the chosen months last until the site is reloaded, and aren't saved
+- URL: `/archive` - Browse all past puzzles and Featured Cases. The filter, the chosen months and the chosen organ system last until the site is reloaded, and aren't saved
 - URL: `/archive/[day]` - Play specific day's puzzle
 - Archive games use separate statistics (no streak tracking)
 - Per-day localStorage keys: `radiordle_game_day_0`, `radiordle_game_day_1`, etc.
@@ -289,6 +290,7 @@ __tests__/
     useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages, coming back, sending the result
     featuredStorage.test.ts            # Featured Case: saved games, stats and the weekly streak
     archive.test.ts                    # Archive calendar: dates, weeks, months
+    archiveSystems.test.ts             # Archive: loading the organ systems, which days are left to pick
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
   integration/
     localStorage.test.ts              # All localStorage functions
@@ -301,6 +303,7 @@ __tests__/
     GameClient.test.tsx                # Guess flow, win/loss, persistence, sounds, results timing
     GuessBubbles.test.tsx              # What each of the five bubbles shows
     ArchiveBrowser.test.tsx            # Weeks, months, sidebar, filter, no cases yet
+    ArchiveSystems.test.tsx            # The archive's random puzzle button and organ systems
     CookieConsent.test.tsx             # Consent flow
     LabPanel.test.tsx                  # Lab results card
     ResultsModal.test.tsx              # Results card and stats popup: numbers, Learn More, share text
@@ -337,7 +340,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (581 tests across 33 files)
+- **Tests** — `pnpm test` (607 tests across 35 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -354,7 +357,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (186 tests across 25 files):
+**Test Structure** (189 tests across 26 files):
 ```
 e2e/
   fixtures/
@@ -371,6 +374,7 @@ e2e/
     losing-game.spec.ts              # 5 incorrect guesses, hints, game over
     archive-mode.spec.ts             # Archive browsing, separate stats, WON badge
     archive-page.spec.ts             # The archive page: fits at every size, statuses, filter, changes nothing
+    archive-random.spec.ts           # Random puzzles of one system, what they save, nothing in the page source
     autocomplete.spec.ts             # Dropdown, keyboard nav, validation
     toast-notifications.spec.ts      # Correct/incorrect/partial toasts
     mobile-responsive.spec.ts        # iPhone 12 viewport (390x844)

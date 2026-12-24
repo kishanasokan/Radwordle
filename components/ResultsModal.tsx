@@ -2,10 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, Copy, ExternalLink, Share2 } from 'lucide-react';
-import { checkAnswer, MAX_GUESSES } from '@/lib/gameLogic';
+import { readFinishedDays } from '@/lib/archive';
+import { getChosenSystem, getDaySystems, getUnfinishedDays } from '@/lib/archiveSystems';
+import { checkAnswer, getDayNumber, MAX_GUESSES } from '@/lib/gameLogic';
 import { getStatistics } from '@/lib/localStorage';
+import { puzzleOf } from '@/lib/organSystems';
 import { calculatePuzzlePercentile, getGlobalStats, getPuzzleGuessDistribution, type GlobalStats } from '@/lib/supabase';
 import { useSound } from '@/hooks/useSound';
+import RandomPuzzleButton from './archive/RandomPuzzleButton';
 import HowYouCompare, { winRate } from './HowYouCompare';
 import Button from './ui/Button';
 import GuessDistribution from './ui/GuessDistribution';
@@ -72,6 +76,21 @@ function ConditionAbout({ text }: { text: string }) {
       </button>
       {open && <p className="max-w-[440px] mx-auto pb-1.5 text-center text-[15px] leading-[1.55] text-white/85">{text}</p>}
     </div>
+  );
+}
+
+/** Another past puzzle, from the organ system that the player chose in the archive, if any. */
+function AnotherRandomPuzzle() {
+  const [system] = useState(getChosenSystem);
+  const [hasPuzzlesLeft] = useState(() => {
+    const today = getDayNumber();
+    return getUnfinishedDays(today, readFinishedDays(today), system, getDaySystems()).length > 0;
+  });
+  return (
+    <RandomPuzzleButton size="lg" variant="quiet" hasPuzzlesLeft={hasPuzzlesLeft} className="col-span-2">
+      {/* With a system there is no room for "random" on a phone */}
+      {system ? `Another ${puzzleOf(system)}` : 'Another random puzzle'}
+    </RandomPuzzleButton>
   );
 }
 
@@ -234,6 +253,7 @@ export default function ResultsModal({
               <ExternalLink size={16} aria-hidden="true" />
             </Button>
           )}
+          {isArchive && <AnotherRandomPuzzle />}
         </div>
       </div>
     </ModalShell>
