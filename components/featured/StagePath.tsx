@@ -1,20 +1,9 @@
 import type { FeaturedStage } from '@/hooks/useFeaturedGame';
-import type { FeaturedSeries } from '@/types/featured';
-
-/** Names of studies that are clear in one short word. The first word of most labels is one. */
-const STUDIES: Record<string, string> = { Fluoroscopy: 'Fluoro' };
-const OTHER_PICTURES = { pathology: 'Slide', gross: 'Specimen', single: 'Photo', stack: 'Images' };
-
-/** "CT Axial C+ arterial phase" is "CT". There is room for one word under a node, also with six of them on a phone. */
-function shortLabel({ label, kind }: FeaturedSeries): string {
-  if (kind === 'pathology' || kind === 'gross') return OTHER_PICTURES[kind];
-  const study = label.match(/^(X-ray|XR|CT|MRI|MRA|Ultrasound|Fluoroscopy|DSA|PET|SPECT|Nuclear|ERCP|Mammography)\b(-CT|\/CT)?/)?.[0];
-  return study ? (STUDIES[study] ?? study) : OTHER_PICTURES[kind];
-}
+import { studyName } from '@/lib/studyNames';
 
 /** What a stage was about, or null when it had nothing in it. */
 function stageLabel({ pictures, clue, hint, captions, labPanels }: FeaturedStage): string | null {
-  if (pictures.length > 0) return shortLabel(pictures[0]);
+  if (pictures.length > 0) return studyName(pictures[0]);
   if (clue || hint || captions.length > 0) return 'Clue';
   return labPanels.length > 0 ? 'Labs' : null;
 }

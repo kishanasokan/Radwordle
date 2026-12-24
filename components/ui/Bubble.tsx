@@ -25,6 +25,8 @@ interface BubbleProps {
   children?: ReactNode;
   /** The name guessed. Shown only with a guess result. */
   guess?: string;
+  /** Leaves the guess to screen readers on phones, so the hint gets the room. */
+  hideGuessOnPhones?: boolean;
   /** Plays the animation for this state: nudge, pop or fade in. Leave it off for a restored game. */
   animate?: boolean;
   className?: string;
@@ -69,7 +71,7 @@ const RESULT: Record<GuessResult, { icon: ReactNode; text: string }> = {
   incorrect: { icon: <X size={20} strokeWidth={3} aria-hidden="true" />, text: 'Incorrect' },
 };
 
-export default function Bubble({ state, marker, label, children, guess, animate = false, className = '' }: BubbleProps) {
+export default function Bubble({ state, marker, label, children, guess, hideGuessOnPhones = false, animate = false, className = '' }: BubbleProps) {
   const result = state === 'correct' || state === 'partial' || state === 'incorrect' ? RESULT[state] : null;
 
   return (
@@ -90,7 +92,9 @@ export default function Bubble({ state, marker, label, children, guess, animate 
         <div className="flex-1 min-w-0 flex flex-col gap-[3px] break-words">
           <div className="text-[15px] sm:text-[16px] sm:low:text-[15px] leading-[1.38]">{children}</div>
           {result && guess && (
-            <p className="font-baloo-2 font-bold text-[14px] sm:text-[15px] leading-[1.3]">You guessed {guess}</p>
+            <p className={`font-baloo-2 font-bold text-[14px] sm:text-[15px] leading-[1.3] ${hideGuessOnPhones ? 'max-sm:sr-only' : ''}`}>
+              You guessed {guess}
+            </p>
           )}
         </div>
       )}
