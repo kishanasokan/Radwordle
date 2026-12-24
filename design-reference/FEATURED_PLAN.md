@@ -12,7 +12,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C03 Puzzle file reader and checker
 - [x] C04 Ingest, upload and scheduling
 - [x] C05 Image viewer
-- [ ] C06 Featured theme and shell
+- [x] C06 Featured theme and shell
 - [x] C07 Lab card
 - [x] C08 Featured guess logic (daily untouched)
 - [ ] C09 Featured page, mobile
@@ -29,7 +29,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] S04 Save progress page and sync codes
 - [ ] S05 Google sign-in
 - [x] S06 Privacy page
-- [ ] A01 Organ system data
+- [x] A01 Organ system data (loaded in C17)
 - [ ] A02 Random puzzle and organ systems in the archive
 - [x] D01 Quick speed fixes
 - [x] D02 Tokens and shared parts
@@ -326,7 +326,8 @@ Match `design-reference/featured/screens/*.png` for content and order, and `desi
 | Page background | Flat `--ground`, `#140b28` (§11.2) |
 | Scan layer | Desktop: the light side rulers and labels from §11.2, in lavender. Phone: none |
 | Header | Solid `--bar` with a `--bar-line` border, no blur (§11.2) |
-| Sub bar | `linear-gradient(90deg, #3f2470, #6a3fb0 50%, #3f2470)` |
+| Sub bar | Flat `--case-bar`, `#5a369f` (approved prototype) |
+| Entry overlay and wipe (§6.9) | Flat `--wipe`, `#3a1f6b` |
 | Clue card, not yet judged | `rgba(143,99,220,.3)`, border `1px rgba(255,255,255,.1)`, radius 12 |
 | Result colours | correct `#407763`, partial `#f6d656` (dark text), incorrect `#9e4a4a` (same as daily) |
 | Progress path | track `rgba(255,255,255,.12)` 2 px; fill `linear-gradient(90deg, #3f8a74, #5fc2a2)`; open dot `#5fc2a2`; current dot `#fbbf24` with `0 0 0 3px rgba(251,191,36,.35)`; desktop stubs `rgba(95,194,162,.6)`, current stub `#fbbf24` |
@@ -339,9 +340,10 @@ Match `design-reference/featured/screens/*.png` for content and order, and `desi
 | Text muted | `#b9a8d9`, citation `#a995cc`, links `#c9b2f5` |
 
 ### 6.2 Header
-- **Mobile** (Featured page): 64 px solid bar: menu button (left), wordmark centred (icon 34 px + "Radiordle" Baloo 800 23 px), amber **Daily** button (right). The sound button is on the "What's the Diagnosis?" line (§11.3). Then a 30 px purple sub bar: Radiopaedia mark (16 px), "Radiopaedia Featured Case", "·", "#12" (Baloo 700 13 px).
-- **Desktop** (Featured page): 72 px solid bar with the same buttons as the daily (§11.3): left Archive (amber text), Stats, Save progress; wordmark centred (icon 46 px + 30 px text); right sound, About, Feedback, **Daily puzzle** amber button. Then a 34 px sub bar (15 px text).
+- **Mobile** (Featured page): 64 px solid bar: menu button (left), wordmark centred (icon 34 px + "Radiordle" Baloo 800 23 px), amber **Daily** button (right). The sound button is on the "What's the Diagnosis?" line (§11.3). Then a 32 px purple sub bar: Radiopaedia mark (16 px, on a small white tile), "Radiopaedia Featured Case", "·", "#12" (Baloo 700 13 px).
+- **Desktop** (Featured page): 72 px solid bar with the same buttons as the daily (§11.3): left Archive (amber text), Stats, Save progress; wordmark centred (icon 46 px + 30 px text); right sound, About, Feedback, **Daily puzzle** amber button. Then a 36 px sub bar (15 px text).
 - Mobile menu items, in order: Archive (amber, with icon), Save progress, Install (amber), Stats, About, Feedback. Stats before the game ends shows the toast "Your stats will appear once you finish the case".
+- **In code (C06):** every Featured page puts its content in `components/featured/FeaturedShell.tsx`, which has the theme, header, scan layer, feedback popup, that toast and the entry overlay. Pass `onStats` once the case is finished. It must be the page's outermost element, so that `globals.css` also turns the space around the page, the popups and the cookie banner purple. `/featured` shows the empty frame in development only, and is a 404 elsewhere until C09 fills it.
 
 ### 6.3 Mobile Featured page (file: `Challenge.dc.html`; screen `01`)
 Top to bottom, 20 px side padding, 350 px content width on a 390 px phone (fluid on other widths):
@@ -602,7 +604,7 @@ See §11.10.
 1. Kishan takes a fresh backup of the live database. Check that the featured, sync and archive migrations are all in it (§4.4).
 2. `featured:check all`, then `featured:upload all --live`. The cases are saved as drafts, which players can't see. Any of the 38 new guess-list names still missing are added now, and the live daily shows those at once. Play at least the first 8 weeks at `/featured/preview/<week>`.
 3. `featured:schedule --start <Sunday> --live`. If the start isn't January 17, first run the clash check in §8, item 2.
-4. `pnpm archive:systems load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on.
+4. Put `organ_systems.csv` in `FEATURED_DATA_DIR`, then `pnpm archive:systems check --live` and `load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on.
 - **Done when:** `featured:status --live` shows at least 8 filled Sundays. The other puzzles can be uploaded later in batches.
 
 ### C18 Device and regression pass
@@ -624,7 +626,7 @@ Also decided: the repo is public, so keys, the catalog and images stay out of it
 Open items for Kishan (the plan works with the defaults shown):
 1. **Preview sites.** Decided December 23: no separate test database, the new tables go into the regular one (§4.4). Still open: which database the Vercel preview sites use. Checked December 24: the Supabase account has only one Radiordle database, the live one, so **treat every preview as connected to it** and don't play on one. Kishan can confirm it in Vercel, under Settings, Environment Variables. Settle this before Kishan first plays on a phone, which is D06 at the latest. Until then Kishan sees a step as a page that holds only the parts, or as pictures.
 2. **Launch date, not confirmed.** The dates in `puzzles.json` assume January 17, 2027. Everything now launches together, so the date depends on every S, A and D chunk as well as C01 to C16, on Kishan's reviews and merges, and on the Google setup in item 5. Pick the Sunday when the last chunk before C17 is merged, and don't announce one before that. Changing it is one setting in `featured:schedule`, but the order of the cases was chosen so that no answer falls within 28 days of the same daily answer. If the start moves, check that again and swap weeks where needed. Rechecked December 23 against the real schedule, assuming new dailies keep running in number order (puzzle 518 on June 15, 2027): starts from January 17 to February 14 have no clash. Starts from February 21 to April 11 put week 13 (Splenic rupture) within 28 days of daily puzzle 510. Recheck before C17.
-3. **Logo.** `public/radiopaedia-mark.png`, needed before C06. It shows at 16 px, so 64 px or larger with a transparent background is best. If the background is white, put it on a small white rounded square.
+3. **Logo.** Settled in C06: `public/radiopaedia-mark.png` is the symbol cut from the logo Kishan supplied. Its lower half is dark purple, so it sits on a small white rounded square.
 4. **Sync code style.** Decided December 23: the player picks the first part, the site makes the rest (§9.1).
 5. **Google setup,** needed before S05 and after S06. In Google Cloud, Kishan creates a project, an External consent screen with the Radiordle name, logo, home page and `/privacy` address, and a web client with the callback addresses S05 lists. Kishan verifies radiordle.org in Google Search Console, publishes the app and submits the branding for review. Google says the automatic check usually takes minutes, and a manual one 2 to 3 business days.
 6. **Organ systems.** Settled December 23: a puzzle can have more than one (§10.2). Nothing is needed before A01.
@@ -797,8 +799,9 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 - A row of chips, each with progress ("GI 24/77"), filters the archive. A puzzle with two systems appears under both and counts in both, but only once in the overall progress and in an unfiltered random pick. It works together with the All / Daily / Featured Case tabs: choosing a system switches to Daily.
 - **Spoilers:** a system is a hint. The normal archive never shows the system of an unsolved puzzle, and neither does the puzzle page or an unfiltered random puzzle. Solved days show all of the puzzle's systems. When a system is chosen, an unsolved puzzle's other systems stay hidden. Under the chips, once one is chosen: "Knowing the organ system is a small hint."
 - **Data:** new table `puzzle_systems` (one row per puzzle and system: `puzzle_number` and `system` together are the primary key, with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns one row per day and system, with the day, puzzle number and system, for past days only. Progress counts days, not puzzles.
-- **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. The `organ_systems` column lists the main system first, separated by `; `. 49 puzzles have two systems. A second system is listed only when that organ is part of the diagnosis itself (pulmonary embolism is Chest and Cardiovascular), not when it is only a cause, a neighbour or a possible complication.
+- **The list:** `organ_systems.csv`, kept outside the repo in `FEATURED_DATA_DIR`, covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. The `organ_systems` column lists the main system first, separated by `; `. 49 puzzles have two systems. A second system is listed only when that organ is part of the diagnosis itself (pulmonary embolism is Chest and Cardiovascular), not when it is only a cause, a neighbour or a possible complication.
 - A puzzle with no system still appears in the normal archive and in unfiltered random play. `pnpm archive:systems check` lists any that are missing.
+- **In code (A01):** the ten names are in `lib/organSystems.ts`. `load` makes the table the same as the file: it shows what it will add and remove, asks, and stops if the file has a mistake. Anyone can call `archive_systems()`, so A02 fetches it in the browser and keeps it out of the page source (see Spoilers above). Supabase returns at most 1,000 rows at a time, so A02 reads it in pages, as `getAllConditions()` does.
 
 ## 11. Site redesign (chunks D01–D08)
 

@@ -62,14 +62,19 @@ function readJsonList(dataDir: string, name: string): unknown[] {
   return data;
 }
 
-function readCatalog(dataDir: string): RawRecord[] {
-  const name = 'radiopaedia_featured_catalog.csv';
+/** Reads a CSV file with a header line. Every value is text. */
+export function readCsv(dataDir: string, name: string, columns: string[] = []): Record<string, string>[] {
+  const text = readDataFile(dataDir, name);
+  let header: string[] = [];
+  let rows: Record<string, string>[];
   try {
-    return parse(readDataFile(dataDir, name), { bom: true, columns: true, skip_empty_lines: true });
+    rows = parse(text, { bom: true, columns: (names: string[]) => (header = names), skip_empty_lines: true });
   } catch (error) {
-    if (error instanceof PuzzleFileError) throw error;
     throw new PuzzleFileError(`${name} can't be read: ${(error as Error).message}`);
   }
+  const missing = columns.filter((column) => !header.includes(column));
+  if (missing.length > 0) throw new PuzzleFileError(`${name} has no column named ${missing.join(' or ')}.`);
+  return rows;
 }
 
 /** Turns a path such as series → 1 → stage into "picture 2, stage". */
@@ -196,7 +201,7 @@ function nameOf(raw: unknown, index: number) {
 export function loadPuzzles(dataDir: string): LoadedPuzzles {
   const rawPuzzles = readJsonList(dataDir, 'puzzles.json');
   const rawSources = readJsonList(dataDir, 'pathology_sources.json');
-  const catalog = readCatalog(dataDir);
+  const catalog = readCsv(dataDir, 'radiopaedia_featured_catalog.csv');
   const casesDir = path.join(dataDir, 'cases');
   const caseFolders = readCaseFolders(casesDir);
 

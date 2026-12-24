@@ -47,11 +47,16 @@
   --amber-edge: #b45309;
   --purple: #7c4fd0;
   --purple-edge: #4a2a85;
+  --case-bar: #5a369f; /* the bar that names the Featured Case */
+  --wipe: #3a1f6b; /* covers the page between the daily and the Featured Case */
   --ink: #1a1a1a;
   --shadow-float: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
-[data-mode='featured'] {
+/* The second selector is for a page that is all Featured: it colours the space around the page, and
+   the popups and cookie banner that sit beside it. */
+[data-mode='featured'],
+html:has(> body > [data-mode='featured']) {
   --ground: #140b28;
   --bar: #1d1238;
   --bar-line: #38265f;
@@ -102,6 +107,8 @@
   --color-amber-edge: var(--amber-edge);
   --color-purple: var(--purple);
   --color-purple-edge: var(--purple-edge);
+  --color-case-bar: var(--case-bar);
+  --color-wipe: var(--wipe);
   --color-ink: var(--ink);
   --shadow-float: var(--shadow-float);
   --font-sans: var(--font-inter);
@@ -297,6 +304,15 @@ body {
   animation: picture 340ms ease-out;
 }
 
+/* The Featured Case opens: the purple over the page fades out */
+@keyframes enter {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
+.animate-enter {
+  animation: enter 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
 /* Modal backdrop fade-in */
 @keyframes backdrop-fade-in {
   from {
@@ -382,5 +398,8 @@ body {
   .animate-picture,
   .animate-backdrop-fade {
     animation: backdrop-fade-in 120ms ease-out;
+  }
+  .animate-enter {
+    animation-duration: 120ms;
   }
 }
