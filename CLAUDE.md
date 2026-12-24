@@ -322,6 +322,7 @@ __tests__/
     syncGoogle.test.ts                 # Google sign-in: what the site sends, which answers it refuses, shortened addresses
   integration/
     localStorage.test.ts              # All localStorage functions
+    statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
     syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock, cleared by Safari
@@ -470,7 +471,7 @@ Anonymous player identification for stats recovery. Hash stored in 3 locations f
 3. **IndexedDB** (`radiordle_identity`) - Separate storage, often survives when localStorage cleared
 
 **Key Functions:**
-- `getOrCreatePlayerHash()` - Main entry point, async, uses singleton pattern to prevent race conditions
+- `getOrCreatePlayerHash()` - Main entry point, async, uses singleton pattern to prevent race conditions. Returns a hash that is only in the backups without putting it back in localStorage: only the stats recovery does that
 - `checkBackupStorageOnly()` - Check backup locations WITHOUT restoring (used before recovery)
 - `syncExistingHashToBackups()` - Ensures existing users get their hash backed up
 - `storePlayerHash()` - Saves to all 3 locations
@@ -481,12 +482,13 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 
 **Flow:**
 1. `StatsRecoveryProvider` runs on every page load (in `layout.tsx`)
-2. Checks if stats empty but backup hash exists
+2. A hash in the backups but not in localStorage means the data was lost and recovery hasn't finished
 3. Fetches stats from `/api/player-stats?hash=xxx`
-4. Restores to localStorage, shows success toast
+4. Restores to localStorage, adds guess time and dailies played since the loss, then puts the hash back and shows success toast
+5. If the server can't answer, the hash stays out of localStorage, so a later page (offline) or visit (429, 5xx) tries again
 
 **Key Functions:**
-- `attemptStatsRecovery()` - Auto-runs on load, session-limited
+- `attemptStatsRecovery()` - Auto-runs on load, not again in a session after a 429 or 5xx
 - `forceStatsRecovery()` - Manual trigger (for future "Recover Stats" button)
 
 ### Featured Case recovery (`lib/featuredRecovery.ts`)

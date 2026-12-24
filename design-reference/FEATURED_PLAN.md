@@ -113,6 +113,7 @@ Anyone can read every file, branch, commit message and PR on GitHub.
 7. For the redesign (§11): layout, styling and sound calls in `GamePage`, `GameClient`, `DiagnosisAutocomplete`, `TopBar`, `ImageZoomModal`, the modals, and the About, Install and archive pages (D02 to D07).
 8. The time at which the daily results card opens (D05), and when the annotated image and the home page's own data are downloaded (D01).
 9. Where `app/layout.tsx` loads the two fonts from: `app/fonts/` in this repo, so a build never waits on Google Fonts. The fonts themselves must stay the same.
+10. The lost stats fix, approved by Kishan on December 24, 2026: `lib/playerIdentity.ts` no longer puts an ID from the backups in localStorage, because the game page did that before `lib/statsRecovery.ts` had looked. The recovery does it once the server has answered, and keeps what was played in between.
 
 If a chunk seems to need any other daily change, stop and ask Kishan.
 
@@ -596,7 +597,7 @@ Never modify or delete existing stats keys or tables.
   - A player who never finished a case looks the same as one who lost them, so each device with a player ID asks once. Stats of zero are then saved too.
   - A case with a guess on the device is never replaced. A page that is already open shows a restored game right away.
   - The database function gives how a game ended, not its guesses. A restored case therefore has the right result, number of guesses and streak, but its guesses have no name and a close one shows as wrong. When sync combines two copies of a case (S03), keep the one that has the names.
-  - It only reads the player ID. `getOrCreatePlayerHash()` would put the ID back in localStorage, and the daily's recovery only runs while it is missing there.
+  - It only reads the player ID. The daily's recovery only runs while the ID is missing from localStorage, and is the only code that puts it back there.
   - `lib/rateLimit.ts` is the limit for new server routes, such as those of S02. `/api/player-stats` keeps its own.
 
 ### S01 Combining rules
