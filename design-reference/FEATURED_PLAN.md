@@ -10,7 +10,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C01 Stats guard
 - [x] C02 Database (the tables are in the live database, still empty)
 - [x] C03 Puzzle file reader and checker
-- [ ] C04 Ingest, upload and scheduling
+- [x] C04 Ingest, upload and scheduling
 - [ ] C05 Image viewer
 - [ ] C06 Featured theme and shell
 - [ ] C07 Lab card
@@ -288,15 +288,16 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 - **Crop** uniform black borders. Work out **one crop box for the whole series** (the union over all slices), so the anatomy doesn't jump while scrolling. All slices in a series must end up the same size; if source sizes differ, pad to the largest with black.
 - **Resize**, never upscaling: stacks to 768 px on the long edge; `single`, `pathology` and `gross` to 1600 px, because players zoom into them. Convert to WebP quality 80, strip metadata.
 - **Stacks over 150 images** (46 of the drafts had one): keep 150 evenly spaced, always including the first and last of the slices left after `skip_slices`.
-- `start_slice` counts from 1 in the original folder, before anything is skipped. Convert it to the nearest image that is still there, counted from 0. Null = the middle of the final set.
-- `thumb.webp` (160 px) per series, from the start image. One `preview-v<N>.webp` strip per case for the popups (12–16 frames of 240 px, from a stage 0 picture only, so it spoils nothing).
+- `start_slice` counts from 1 in the original folder, before anything is skipped. Convert it to the nearest image that is still there, counted from 0. Null stays null in the database and means the middle of the final set (`startIndex` in `lib/featuredImages.ts`).
+- `thumb.webp` (160 px) per series, from the start image. One `preview-v<N>.webp` strip per case for the popups (up to 16 square frames of 240 px side by side, so width ÷ height is the number of frames). It shows the first stack on stage 0, or the first picture there if there is no stack (`previewPicture`), so it spoils nothing.
 
 ### 5.3 Upload
-- Path: `featured/c<NNN>-<token>/<NN>-<label-slug>/v<N>/<0000>.webp`. The token is 6 random characters, made once per case and kept in `upload.json`. It stops people finding next week's images by guessing the address. `upload.json` also stores each folder's content hash and version, so a local database and the live one share the same images. The hash covers the images **and** `skip_slices`, so changing a range makes a new `v<N>` even when no file changed.
-- S3 API with `@aws-sdk/client-s3`: endpoint `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`. Env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Send `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable`, 8 at a time, retrying failures.
-- Unchanged folders are skipped. Changed images go to a new `v<N>`; existing objects are never overwritten or deleted.
-- **Order matters:** upload every image, then fetch the first, middle and last address of each series from `images.radiordle.org` and expect 200 and `image/webp`, and only then call `featured_save_case`. An interrupted upload therefore never leaves a broken case in the database.
-- `reviewed_at` is set from `puzzles.json`, because Kishan has already reviewed every line in it. If the file's text for a scheduled or released case differs from the database, print the differences and ask before saving.
+- Path: `featured/c<NNN>-<token>/<NN>-<label-slug>/v<N>/<0000>.webp`. The token is 6 random characters, made once per case and kept in `upload.json`. It stops people finding next week's images by guessing the address. `upload.json` also stores each folder's content hash and version, so a local database and the live one share the same images. The hash covers the images, `skip_slices`, `start_slice` and the processing settings, so changing a range makes a new `v<N>` even when no file changed. A new label alone keeps the old address. If `upload.json` is lost, the token comes from the database and the images go to the next free `v<N>`.
+- S3 API with `@aws-sdk/client-s3`: endpoint `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`. `.env.featured.local` and `.env.featured.live` (§4.4) each hold `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. The R2 key needs Object Read & Write on that one bucket. Send `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable`, 8 at a time, retrying failures.
+- Unchanged folders are skipped. Changed images go to a new `v<N>`; existing objects are never overwritten or deleted. Every upload carries `If-None-Match: *`, so R2 itself refuses to replace a file, and the R2 module accepts only names of Featured Case images and has no delete.
+- **A local database still shares the live image storage,** so without `--live` the upload asks the person to type `upload` first. For a test with no Cloudflare at all, add `R2_ENDPOINT` and `IMAGE_BASE` to `.env.featured.local`; both must be on this computer. Without `--live`, a database that isn't on this computer is refused.
+- **Order matters:** upload every image, then fetch the first, middle and last address of each series from `images.radiordle.org` and expect 200 and `image/webp`, and only then add a missing guess-list name and call `featured_save_case`. An interrupted upload therefore never leaves a broken case in the database.
+- `reviewed_at` is the time of saving, because Kishan has already reviewed every line of `puzzles.json`. If the file's text for a scheduled or released case differs from the database, print the differences and ask before saving. A case that hasn't changed isn't saved again. `condition_description` and `editor_notes` aren't in the puzzle files, so whatever the database holds stays.
 
 ### 5.4 Commands (in `scripts/featured/`, wired in `package.json`)
 `<which>` is a week (`W01`), a case (`c037`), or `all`.
@@ -304,11 +305,11 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 | Command | Does |
 |---|---|
 | `pnpm featured:check <which>` | Reads everything, changes nothing. One line per case: ready, or exactly what is missing |
-| `pnpm featured:upload <which> [--live]` | Check, add missing names to `conditions`, process and upload images, verify, save the case. `all` skips cases that aren't ready and lists them at the end |
-| `pnpm featured:schedule --start YYYY-MM-DD [--live]` | Gives every uploaded case its Sunday and number from its week. The start must be a Sunday that hasn't passed. Shows the full list and asks before saving. Never moves a case that is already released |
+| `pnpm featured:upload <which> [--live]` | Check, process and upload images, verify, add the answer to `conditions` if it is missing, save the case. `all` skips cases that aren't ready and lists them at the end |
+| `pnpm featured:schedule --start YYYY-MM-DD [--live]` | Gives every uploaded case its Sunday and number from its week. The start must be a Sunday that hasn't passed. Shows the full list and asks before saving. Never moves a case that is already released. Once one is, the start must stay the date it was counted from, so later batches keep their weeks; a case whose Sunday was missed is listed and left out |
 | `pnpm featured:unschedule <which> [--live]` | Back to draft; only before its release day |
 | `pnpm featured:status [--live]` | The next 8 Sundays and their cases; warns if any of the next 4 is empty |
-| `/featured/preview/<week>` | Development-only page (404 in production) that plays an unreleased case with the service key, on the server |
+| `/featured/preview/<week>` | Development-only page (404 in production) that plays an unreleased case with the service key, on the server. It takes a week or `c037`, and reads the local database unless `?live=1` is added. Shows raw data until C09 |
 
 ## 6. Design spec
 

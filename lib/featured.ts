@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { weekStart } from './gameLogic';
 import type {
@@ -32,11 +33,29 @@ const CASE_COLUMNS = `
   )
 `;
 
-type CaseRow = Omit<FeaturedCase, 'clue'> & {
+export type CaseRow = Omit<FeaturedCase, 'clue'> & {
   clue_vignette: 'broad' | 'narrow';
   vignette_broad: string;
   vignette_narrow: string;
 };
+
+/** Asks for whole cases as the page needs them. The caller says which. */
+export function selectCases(client: SupabaseClient) {
+  return client
+    .from('featured_cases')
+    .select(CASE_COLUMNS)
+    .not('hints.stage_order', 'is', null)
+    .order('picture_no', { referencedTable: 'series' })
+    .order('stage_order', { referencedTable: 'hints' })
+    .order('stage_order', { referencedTable: 'lab_panels' })
+    .order('display_order', { referencedTable: 'lab_panels' })
+    .order('display_order', { referencedTable: 'lab_panels.values' });
+}
+
+/** Keeps only the vignette chosen as the clue. */
+export function toFeaturedCase({ clue_vignette, vignette_broad, vignette_narrow, ...rest }: CaseRow): FeaturedCase {
+  return { ...rest, clue: clue_vignette === 'narrow' ? vignette_narrow : vignette_broad };
+}
 
 /**
  * With FEATURED_FIXTURES=1 the reads return invented cases, because pages load their case on the
@@ -52,28 +71,17 @@ async function findCase(column: 'case_number' | 'release_day', value: number, to
   const fixtures = await loadFixtures();
   if (fixtures) return fixtures.releasedCases(today).find((c) => c[column] === value) ?? null;
 
-  const { data, error } = await supabase
-    .from('featured_cases')
-    .select(CASE_COLUMNS)
+  const { data, error } = await selectCases(supabase)
     .in('status', RELEASED)
     .lte('release_day', today)
     .eq(column, value)
-    .not('hints.stage_order', 'is', null)
-    .order('picture_no', { referencedTable: 'series' })
-    .order('stage_order', { referencedTable: 'hints' })
-    .order('stage_order', { referencedTable: 'lab_panels' })
-    .order('display_order', { referencedTable: 'lab_panels' })
-    .order('display_order', { referencedTable: 'lab_panels.values' })
     .maybeSingle<CaseRow>();
 
   if (error) {
     console.error('Error getting featured case:', error);
     throw error;
   }
-  if (!data) return null;
-
-  const { clue_vignette, vignette_broad, vignette_narrow, ...rest } = data;
-  return { ...rest, clue: clue_vignette === 'narrow' ? vignette_narrow : vignette_broad };
+  return data && toFeaturedCase(data);
 }
 
 /** This week's case, or null when no case was released on the latest Sunday. */
