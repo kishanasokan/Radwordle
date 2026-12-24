@@ -2,8 +2,8 @@
 -- No existing table, view, function, access rule or row is touched.
 --
 -- Players and the website reach the tables only through the functions granted at the end. The website
--- sends every code, Google account and device as a keyed hash that only its server can make. It is
--- hashed once more here, so a copy of these tables can't be used to connect.
+-- sends every Google account and device as a keyed hash that only its server can make. It is hashed once
+-- more here, so a copy of these tables can't be used to connect.
 
 -- ── Tables ───────────────────────────────────────────────────────────────────
 
@@ -18,16 +18,16 @@ create table sync_profiles (
 create index sync_profiles_deleted on sync_profiles (deleted_at) where deleted_at is not null;
 create index sync_profiles_combined on sync_profiles (combined_into) where combined_into is not null;
 
--- What opens a profile. After two are combined, the codes and Google accounts of both open the one left.
-create table sync_keys (
-  key_hash bytea primary key check (octet_length(key_hash) = 32),
+-- The Google accounts that open a profile. A player can add a second one, in case the first is ever closed.
+-- After two profiles are combined, the accounts of both open the one left.
+create table sync_accounts (
+  id uuid primary key default gen_random_uuid(),
+  key_hash bytea not null unique check (octet_length(key_hash) = 32),
   profile_id uuid not null references sync_profiles on delete cascade,
-  kind text not null check (kind in ('code', 'google')),
-  label text not null,                     -- the chosen part of the code, or 'k•••@gmail.com'
-  created_at timestamptz not null default now(),
-  check (case kind when 'code' then label ~ '^[A-Z0-9][A-Z0-9-]{1,18}[A-Z0-9]$' else length(label) between 1 and 60 end)
+  hint text not null check (length(hint) between 1 and 60),  -- 'k•••@gmail.com'
+  created_at timestamptz not null default now()
 );
-create index sync_keys_profile on sync_keys (profile_id);
+create index sync_accounts_profile on sync_accounts (profile_id);
 
 -- What a device had when it connected. One each time, also when the same device connects again.
 create table sync_sources (
@@ -157,17 +157,17 @@ begin
   end loop;
 end $$;
 
--- The profile that a code or Google account opens, also when it was deleted, or null.
+-- The profile that a Google account opens, also when it was deleted, or null.
 create function sync_find(p_key text) returns sync_profiles language plpgsql set search_path = '' as $$
 declare
   v_id uuid;
   v_profile public.sync_profiles;
 begin
   loop
-    select profile_id into v_id from public.sync_keys where key_hash = public.sync_hash(p_key);
+    select profile_id into v_id from public.sync_accounts where key_hash = public.sync_hash(p_key);
     if not found then return null; end if;
     select * into v_profile from public.sync_profiles where id = v_id for update;
-    if exists (select 1 from public.sync_keys where key_hash = public.sync_hash(p_key) and profile_id = v_id) then
+    if exists (select 1 from public.sync_accounts where key_hash = public.sync_hash(p_key) and profile_id = v_id) then
       return case when v_profile.deleted_at <= now() - interval '30 days' then null else v_profile end;
     end if;
   end loop;
@@ -188,8 +188,8 @@ language sql stable set search_path = '' as $$
     'created_at', p.created_at,
     'rev', case when page.is_full then page.last_rev else p.rev end,
     'more', page.is_full,
-    'code_name', (select label from public.sync_keys where profile_id = p.id and kind = 'code' order by created_at desc limit 1),
-    'google_hint', (select label from public.sync_keys where profile_id = p.id and kind = 'google' order by created_at desc limit 1),
+    'accounts', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'hint', a.hint) order by a.created_at, a.id), '[]')
+                 from public.sync_accounts a where a.profile_id = p.id),
     'devices', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'created_at', d.created_at,
                   'last_seen_at', d.last_seen_at, 'is_this', d.id is not distinct from p_device) order by d.last_seen_at desc), '[]')
                 from public.sync_devices d where d.profile_id = p.id),
@@ -285,9 +285,9 @@ create function sync_erase_expired() returns void language sql set search_path =
     order by deleted_at limit 5 for update skip locked)
 $$;
 
--- Whether p_profile may have this code or Google account: 'taken' when it opens another profile, or
--- 'deleted' when that one was deleted. With p_start_over the player leaves that one deleted.
-create function sync_check_key(p_key text, p_profile uuid, p_start_over boolean) returns text
+-- Whether p_profile may have this Google account: 'taken' when it opens another profile, or 'deleted'
+-- when that one was deleted. With p_start_over the player leaves that one deleted.
+create function sync_check_account(p_key text, p_profile uuid, p_start_over boolean) returns text
 language plpgsql set search_path = '' as $$
 declare v_other public.sync_profiles := public.sync_find(p_key);
 begin
@@ -298,19 +298,19 @@ end $$;
 
 -- Two devices can start with the same Google account at the same moment. Only the first gets it, and all
 -- that the second one did is undone, so that no profile is left that nothing opens.
-create function sync_save_key(p_key text, p_profile uuid, p_kind text, p_label text) returns void
+create function sync_save_account(p_key text, p_profile uuid, p_hint text) returns void
 language plpgsql set search_path = '' as $$
 begin
-  insert into public.sync_keys as k (key_hash, profile_id, kind, label) values (public.sync_hash(p_key), p_profile, p_kind, p_label)
-  on conflict (key_hash) do update set profile_id = excluded.profile_id, label = excluded.label
-    where k.profile_id = excluded.profile_id
-      or exists (select 1 from public.sync_profiles where id = k.profile_id and deleted_at is not null);
-  if not found then raise exception 'Another profile has this code or account by now'; end if;
+  insert into public.sync_accounts as a (key_hash, profile_id, hint) values (public.sync_hash(p_key), p_profile, p_hint)
+  on conflict (key_hash) do update set profile_id = excluded.profile_id, hint = excluded.hint
+    where a.profile_id = excluded.profile_id
+      or exists (select 1 from public.sync_profiles where id = a.profile_id and deleted_at is not null);
+  if not found then raise exception 'Another profile has this account by now'; end if;
 end $$;
 
 -- ── What the website can call ────────────────────────────────────────────────
 
--- What a code or Google account opens, to show both sides before anything is combined (plan §9.3)
+-- What a Google account opens, to show both sides before anything is combined (plan §9.3)
 create function sync_look(p_key text, p_after bigint default 0) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare v_profile public.sync_profiles := public.sync_find(p_key);
@@ -319,23 +319,24 @@ begin
   return public.sync_state(v_profile.id, null, p_after);
 end $$;
 
-create function sync_create(p_token text, p_device text, p_kind text, p_key text, p_label text, p_start jsonb, p_games jsonb,
+-- Saves a device's progress with a Google account that opens nothing yet
+create function sync_create(p_token text, p_device text, p_key text, p_hint text, p_start jsonb, p_games jsonb,
   p_start_over boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_status text := public.sync_check_key(p_key, null, p_start_over);
+  v_status text := public.sync_check_account(p_key, null, p_start_over);
   v_profile uuid;
   v_device uuid;
 begin
   if v_status <> 'ok' then return jsonb_build_object('status', v_status); end if;
   insert into public.sync_profiles default values returning id into v_profile;
-  perform public.sync_save_key(p_key, v_profile, p_kind, p_label);
+  perform public.sync_save_account(p_key, v_profile, p_hint);
   v_device := public.sync_add_device(v_profile, p_token, p_device, p_start, p_games);
   perform public.sync_erase_expired();
   return public.sync_state(v_profile, v_device, 0);
 end $$;
 
--- Connects a device to the profile that a code or Google account opens. A deleted one only with p_restore.
+-- Connects a device to the profile that a Google account opens. A deleted one only with p_restore.
 create function sync_connect(p_token text, p_device text, p_key text, p_start jsonb, p_games jsonb, p_restore boolean default false)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -379,21 +380,6 @@ begin
   return public.sync_fetch(p_token, p_after);
 end $$;
 
--- Changes the chosen part of the code, or with p_key the whole code. The old code then stops working.
-create function sync_set_code(p_token text, p_label text, p_key text default null) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare v_device public.sync_devices := public.sync_open(p_token);
-begin
-  if v_device.id is null then return '{"status": "disconnected"}'; end if;
-  if p_key is null then
-    update public.sync_keys set label = p_label where profile_id = v_device.profile_id and kind = 'code';
-    return jsonb_build_object('status', case when found then 'ok' else 'none' end);
-  end if;
-  delete from public.sync_keys where profile_id = v_device.profile_id and kind = 'code';
-  perform public.sync_save_key(p_key, v_device.profile_id, 'code', p_label);
-  return '{"status": "ok"}';
-end $$;
-
 -- Disconnects another device of the same profile, or without p_device this one. What it saved stays.
 create function sync_remove_device(p_token text, p_device uuid default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -416,20 +402,34 @@ begin
   return '{"status": "ok"}';
 end $$;
 
--- Lets a Google account open this device's profile as well (S05)
-create function sync_add_google(p_token text, p_key text, p_label text, p_start_over boolean default false) returns jsonb
+-- Lets another Google account open this device's profile as well
+create function sync_add_account(p_token text, p_key text, p_hint text, p_start_over boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   v_device public.sync_devices := public.sync_open(p_token);
   v_status text;
 begin
   if v_device.id is null then return '{"status": "disconnected"}'; end if;
-  v_status := public.sync_check_key(p_key, v_device.profile_id, p_start_over);
-  if v_status = 'ok' then perform public.sync_save_key(p_key, v_device.profile_id, 'google', p_label); end if;
+  v_status := public.sync_check_account(p_key, v_device.profile_id, p_start_over);
+  if v_status = 'ok' then perform public.sync_save_account(p_key, v_device.profile_id, p_hint); end if;
   return jsonb_build_object('status', v_status);
 end $$;
 
--- Combines the profile that p_key opens into the one of this device (S05). All or nothing: if anything is
+-- Takes one of the Google accounts off the profile again. Never the last one, because then nothing would
+-- open the profile once its devices are gone.
+create function sync_remove_account(p_token text, p_account uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_device public.sync_devices := public.sync_open(p_token);
+begin
+  if v_device.id is null then return '{"status": "disconnected"}'; end if;
+  if not exists (select 1 from public.sync_accounts where profile_id = v_device.profile_id and id <> p_account) then
+    return '{"status": "last"}';
+  end if;
+  delete from public.sync_accounts where id = p_account and profile_id = v_device.profile_id;
+  return '{"status": "ok"}';
+end $$;
+
+-- Combines the profile that p_key opens into the one of this device. All or nothing: if anything is
 -- missing at the end, neither profile has changed.
 --
 -- p_streaks has the streaks both showed until now, as [{"streak", "best", "last_day"}]. They are kept as
@@ -486,7 +486,7 @@ begin
   from jsonb_to_recordset(p_streaks) as streaks (streak int, best int, last_day int);
 
   update public.sync_profiles set rev = v_rev + jsonb_array_length(p_streaks) where id = v_into;
-  update public.sync_keys set profile_id = v_into where profile_id = v_other.id;
+  update public.sync_accounts set profile_id = v_into where profile_id = v_other.id;
   update public.sync_profiles set deleted_at = now(), combined_into = v_into where id = v_other.id;
   perform public.sync_limit_devices(v_into);
   return '{"status": "ok"}';
@@ -497,14 +497,15 @@ end $$;
 -- No policies, and no rights for anyone on the tables. The live project gives anon, authenticated and
 -- service_role every right on each new table and function, so take everything away first.
 alter table sync_profiles enable row level security;
-alter table sync_keys enable row level security;
+alter table sync_accounts enable row level security;
 alter table sync_sources enable row level security;
 alter table sync_devices enable row level security;
 alter table sync_plays enable row level security;
-revoke all on sync_profiles, sync_keys, sync_sources, sync_devices, sync_plays from public, anon, authenticated, service_role;
+revoke all on sync_profiles, sync_accounts, sync_sources, sync_devices, sync_plays from public, anon, authenticated, service_role;
 revoke all on function sync_refuse, sync_refuse_while_kept, sync_hash, sync_open, sync_find, sync_state, sync_save_play,
-  sync_save_games, sync_limit_devices, sync_add_device, sync_erase_expired, sync_check_key, sync_save_key, sync_look,
-  sync_create, sync_connect, sync_fetch, sync_send, sync_set_code, sync_remove_device, sync_delete, sync_add_google, sync_combine
+  sync_save_games, sync_limit_devices, sync_add_device, sync_erase_expired, sync_check_account, sync_save_account, sync_look,
+  sync_create, sync_connect, sync_fetch, sync_send, sync_remove_device, sync_delete, sync_add_account, sync_remove_account,
+  sync_combine
   from public, anon, authenticated, service_role;
-grant execute on function sync_look, sync_create, sync_connect, sync_fetch, sync_send, sync_set_code, sync_remove_device,
-  sync_delete, sync_add_google, sync_combine to anon;
+grant execute on function sync_look, sync_create, sync_connect, sync_fetch, sync_send, sync_remove_device,
+  sync_delete, sync_add_account, sync_remove_account, sync_combine to anon;

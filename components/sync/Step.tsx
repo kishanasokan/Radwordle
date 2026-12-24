@@ -5,7 +5,7 @@ import Button from '@/components/ui/Button';
 
 interface StepProps {
   title: string;
-  /** What the step before this one did, such as "This device is connected". */
+  /** What the step before this one did, such as "This device is synced". */
   notice?: string;
   /** False for the page as it opens. After that, each new step takes the focus to its title. */
   takesFocus: boolean;

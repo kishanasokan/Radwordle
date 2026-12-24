@@ -250,6 +250,22 @@ for (const { device, viewport, cardWidth } of [
       expect(await problems(page.getByRole('dialog', { name: 'Zoomed image view' }))).toEqual([]);
     });
 
+    test('the home page leads to the privacy policy, and fits the window with it', async ({ page }) => {
+      const policy = page.getByRole('link', { name: 'Privacy Policy' });
+      await page.goto('/archive/3');
+      await expect(page.getByRole('button', { name: 'Click to zoom image' })).toBeVisible();
+      await expect(policy).toHaveCount(0);
+
+      await page.goto('/');
+      await expect(policy).toBeInViewport({ ratio: 1 });
+      const [link, game] = [await box(policy), await box(page.locator('main'))];
+      expect(link.y).toBeGreaterThanOrEqual(Math.floor(game.y + game.height));
+      expect(link.height).toBeGreaterThanOrEqual(23.5);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+      await policy.click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
+    });
+
     test('About, Install and Privacy have the new header and look', async ({ page }) => {
       for (const path of ['/about', '/install', '/privacy']) {
         await page.goto(path);

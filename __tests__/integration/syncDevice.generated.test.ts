@@ -8,6 +8,7 @@
  */
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { openDatabase } from '../fixtures/sync/database'
+import { turnSyncOn } from '../fixtures/sync/google'
 import { makeRandom } from '../fixtures/sync/players'
 import { fakePlayerIdentity, fakeSupabase, noon, setTime, site, SiteDevice, wait, type Page } from '../fixtures/sync/site'
 
@@ -26,8 +27,7 @@ const EVENTS = 45
 const FIRST_DAY = 400
 
 beforeAll(async () => {
-  vi.stubEnv('SYNC_PEPPER', 'an invented pepper for the tests only')
-  vi.stubEnv('NEXT_PUBLIC_SYNC_ENABLED', 'true')
+  turnSyncOn()
   site.db = await openDatabase()
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -38,7 +38,7 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 
-const count = { games: 0, sameDay: 0, continued: 0, connected: 0, onlySaved: 0, disconnected: 0, offline: 0, stopped: 0, cleared: 0 }
+const count = { games: 0, sameDay: 0, continued: 0, connected: 0, onlySaved: 0, disconnected: 0, offline: 0, stopped: 0, stoppedConnecting: 0, cleared: 0 }
 
 interface Finished { device: string; mode: 'daily' | 'archive' | 'featured'; day: number; won: boolean; guessCount: number }
 
@@ -61,20 +61,18 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
   const finished: Finished[] = []
   const chosenOnlySaved = new Set<SiteDevice>()
   const cleared = new Set<SiteDevice>()
-  /** Devices that may have made saved progress of their own, with a code that nobody saw because the page stopped. */
-  const elsewhere = new Set<SiteDevice>()
-  let code: string | null = null
   site.results = []
   site.cases = []
   site.isDown = false
   await setTime(noon(FIRST_DAY) + seed)
 
-  const connect = async (page: Page, onlySaved: boolean) => {
-    if (code) return page.run((site) => site.connectWithCode(code!, { onlySaved }))
-    const created = await page.run((site) => site.createCode('test'))
-    if (created?.ok) code = created.code
-    else elsewhere.add(page.device)
-    return created
+  /** What the Save progress page does once the player is back from Google. That is a new page, and it can be stopped too. */
+  const connect = async (device: SiteDevice, onlySaved: boolean, stops: Parameters<SiteDevice['open']>[0] = {}) => {
+    await (await device.open()).signIn(`player-${seed}@example.com`)
+    const page = await device.open(stops)
+    const found = await page.run((site) => site.lookUpGoogle())
+    const result = found?.ok ? await page.run((site) => (found.saved ? site.connectWithGoogle({ onlySaved }) : site.createWithGoogle())) : found
+    return { page, isConnected: result?.ok === true, wasStopped: page.isClosed || site.isDown, choseOnlySaved: onlySaved && Boolean(found?.ok && found.saved) }
   }
 
   /** Safari clears the browser, and the site's own recovery brings back the ID, the daily's numbers and the cases. */
@@ -102,10 +100,11 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
 
   for (let event = 0; event < EVENTS; event++) {
     const device = devices[random.below(devices.length)]
-    if (random.chance(0.1) && device.browser.readableCookie && !elsewhere.has(device) && hasLeft(device)) await clear(device)
+    if (random.chance(0.1) && device.browser.readableCookie && hasLeft(device)) await clear(device)
     const isOffline = random.chance(0.25)
     const stops = !isOffline && random.chance(0.35)
-    const page = await device.open(stops ? { stopAt: random.below(9), what: random.chance(0.5) ? 'page' : 'server' } : {})
+    const getStop = (steps: number) => (stops ? { stopAt: random.below(steps), what: random.chance(0.5) ? ('page' as const) : ('server' as const) } : {})
+    let page = await device.open(getStop(9))
     site.isDown = isOffline
     if (isOffline) count.offline++
     await page.start()
@@ -146,15 +145,15 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
     } else if (!page.isClosed && action >= 8) {
       page.use()
       if (!page.code.getConnection()) {
-        const onlySaved = code !== null && random.chance(0.25)
-        const result = await connect(page, onlySaved)
-        if (result?.ok) {
-          count.connected++
-          elsewhere.delete(device)
+        if (!site.isDown) {
+          const result = await connect(device, random.chance(0.25), getStop(25))
+          page = result.page
+          if (result.isConnected) count.connected++
+          if (result.wasStopped) count.stoppedConnecting++
+          // The server can have done it even when no answer came
+          if (result.choseOnlySaved) chosenOnlySaved.add(device)
+          if (result.choseOnlySaved && result.isConnected) count.onlySaved++
         }
-        // The server can have done it even when no answer came
-        if (onlySaved) chosenOnlySaved.add(device)
-        if (onlySaved && result?.ok) count.onlySaved++
       } else if (action === 8) {
         await page.run((site) => site.disconnect())
         count.disconnected++
@@ -175,12 +174,16 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
   // Everyone is online again, and connects what isn't
   const pages: Page[] = []
   for (const device of devices) {
-    const page = await device.open()
+    let page = await device.open()
     await page.start()
     expect(await page.sync()).toBe(true)
     if (chosenOnlySaved.has(device) && page.code.getConnection()) expect(await page.run((site) => site.disconnect())).toEqual({ ok: true })
     page.use()
-    if (!page.code.getConnection()) expect(await connect(page, false)).toMatchObject({ ok: true })
+    if (!page.code.getConnection()) {
+      const result = await connect(device, false)
+      expect(result.isConnected).toBe(true)
+      page = result.page
+    }
     pages.push(page)
     await wait(2)
   }

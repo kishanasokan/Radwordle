@@ -1,13 +1,12 @@
 /** Signing in with Google: what the site asks for, and what it refuses (FEATURED_PLAN.md §9.5). The routes are in api/syncGoogle.test.ts. */
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isGoogleOn, readIdToken, shortenAddress, startSignIn } from '@/lib/sync/server/google'
+import { readIdToken, shortenAddress, startSignIn } from '@/lib/sync/server/google'
 import { hashKey, seal, unseal } from '@/lib/sync/server/keys'
 
 const CLIENT = 'client.example'
 beforeEach(() => {
   vi.stubEnv('SYNC_PEPPER', 'an invented pepper for the tests only')
-  vi.stubEnv('NEXT_PUBLIC_SYNC_ENABLED', 'true')
   vi.stubEnv('GOOGLE_CLIENT_ID', CLIENT)
   vi.stubEnv('GOOGLE_CLIENT_SECRET', 'an invented secret')
   vi.stubEnv('FAKE_GOOGLE_URL', undefined)
@@ -15,14 +14,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.useRealTimers()
-})
-
-describe('Google is on', () => {
-  it.each(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'NEXT_PUBLIC_SYNC_ENABLED'])('only with %s', (name) => {
-    expect(isGoogleOn()).toBe(true)
-    vi.stubEnv(name, '')
-    expect(isGoogleOn()).toBe(false)
-  })
 })
 
 describe('starting', () => {

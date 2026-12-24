@@ -159,11 +159,12 @@ export default function StatsModal({ isOpen, onClose, stats, hasFeatured = false
             </>
           )}
 
-          {isSyncOn() && !isConnected && stats.gamesPlayed >= MIN_GAMES_TO_SAVE && (
+          {/* The only way to the page once this device is synced */}
+          {isSyncOn() && (isConnected || stats.gamesPlayed >= MIN_GAMES_TO_SAVE) && (
             <p className="text-center text-[14px] leading-[1.5] text-muted">
-              Playing on another device?{' '}
-              <Link href="/sync" prefetch={false} className="underline underline-offset-2 hover:text-white">
-                Save your progress
+              {isConnected ? 'This device is synced.' : 'Playing on another device?'}{' '}
+              <Link href="/sync" prefetch={false} className="inline-block py-3 -my-3 underline underline-offset-2 hover:text-white">
+                {isConnected ? 'Manage sync' : 'Save your progress'}
               </Link>
             </p>
           )}

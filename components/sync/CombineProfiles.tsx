@@ -31,16 +31,16 @@ export default function CombineProfiles({ own, other, hint, isBusy, problem, onC
         {isDeleted ? `You deleted what was saved with ${hint} on ${formatDay(other.deletedAt!)}.` : `${hint} already has its own saved progress.`}
       </Panel>
       <div className="grid sm:grid-cols-2 gap-3">
-        <ProgressSide title="Your progress here" {...combineProgress(toFacts(own))} />
-        <ProgressSide title="Saved with Google" {...combineProgress(toFacts(other))} />
+        <ProgressSide title="Saved here now" {...combineProgress(toFacts(own))} />
+        <ProgressSide title="With the other account" {...combineProgress(toFacts(other))} />
       </div>
       <Choices problem={isBusy ? 'Saving…' : problem}>
         <Choice variant="amber" isBusy={isBusy} action={isDeleted ? 'Bring it back and combine' : 'Combine them'} onClick={onCombine}>
           All games count, and you keep the better streak. All your devices then show the same. This can’t be undone.
         </Choice>
         {isDeleted && (
-          <Choice isBusy={isBusy} action="Leave it deleted and add Google" onClick={onStartOver}>
-            Your progress stays as it is. Google can’t bring back what you deleted after that.
+          <Choice isBusy={isBusy} action="Leave it deleted and add the account" onClick={onStartOver}>
+            Your progress stays as it is. What you deleted can’t come back after that.
           </Choice>
         )}
       </Choices>

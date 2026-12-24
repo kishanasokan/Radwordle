@@ -41,6 +41,12 @@ export interface SyncDevice {
   isThis: boolean;
 }
 
+export interface SyncAccount {
+  id: string;
+  /** 'k•••@gmail.com' */
+  hint: string;
+}
+
 export interface SavedProgress {
   /** Ask for what is newer than this the next time. */
   rev: number;
@@ -49,8 +55,8 @@ export interface SavedProgress {
   createdAt: number;
   /** Set when the player deleted this profile, and it can still be brought back. */
   deletedAt: number | null;
-  codeName: string | null;
-  googleHint: string | null;
+  /** The Google accounts that open it, oldest first. */
+  accounts: SyncAccount[];
   devices: SyncDevice[];
   /** Replace an earlier copy with the same id: its guess time can have grown. */
   startingPoints: (StartingPoint & { id: string })[];
