@@ -28,7 +28,6 @@ const defaultProps = {
   onSubmit: vi.fn(),
   onDropdownStateChange: vi.fn(),
   previousGuesses: [] as string[],
-  isMobile: false,
 }
 
 beforeEach(() => {

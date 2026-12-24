@@ -68,9 +68,8 @@ const defaultProps = {
   onGameStateChange: vi.fn(),
 }
 
-// Helper: get the first input (desktop) since component renders desktop + mobile
 function getInput() {
-  return screen.getAllByPlaceholderText('Diagnosis...')[0]
+  return screen.getByPlaceholderText('Diagnosis...')
 }
 
 beforeEach(() => {
@@ -142,7 +141,7 @@ describe('GameClient', () => {
 
       render(<GameClient {...defaultProps} />)
 
-      // Modal heading + desktop/mobile all show "Congratulations"
+      // The results card's heading
       const congratsElements = screen.getAllByText(/Congratulations/)
       expect(congratsElements.length).toBeGreaterThan(0)
     })
@@ -150,7 +149,7 @@ describe('GameClient', () => {
     it('shows guess counter when game is in progress', () => {
       render(<GameClient {...defaultProps} />)
 
-      // Desktop + mobile both render counter (shows next guess number, 1-indexed)
+      // The counter shows the next guess's number, from 1
       const counters = screen.getAllByText(/Guess 1 \/ 5/)
       expect(counters.length).toBeGreaterThan(0)
     })

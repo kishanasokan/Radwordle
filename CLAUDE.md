@@ -42,7 +42,8 @@ pnpm featured:status         # The next 8 Sundays
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection, results modal. A finished game is saved and sent at once; the results open 900 ms later
-- `components/GuessBubbles.tsx` - The five guesses from 640px up, each with the hint it was made from. Phones still have the older hint cards in `GamePage.tsx` until D06
+- `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
+- `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
 - `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
 - `components/DiagnosisAutocomplete.tsx` - Searchable dropdown for condition selection with keyboard navigation
 - `components/ArchiveBrowser.tsx` - Scrollable list of past puzzles with completion status
@@ -232,7 +233,7 @@ Each guess is evaluated and returns one of three results:
 - Green (`#407763`) - Next guess was correct
 - Yellow (`#f6d656`) - Next guess was partial match
 - Red (`#9e4a4a`) - Next guess was incorrect
-- Navy with an amber border from 640px up, blue (`#6b89b8`) on phones - No next guess yet (default)
+- Navy with an amber border - No next guess yet (default)
 
 **Image Border** - The image gets a colored border based on the *first* guess:
 - The first guess is made with only the image as context (no hints yet)
@@ -310,7 +311,6 @@ __tests__/
 ### Key Testing Notes
 
 - **`vi.hoisted()`** is required for setting env vars and declaring mock variables — `vi.mock()` factories are hoisted above `const` declarations
-- **GameClient renders dual layouts** (desktop + mobile) — use `getAllBy*` queries and index `[0]` for the desktop input
 - **jsdom lacks `scrollIntoView`** — polyfilled as a no-op in `setup.ts`
 - **`lib/statsCalculation.ts`** was extracted from `app/api/player-stats/route.ts` to enable unit testing of streak/distribution calculation
 
@@ -352,11 +352,12 @@ e2e/
     page-speed.spec.ts               # What a visit downloads, on a production build
     first-time-user.spec.ts          # Cookie consent, full game flow, persistence
     daily-desktop.spec.ts            # The daily page from 640px: wins, loss, refreshes, nothing moves, window sizes
+    daily-phone.spec.ts              # The daily page on phones: full games, no blank bubbles, keyboard open and closed
     losing-game.spec.ts              # 5 incorrect guesses, hints, game over
     archive-mode.spec.ts             # Archive browsing, separate stats, WON badge
     autocomplete.spec.ts             # Dropdown, keyboard nav, validation
     toast-notifications.spec.ts      # Correct/incorrect/partial toasts
-    mobile-responsive.spec.ts        # iPhone 12 viewport (390x844), fixed input
+    mobile-responsive.spec.ts        # iPhone 12 viewport (390x844)
     stats-recovery.spec.ts           # localStorage recovery from cookie/IndexedDB
     network-failure.spec.ts          # Supabase down, graceful degradation
     multi-day-progression.spec.ts    # Per-day state, streaks, guess distribution
@@ -366,7 +367,7 @@ e2e/
 ```
 
 **Key Patterns**:
-- **Dual layout handling**: App renders desktop + mobile layouts simultaneously. Helpers use Playwright's `:visible` pseudo-class (e.g., `page.locator('input[placeholder="Diagnosis..."]:visible')`) to automatically select the correct layout for the active viewport.
+- **One layout for every width**: the game has a single guess box, restyled per width. The header and the results card still have parts that are hidden at some widths, so the helpers use Playwright's `:visible`.
 - **Answer extraction**: `extractCorrectAnswer()` parses the RSC flight data from `document.documentElement.innerHTML`. RSC uses escaped quotes (`\"answer\":\"...\"`) on initial page load.
 - **Archive page navigation**: Use `page.goto(href)` (full page load) instead of clicking archive links (client-side navigation) to ensure answer data is embedded in HTML.
 - **No real database**: `fakeSupabase.mjs` answers every Supabase call, from the server and the browser. `mockSupabaseClientCalls()` in the older specs doesn't intercept anything, because it looks for the Supabase address where Next.js doesn't put it.

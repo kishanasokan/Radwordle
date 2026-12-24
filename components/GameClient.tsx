@@ -301,17 +301,17 @@ export default function GameClient({
     <>
       {/* The result of a guess, over the top of the picture */}
       {toast && toast !== 'copied' && (
-        <div className="fixed top-20 inset-x-4 z-[200] lg:absolute lg:top-4 lg:z-20 lg:col-start-1 lg:col-end-2 lg:row-start-1 flex justify-center pointer-events-none">
+        <div className="absolute top-3 inset-x-3 z-20 sm:max-lg:fixed sm:max-lg:top-20 sm:max-lg:inset-x-4 sm:max-lg:z-[200] lg:inset-x-4 lg:top-4 lg:col-start-1 lg:col-end-2 lg:row-start-1 flex justify-center pointer-events-none">
           <Toast type={toast} />
         </div>
       )}
 
-      {/* From 640px: the guess bar, or the way back to the results. Both are equally tall, so the page
-          stays still when the game ends. Under 1024px the bubbles scroll past behind it. */}
-      <div className="hidden sm:block max-lg:sticky max-lg:bottom-0 z-10 max-lg:pt-3 max-lg:pb-5 bg-ground lg:col-start-2 lg:row-start-3">
+      {/* The guess bar, or the way back to the results. Both are equally tall, so nothing moves when the
+          game ends. From 640px to 1023px the bubbles scroll past behind it. */}
+      <div className="shrink-0 sm:max-lg:sticky sm:max-lg:bottom-0 z-10 sm:max-lg:pt-3 sm:max-lg:pb-5 bg-ground lg:col-start-2 lg:row-start-3">
         {gameState.isComplete ? (
-          <div className="flex items-center justify-between gap-3.5 h-[83px]">
-            <p className="text-[15px] leading-[1.4] text-white/80">
+          <div className="flex items-center justify-between gap-3.5 min-h-[76px] sm:h-[83px]">
+            <p className="text-[13px] sm:text-[15px] leading-[1.4] text-white/80">
               {gameState.isWon ? `Solved in ${gameState.guesses.length}.` : `The answer was ${correctAnswer.trim()}.`}
             </p>
             <Button size="lg" onClick={openResults} className="flex-shrink-0">
@@ -328,50 +328,6 @@ export default function GameClient({
             current={gameState.guesses.length + 1}
             total={MAX_GUESSES}
           />
-        )}
-      </div>
-
-      {/* Mobile layout — pinned to the bottom of GamePage's locked column via
-          mt-auto (shrink-0 keeps it from being squeezed). No fixed positioning:
-          with interactive-widget=resizes-content the keyboard shrinks the column
-          and the bar rides up above it, while the image stays pinned at the top. */}
-      <div className="sm:hidden w-full mt-auto shrink-0">
-        {gameState.isComplete ? (
-          <div className="text-center text-white text-xl font-baloo-2 font-bold pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {gameState.isWon ? (
-              <>
-                <p>Congratulations! The answer was:</p>
-                <p className="text-2xl mt-1 text-accent">{correctAnswer}</p>
-              </>
-            ) : (
-              <>
-                <p>Game Over. The answer was:</p>
-                <p className="text-2xl mt-1 text-accent">{correctAnswer}</p>
-              </>
-            )}
-            <button
-              onClick={openResults}
-              className="mt-4 px-6 py-2 bg-gradient-to-r from-accent to-accent-light hover:from-accent hover:to-accent text-black font-bold font-baloo-2 rounded-lg transition-all shadow-lg"
-            >
-              View Results
-            </button>
-          </div>
-        ) : (
-          /* Full-bleed gradient scrim (-mx-4 cancels the parent's px-4) fades the
-             scrolling hints out behind the pill; the bottom padding lifts the bar
-             off the edge and clears the safe-area inset. */
-          <div className="-mx-4 px-4 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-ground via-ground/80 to-transparent">
-            <DiagnosisAutocomplete
-              conditions={conditions}
-              onSubmit={handleSubmit}
-              onDropdownStateChange={handleDropdownStateChange}
-              previousGuesses={gameState.guesses}
-              isMobile={true}
-              disabled={!consentGiven}
-              current={gameState.guesses.length + 1}
-              total={MAX_GUESSES}
-            />
-          </div>
         )}
       </div>
 
@@ -411,7 +367,7 @@ function Toast({ type }: { type: Exclude<ToastType, null> }) {
     <div
       role="status"
       aria-live="polite"
-      className={`px-[18px] py-2.5 rounded-xl shadow-float animate-pop font-baloo-2 font-bold text-[18px] leading-[1.2] ${className}`}
+      className={`px-[18px] py-2.5 rounded-xl shadow-float animate-pop font-baloo-2 font-bold text-[16px] sm:text-[18px] leading-[1.2] ${className}`}
     >
       {message}
     </div>

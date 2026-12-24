@@ -14,7 +14,8 @@ import type { Hint } from '@/lib/supabase';
  * The other four hold hints 1 to 4. Each takes the colour of the guess made after reading it.
  *
  * From 1024px all five show from the start and share the height of the column, so filling one doesn't
- * move the page. Narrower screens leave out the ones that aren't reached yet.
+ * move the page. Narrower screens leave out the ones that aren't reached yet. Phones have no blank
+ * bubbles at all (§11.5): only guesses made and the current hint, scrolling above the guess bar.
  */
 interface GuessBubblesProps {
   /** Null until the saved game has been read. */
@@ -23,10 +24,9 @@ interface GuessBubblesProps {
   answer: string;
   /** How many guesses the game had when the page opened. Those bubbles don't animate. */
   restoredGuesses: number;
-  className?: string;
 }
 
-export default function GuessBubbles({ game, hints, answer, restoredGuesses, className = '' }: GuessBubblesProps) {
+export default function GuessBubbles({ game, hints, answer, restoredGuesses }: GuessBubblesProps) {
   const listRef = useRef<HTMLOListElement>(null);
   const guesses = game?.guesses ?? [];
   const isOver = game?.isComplete ?? false;
@@ -34,14 +34,38 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses, cla
   const latest = isOver ? guesses.length - 1 : guesses.length;
   const isPlayed = guesses.length > restoredGuesses;
 
-  // Keep the latest bubble in view. From 1024px the list scrolls when long hints don't fit. Under
-  // that the page does, and the bubble being guessed from is the last thing above the guess bar.
+  // Keep the latest bubble in view, also when a phone's keyboard opens. Between 640px and 1023px the
+  // page scrolls instead of the list, and that bubble is the last thing above the guess bar.
   useEffect(() => {
     const list = listRef.current;
-    const bubble = list?.children[latest] as HTMLElement | undefined;
-    if (!list?.offsetParent || !bubble) return; // Not shown on phones
-    list.scrollTop = Math.max(0, bubble.offsetTop + bubble.offsetHeight - list.clientHeight);
-    if (isPlayed && !isOver) window.scrollTo(0, document.documentElement.scrollHeight);
+    if (!list) return;
+    // The latest can be left out on phones, before the first guess or when a puzzle has run out of hints
+    const bubble = (Array.from(list.children) as HTMLElement[])
+      .slice(0, latest + 1)
+      .findLast((b) => b.offsetHeight > 0);
+    if (!bubble) return;
+
+    /** The bubble's end, or its start when it is taller than the list. */
+    const target = () =>
+      Math.max(0, Math.min(bubble.offsetTop, bubble.offsetTop + bubble.offsetHeight - list.clientHeight));
+    const isPhone = window.innerWidth < 640;
+    if (isPhone && isPlayed && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      list.scrollTo({ top: target(), behavior: 'smooth' });
+    } else {
+      list.scrollTop = target();
+    }
+    if (!isPhone) {
+      if (isPlayed && !isOver) window.scrollTo(0, document.documentElement.scrollHeight);
+      return;
+    }
+
+    let height = list.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (list.clientHeight !== height) list.scrollTop = target();
+      height = list.clientHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
   }, [latest, guesses.length, isPlayed, isOver]);
 
   return (
@@ -50,7 +74,11 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses, cla
       aria-label="Your guesses and hints"
       className={
         'relative flex flex-col gap-2.5 lg:grid lg:low:gap-2 lg:auto-rows-[minmax(min-content,1fr)] lg:overflow-y-auto ' +
-        `lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden ${className}`
+        '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden ' +
+        // On phones it takes the room between the title and the guess bar, never less than two or three
+        // lines of a hint. It reaches the edges of the screen, so a nudge isn't cut off.
+        'max-sm:flex-[1_1_96px] max-sm:min-h-12 max-sm:-mx-5 max-sm:px-5 max-sm:overflow-y-auto max-sm:overflow-x-hidden ' +
+        'max-sm:overscroll-contain'
       }
     >
       {Array.from({ length: MAX_GUESSES }, (_, i) => {
@@ -65,6 +93,8 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses, cla
         let text: ReactNode = hint && (hint.hint_text || hint.image_caption || `Hint ${i}`);
         if (i === 0) text = guess === undefined ? 'Make your first guess from the image' : 'First guess, from the image';
 
+        const isBlank = state === 'current' && (i === 0 || !text);
+
         return (
           <Bubble
             key={i}
@@ -73,7 +103,7 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses, cla
             label={i === 0 ? 'First guess' : `Hint ${i}`}
             guess={guess}
             animate={isPlayed && i >= restoredGuesses}
-            className={`lg:py-1 ${state === 'empty' ? 'max-lg:hidden' : ''}`}
+            className={`max-sm:shrink-0 lg:py-1 ${state === 'empty' ? 'max-lg:hidden' : ''} ${isBlank ? 'max-sm:hidden' : ''}`}
           >
             {text}
           </Bubble>
