@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Copy, ExternalLink, Share2 } from 'lucide-react';
 import { readFinishedDays } from '@/lib/archive';
 import { getChosenSystem, getDaySystems, getUnfinishedDays } from '@/lib/archiveSystems';
@@ -27,6 +27,8 @@ interface ResultsModalProps {
   isWon: boolean;
   guessCount: number;
   guesses: string[];
+  /** The results saved with the game. They stay right if the answer is renamed later. */
+  guessResults?: GuessResult[];
   correctAnswer: string;
   citation?: string | null;
   learnLink?: string | null;
@@ -41,12 +43,13 @@ interface ResultsModalProps {
   onCopied: () => void;
 }
 
+type GuessResult = ReturnType<typeof checkAnswer>;
+
 const SQUARE = { correct: 'bg-success', partial: 'bg-warning', incorrect: 'bg-error' };
 const SPOKEN = { correct: 'correct', partial: 'close', incorrect: 'incorrect' };
 
 /** One square per guess, in the colour of its result. They flip in one after another. */
-function ResultSquares({ guesses, correctAnswer }: { guesses: string[]; correctAnswer: string }) {
-  const results = guesses.map((guess) => checkAnswer(guess, correctAnswer));
+function ResultSquares({ results }: { results: GuessResult[] }) {
   return (
     <div role="img" aria-label={`Your guesses: ${results.map((r) => SPOKEN[r]).join(', ')}`} className="flex justify-center gap-[7px]">
       {Array.from({ length: MAX_GUESSES }, (_, i) => (
@@ -102,6 +105,7 @@ export default function ResultsModal({
   isWon,
   guessCount,
   guesses,
+  guessResults,
   correctAnswer,
   citation,
   learnLink,
@@ -135,22 +139,27 @@ export default function ResultsModal({
     }
   }, [puzzleNumber, guessCount, isWon]);
 
+  // Games saved before results were kept have guesses without one
+  const results = useMemo(
+    () => (guessResults?.length === guesses.length ? guessResults : guesses.map((guess) => checkAnswer(guess, correctAnswer))),
+    [guesses, guessResults, correctAnswer]
+  );
+
   // Build the shareable emoji-grid text (used by both Share and Copy).
   const buildShareText = useCallback(() => {
-    const emojiGrid = guesses
-      .map((guess) => {
-        const result = checkAnswer(guess, correctAnswer);
+    const emojiGrid = results
+      .map((result) => {
         if (result === 'correct') return '🟩';
         if (result === 'partial') return '🟨';
         return '🟥'; // Red for incorrect guesses
       })
       .join('');
-    const unusedBoxes = '⬛'.repeat(MAX_GUESSES - guesses.length);
+    const unusedBoxes = '⬛'.repeat(MAX_GUESSES - results.length);
     const fullGrid = emojiGrid + unusedBoxes;
     const displayDay = dayNumber + 1;
     const prefix = isArchive ? '🩻 Radiordle Archive Day' : '🩻 Radiordle Day';
     return `${prefix} ${displayDay} ${isWon ? guessCount : 'X'}/${MAX_GUESSES}\n${fullGrid}\nhttps://radiordle.org`;
-  }, [guesses, correctAnswer, dayNumber, isWon, guessCount, isArchive]);
+  }, [results, dayNumber, isWon, guessCount, isArchive]);
 
   // Copy to clipboard with a resilient fallback for iOS Safari / older browsers.
   const copyResults = useCallback(() => {
@@ -203,7 +212,7 @@ export default function ResultsModal({
           <h2 className="font-baloo-2 font-extrabold text-[27px] sm:text-[32px] leading-[1.05]">
             {isWon ? '🎉 Congratulations!' : '😔 Game Over'}
           </h2>
-          <ResultSquares guesses={guesses} correctAnswer={correctAnswer} />
+          <ResultSquares results={results} />
         </div>
 
         <div className="flex flex-col gap-1.5 text-center">
