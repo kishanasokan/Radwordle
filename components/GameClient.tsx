@@ -302,7 +302,8 @@ export default function GameClient({
       {/* The result of a guess, over the top of the picture */}
       {toast && toast !== 'copied' && (
         <div className="absolute top-3 inset-x-3 z-20 sm:max-lg:fixed sm:max-lg:top-20 sm:max-lg:inset-x-4 sm:max-lg:z-[200] lg:inset-x-4 lg:top-4 lg:col-start-1 lg:col-end-2 lg:row-start-1 flex justify-center pointer-events-none">
-          <Toast tone={toast}>{TOAST_MESSAGES[toast]}</Toast>
+          {/* The key gives another message a new box, instead of resizing the one on screen */}
+          <Toast key={toast} tone={toast}>{TOAST_MESSAGES[toast]}</Toast>
         </div>
       )}
 
