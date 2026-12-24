@@ -47,7 +47,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won. For a Featured Case, also when you started, which pictures you opened, and which image you left each one on.</>,
           <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing. The Featured Case has its own stats.</>,
           <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a daily puzzle or finish a Featured Case.</>,
-          <><strong>Small settings,</strong> such as whether sound is on, that you closed the storage notice, and when you last sent feedback.</>,
+          <><strong>Small settings,</strong> such as whether sound is on, that you closed the storage notice, which Featured Case popups you have seen or turned off, and when you last sent feedback.</>,
         )}
         <p>
           The player ID is saved in three places in your browser, so your stats can be restored if some of its storage is cleared. One of them is a cookie that lasts one year. Like any cookie, it is sent to our website when you visit. It is the only cookie our site sets.

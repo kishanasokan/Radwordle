@@ -49,6 +49,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics. Once a Featured Case is out, the popup has a switch to its stats
 - `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
 - `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button with its dot, the link on the results card and the purple wipe. Without a released case none of it shows
+- `hooks/useFeaturedPrompts.ts`, `components/featured/FeaturedPopup.tsx`, `PreviewStrip.tsx` - The popups that tell daily players about the Featured Case, after they close today's results. The hook has every rule about who sees one and when. `getCaseIntro()` in `lib/featured.ts` gives them only what is open from the start
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
 - `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
 - `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
@@ -292,6 +293,7 @@ __tests__/
     viewer.test.ts                     # Image viewer: moving, zooming, download order
     useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages, coming back, sending the result
     featuredStorage.test.ts            # Featured Case: saved games, stats and the weekly streak
+    useFeaturedPrompts.test.ts         # Featured Case popups: who sees one, when, and what is remembered
     archive.test.ts                    # Archive calendar: dates, weeks, months
     archiveSystems.test.ts             # Archive: loading the organ systems, which days are left to pick
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
@@ -317,6 +319,7 @@ __tests__/
     ResultsModal.test.tsx              # Results card and stats popup: numbers, Featured Case switch, Learn More, share text, links
     featuredLink.test.tsx              # The Featured Case button: name, dot, purple wipe, prefetching
     ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
+    FeaturedPopup.test.tsx             # Featured Case popups: wording, buttons, the moving strip
     FeaturedResultsModal.test.tsx      # Featured Case results card: numbers, path of stages, share text, credits, countdown
 ```
 
@@ -350,7 +353,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (732 tests across 42 files)
+- **Tests** — `pnpm test` (760 tests across 44 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -367,7 +370,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (212 tests across 28 files):
+**Test Structure** (221 tests across 29 files):
 ```
 e2e/
   fixtures/
@@ -399,6 +402,7 @@ e2e/
     featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
     featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
     featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, purple wipe, results card links
+    featured-popup.spec.ts           # The popups after the daily: once, turned off, sizes, first visit, less motion
     featured-recovery.spec.ts        # Lost Featured Cases come back, alone or with the daily's stats
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
@@ -479,7 +483,7 @@ Runs beside the daily's recovery, and neither waits for or touches the other. It
 | `radiordle_viewer_hint` | `seen` once the image viewer's zoom hint has shown (a device setting) |
 | `radiordle_featured_case_[N]` | One Featured Case: guesses, pictures, result |
 | `radiordle_featured_statistics` | Featured Case stats and weekly streak. Read them with `getFeaturedStatistics()` |
-| `radiordle_featured_prompts` | What the Featured Case popups remember (C15) |
+| `radiordle_featured_prompts` | Which Featured Case popups were seen or turned off |
 | `radiordle_featured_looked_up` | `true` once this device has asked the server for lost Featured Cases |
 
 ### Known Limitations

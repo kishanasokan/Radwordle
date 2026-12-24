@@ -1,13 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { describePictures, previewPicture, previewUrl } from './featuredImages';
 import { getDayNumber, weekStart } from './gameLogic';
 import type {
+  CaseIntro,
   FeaturedArchiveCase,
   FeaturedCase,
   FeaturedCaseStats,
   FeaturedPlayerResult,
   FeaturedResultInput,
   FeaturedResultOutput,
+  FeaturedSeries,
   NewestCase,
 } from '@/types/featured';
 
@@ -154,6 +157,47 @@ export async function getNewestCase(today = getDayNumber()): Promise<NewestCase 
     return newest ? { case_number: newest.case_number, release_day: newest.release_day } : null;
   } catch {
     return null; // already logged
+  }
+}
+
+type IntroRow = Pick<FeaturedCase, 'case_number' | 'release_day' | 'preview_path'> & {
+  series: Pick<FeaturedSeries, 'picture_no' | 'label' | 'kind' | 'stage_order' | 'slice_count'>[];
+};
+
+/**
+ * What the popups on the daily page need about this week's case. Null when there is none, and when it
+ * can't be read. The rest of the case, such as what is still locked, stays out of the daily page.
+ */
+export async function getCaseIntro(today = getDayNumber()): Promise<CaseIntro | null> {
+  try {
+    const fixtures = await loadFixtures();
+    let row: IntroRow | null | undefined;
+    if (fixtures) {
+      row = fixtures.releasedCases(today).find((c) => c.release_day === weekStart(today));
+    } else {
+      const { data, error } = await supabase
+        .from('featured_cases')
+        .select('case_number, release_day, preview_path, series:featured_series ( picture_no, label, kind, stage_order, slice_count )')
+        .in('status', RELEASED)
+        .eq('release_day', weekStart(today))
+        .order('picture_no', { referencedTable: 'series' })
+        .maybeSingle<IntroRow>();
+      if (error) throw error;
+      row = data;
+    }
+    if (!row) return null;
+
+    const { case_number, release_day, preview_path, series } = row;
+    const picture = previewPicture(series);
+    return {
+      case_number,
+      release_day,
+      pictures: describePictures(series),
+      strip: preview_path && picture ? { url: previewUrl(preview_path, getImageBase()), label: picture.label, sliceCount: picture.slice_count } : null,
+    };
+  } catch (error) {
+    console.error('Error getting the introduction of the featured case:', error);
+    return null;
   }
 }
 
