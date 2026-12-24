@@ -65,7 +65,7 @@ for (const { device, viewport } of [
       await open(page);
       await winToday(page);
       await expectFits(page, feature(page));
-      await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(11, 19, 40)'); // the page behind stays navy
+      await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(5, 10, 27)'); // the page behind stays navy
 
       // The strip moves, and its number moves with it
       const strip = page.getByTestId('preview-strip');

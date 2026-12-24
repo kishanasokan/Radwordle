@@ -21,7 +21,7 @@
   --color-ring-error: #c4736b;
 
   /* New look (design-reference/FEATURED_PLAN.md §11.2). Featured values are below. */
-  --ground: #0b1328;
+  --ground: #050a1b;
   --bar: #111b38;
   --bar-line: #22305a;
   --panel: #18244a;
@@ -47,7 +47,7 @@
   --purple-edge: #4a2a85;
   --case-bar: #5a369f; /* the bar that names the Featured Case */
   --wipe: #3a1f6b; /* covers the page on the way to the Featured Case */
-  --wipe-back: #0b1328; /* and on the way back: the daily's --ground, also while the page is still purple */
+  --wipe-back: #050a1b; /* and on the way back: the daily's --ground, also while the page is still purple */
   --error-edge: #5c2828; /* the button that deletes something */
   --teal: #5fc2a2; /* the path of pictures that are open */
   --graph-won: #4f9179; /* the bar of the game just won */
