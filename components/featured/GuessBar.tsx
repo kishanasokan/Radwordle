@@ -17,12 +17,14 @@ interface GuessBarProps {
   conditions: Condition[];
   /** 1 to 6: the guess the player is about to make. */
   guessNumber: number;
+  /** The names guessed so far, oldest first. */
+  guessed: string[];
   isGuessed: (name: string) => boolean;
   onGuess: ReturnType<typeof useFeaturedGame>['submitGuess'];
 }
 
 /** Where the player types a diagnosis and sends it (FEATURED_PLAN.md §6.7). The list opens upward. */
-export default function GuessBar({ conditions, guessNumber, isGuessed, onGuess }: GuessBarProps) {
+export default function GuessBar({ conditions, guessNumber, guessed, isGuessed, onGuess }: GuessBarProps) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -98,10 +100,13 @@ export default function GuessBar({ conditions, guessNumber, isGuessed, onGuess }
           Guess {guessNumber}/{FEATURED_GUESSES}
           {guessNumber === FEATURED_GUESSES && ' · last guess'}
         </label>
-        {error && (
+        {error ? (
           <span id={`${id}-error`} role="alert" className="text-right text-[#ffb4a8]">
             {error}
           </span>
+        ) : (
+          // On phones the bubbles don't name the guesses. Newest first, as they are cut off at the end
+          guessed.length > 0 && <span className="sm:hidden truncate font-medium">Tried: {[...guessed].reverse().join(', ')}</span>
         )}
       </div>
 

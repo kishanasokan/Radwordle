@@ -131,12 +131,12 @@ describe('FeaturedResultsModal', () => {
 
     it.each<[string, FeaturedSeries['kind'], string]>([
       ['CT Axial C+ arterial phase', 'stack', 'CT'],
-      ['X-ray Frontal', 'single', 'X-ray'],
+      ['X-ray Frontal', 'single', 'XR'],
       ['PET-CT', 'stack', 'PET-CT'],
       ['SPECT/CT, axial', 'stack', 'SPECT/CT'],
       ['Fluoroscopy Frontal', 'stack', 'Fluoro'],
       ['Ultrasound Transverse', 'single', 'US'],
-      ['Nuclear medicine Blood Pool', 'single', 'Nuclear'],
+      ['Nuclear medicine Blood Pool', 'single', 'NM'],
       ['20x H&E', 'pathology', 'Slide'],
       ['Gross specimen', 'gross', 'Specimen'],
       ['Intraoperative photo', 'single', 'Photo'],

@@ -60,7 +60,7 @@ test('a loss goes through every kind of stage, and nothing on the page moves', a
   const before = await layout(page);
   expect(before.page).toEqual([1440, 900, 0]);
   await expect(bubbles(page)).toHaveText([/^1Clue 1:An invented patient/, /^2Clue 2, not reached yet$/, /^3Clue 3, not/, /^4Clue 4, not/, /^5Clue 5, not/, /^6Clue 6, not/]);
-  await expect(studies(page)).toHaveText(['CT Axial120 images', 'After guess 2', 'After guess 3']);
+  await expect(studies(page)).toHaveText(['CT Axial', 'After guess 2', 'After guess 3']);
   await expect(studies(page).nth(1)).toHaveAccessibleName('Locked, unlocks after guess 2');
   await expect(studies(page).nth(1)).toBeDisabled();
   await expectNoCredit(page);
@@ -77,7 +77,7 @@ test('a loss goes through every kind of stage, and nothing on the page moves', a
   await test.step('picture and hint: the viewer switches', async () => {
     await guess(page, WRONG[1]);
     await expect(page.getByRole('img', { name: 'XR' })).toBeVisible();
-    await expect(studies(page).nth(1)).toHaveText('XR1 image');
+    await expect(studies(page).nth(1)).toHaveText('XR');
     await expect(studies(page).nth(1)).toHaveAttribute('aria-current', 'true');
     expect(await layout(page)).toEqual(before);
   });
@@ -129,9 +129,9 @@ test('a win in two, with a close guess, opens the rest and marks the pictures no
   await expect(page.getByText('Solved in 2.')).toBeVisible();
   await expect(bubbles(page).nth(1)).toHaveText(/You guessed Invented diagnosis alpha.*Correct/);
   await expect(bubbles(page).nth(2)).toContainText('Invented hint for stage 2');
-  await expect(studies(page)).toHaveText(['CT Axial120 images', 'XR1 imageNew', 'Pathology slide1 imageNew']);
+  await expect(studies(page)).toHaveText(['CT Axial', 'XRNew', 'Pathology slideNew']);
   await studies(page).nth(1).click();
-  await expect(studies(page)).toHaveText(['CT Axial120 images', 'XR1 image', 'Pathology slide1 imageNew']);
+  await expect(studies(page)).toHaveText(['CT Axial', 'XR', 'Pathology slideNew']);
 });
 
 test('the line runs to the last open box, and only a new dot pops', async ({ page }) => {
@@ -218,7 +218,7 @@ test('under 640px high the page scrolls instead of squeezing the picture', async
 test('every picture remembers its image, also in full screen', async ({ page }) => {
   await open(page, '/featured/2');
   const pictures = studies(page);
-  await expect(pictures).toHaveText(['MRI T124 images', 'MRI T224 images', 'MRI DWI24 images']);
+  await expect(pictures).toHaveText(['MRI T1', 'MRI T2', 'MRI DWI']);
   await page.getByRole('img', { name: /^MRI T1/ }).press('PageDown');
   await pictures.nth(2).click();
   await expect(page.getByRole('img', { name: /^MRI DWI, image 13 of 24/ })).toBeVisible();
@@ -233,5 +233,6 @@ test('a tablet keeps the phone’s order and has no blank bubbles', async ({ pag
   await open(page);
   await expect(list(page)).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Clues and guesses, newest first' }).locator('> li')).toHaveCount(1);
-  await expect(studies(page)).toHaveText(['CT Axial', '', '']);
+  // Full names, as there is room for them
+  await expect(studies(page)).toHaveText(['CT Axial', 'After guess 2', 'After guess 3'], { useInnerText: true });
 });

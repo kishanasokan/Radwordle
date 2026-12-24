@@ -1,4 +1,5 @@
 import { LockKeyhole } from 'lucide-react';
+import { shortStudyName } from '@/lib/studyNames';
 import type { FeaturedSeries } from '@/types/featured';
 
 interface PicturePathProps {
@@ -12,8 +13,9 @@ interface PicturePathProps {
 }
 
 /**
- * The case's pictures as steps on a line, under 1024px (FEATURED_PLAN.md §6.3). A locked one shows only
- * a lock: its name would be a hint.
+ * The case's pictures as steps on a line, under 1024px (FEATURED_PLAN.md §6.3). A locked one says when it
+ * opens and never what it is: its name would be a hint. Phones have room for "MR" and "After 2" only. The
+ * picture itself has the full name on it.
  */
 export default function PicturePath({ series, current, isOpen, isJustOpened, onPick }: PicturePathProps) {
   const lastOpen = series.findLastIndex((picture) => isOpen(picture.stage_order));
@@ -59,13 +61,10 @@ export default function PicturePath({ series, current, isOpen, isJustOpened, onP
                     </span>
                   )}
                 </span>
-                {open && (
-                  <span
-                    className={`px-1 text-[11px] font-semibold leading-3 text-center line-clamp-2 break-words ${isCurrent ? 'text-white' : 'text-muted'}`}
-                  >
-                    {picture.label}
-                  </span>
-                )}
+                <span className={`px-0.5 text-[11px] font-semibold leading-3 text-center ${isCurrent ? 'text-white' : 'text-muted'}`}>
+                  <span className="sm:hidden whitespace-nowrap">{open ? shortStudyName(picture) : `After ${picture.stage_order}`}</span>
+                  <span className="max-sm:hidden line-clamp-2 break-words">{open ? picture.label : `After guess ${picture.stage_order}`}</span>
+                </span>
               </button>
             </li>
           );

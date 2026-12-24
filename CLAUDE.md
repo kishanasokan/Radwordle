@@ -74,7 +74,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/sync/server/google.ts`, `app/api/sync/google/` - Google sign-in, the only way to sync (plan §9.1, §9.5). `next.config.ts` refuses to build with sync on and a setting missing. Locally, `e2e/fixtures/fakeGoogle.mjs` stands in for Google
 - `lib/sync/display.ts`, `hooks/useDisplayStatistics.ts` - The numbers to show: this device's own, or those of all the player's devices while it is connected. Anything that shows stats reads them here, and not from `getStatistics()`
 - `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). Every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes tokens and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a token or request body
-- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `StagePath` and `NextCaseCountdown`. `lib/share.ts` has its share text
+- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `GuessPath` and `NextCaseCountdown`. `lib/share.ts` has its share text
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
@@ -315,6 +315,7 @@ __tests__/
     archive.test.ts                    # Archive calendar: dates, weeks, months
     archiveSystems.test.ts             # Archive: loading the organ systems, which days are left to pick
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
+    studyNames.test.ts                 # Featured Case: short names such as CT, MR and Slide
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
@@ -384,7 +385,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1198 tests across 56 files)
+- **Tests** — `pnpm test` (1210 tests across 57 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
