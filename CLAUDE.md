@@ -47,6 +47,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
 - `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics
 - `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
+- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button with its dot, the link on the results card and the purple wipe. Without a released case none of it shows
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
 - `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
 - `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
@@ -303,7 +304,8 @@ __tests__/
     ArchiveBrowser.test.tsx            # Weeks, months, sidebar, filter, no cases yet
     CookieConsent.test.tsx             # Consent flow
     LabPanel.test.tsx                  # Lab results card
-    ResultsModal.test.tsx              # Results card and stats popup: numbers, Learn More, share text
+    ResultsModal.test.tsx              # Results card and stats popup: numbers, Learn More, share text, links
+    featuredLink.test.tsx              # The Featured Case button: name, dot, purple wipe, prefetching
     ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
 ```
 
@@ -337,7 +339,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (581 tests across 33 files)
+- **Tests** — `pnpm test` (594 tests across 34 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -354,7 +356,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (186 tests across 25 files):
+**Test Structure** (198 tests across 26 files):
 ```
 e2e/
   fixtures/
@@ -384,6 +386,7 @@ e2e/
     featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
     featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
     featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
+    featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, purple wipe, results card links
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
 
