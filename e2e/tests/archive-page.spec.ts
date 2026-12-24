@@ -51,6 +51,8 @@ const findProblems = (page: Page) =>
   page.evaluate(() => {
     const controls = [...document.querySelectorAll<HTMLElement>('main a, main button, aside a, aside button, [role=group] button')]
       .filter((control) => control.offsetParent)
+      // On phones the organ systems are a row that scrolls sideways
+      .filter((control) => innerWidth >= 1024 || !control.closest('[aria-label="Organ system"]'))
       .map((control) => ({ name: control.getAttribute('aria-label') ?? control.textContent, box: control.getBoundingClientRect(), control }));
     const problems = document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : [];
     controls.forEach(({ name, box, control }, i) => {
@@ -71,6 +73,9 @@ for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 76
       expect(await findProblems(page), name).toEqual([]);
     }
     if (width >= 1280) expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+    await page.locator('button[aria-label^="Cardiovascular, "]:visible').click();
+    expect(await findProblems(page), 'with a system chosen').toEqual([]);
+    if (width >= 1280) expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
     expect(errors).toEqual([]);
   });
 }
@@ -82,7 +87,7 @@ test.describe('desktop', () => {
     await open(page);
     const yesterday = page.locator(`a[href="/archive/${today - 1}"]:visible`);
     await expect(yesterday).toHaveClass(/bg-success/);
-    await expect(yesterday).toHaveAccessibleName(/, won$/);
+    await expect(yesterday).toHaveAccessibleName(/, won\b/);
     // The long-time player: 40 dailies and 2 archive games, of which 2 were lost
     await expect(page.getByText(`42/${today + 1}`, { exact: true })).toBeVisible();
     await expect(page.getByText('95% won · streak 17')).toBeVisible();
@@ -91,8 +96,8 @@ test.describe('desktop', () => {
 
     await page.getByRole('button', { name: 'December 2025' }).click();
     await expect(page.locator('main:visible h2')).toHaveText(['December 2025', 'January 2026']);
-    await expect(page.locator('a[href="/archive/5"]:visible')).toHaveAccessibleName('Day 6, January 3, 2026, won');
-    await expect(page.locator('a[href="/archive/6"]:visible')).toHaveAccessibleName('Day 7, January 4, 2026, lost');
+    await expect(page.locator('a[href="/archive/5"]:visible')).toHaveAccessibleName('Day 6, January 3, 2026, won, GU');
+    await expect(page.locator('a[href="/archive/6"]:visible')).toHaveAccessibleName('Day 7, January 4, 2026, lost, OB/GYN');
   });
 
   test('opens a day, and is still on the same months on the way back', async ({ page }) => {
