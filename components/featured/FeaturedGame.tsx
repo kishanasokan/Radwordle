@@ -217,7 +217,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
                   </p>
                 </>
               ) : (
-                <GuessBar conditions={conditions} guessNumber={guesses.length + 1} guessed={guesses.map(({ name }) => name.trim())} isGuessed={isGuessed} onGuess={guess} />
+                <GuessBar conditions={conditions} guessNumber={guesses.length + 1} isGuessed={isGuessed} onGuess={guess} />
               )}
             </footer>
           </section>

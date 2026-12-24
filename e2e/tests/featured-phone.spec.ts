@@ -52,16 +52,14 @@ test('a loss in six guesses goes through every kind of stage', async ({ page }) 
     await expect(toast).toBeVisible();
     await expect(clues(page).first()).toContainText('Invented hint for stage 1');
     await expect(clues(page).last()).toContainText(`You guessed ${WRONG[0]}`);
-    // Only screen readers get that line: the hints need the room. The line above the guess bar has the names
+    // Only screen readers get that line: the hints need the room
     expect((await page.getByText('You guessed').first().boundingBox())!.height).toBe(1);
-    await expect(page.getByText(`Tried: ${WRONG[0]}`)).toBeVisible();
     await expect(page.getByRole('img', { name: /^CT Axial, image 41 of 120/ })).toBeVisible();
   });
 
   await test.step('picture and hint: the viewer switches', async () => {
     await guess(page, WRONG[1]);
     await expect(clues(page).first()).toContainText('Invented hint for stage 2');
-    await expect(page.getByText(`Tried: ${WRONG[1]}, ${WRONG[0]}`)).toBeVisible();
     await expect(page.getByRole('img', { name: 'XR' })).toBeVisible();
     await expect(steps(page).nth(1)).toHaveAttribute('aria-current', 'true');
   });
@@ -219,7 +217,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 553 }
       await guess(page, name);
       // The newest clue starts right below the title, with room to read it
       const list = (await clues(page).first().locator('..').boundingBox())!;
-      expect(list.height).toBeGreaterThanOrEqual(107);
+      expect(list.height).toBeGreaterThanOrEqual(125);
       expect(Math.abs((await clues(page).first().boundingBox())!.y - list.y)).toBeLessThan(12);
       expect(await place()).toEqual(before);
     }
