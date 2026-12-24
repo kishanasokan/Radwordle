@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Copy, ExternalLink, Share2 } from 'lucide-react';
 import { useDisplayFeaturedStatistics } from '@/hooks/useDisplayStatistics';
 import { FEATURED_GUESSES, type FeaturedStage } from '@/hooks/useFeaturedGame';
+import type { WipeLinkProps } from '@/hooks/useWipeLink';
 import { getCaseStats } from '@/lib/featured';
 import { copyText, featuredShareText, shareText } from '@/lib/share';
 import { calculatePuzzlePercentile } from '@/lib/supabase';
@@ -84,6 +85,8 @@ interface FeaturedResultsModalProps {
   animate: boolean;
   /** Development only: the day to play as. */
   today?: number;
+  /** The way back to the daily, with the navy wipe. */
+  dailyLink: WipeLinkProps;
   onClose: () => void;
 }
 
@@ -91,7 +94,7 @@ interface FeaturedResultsModalProps {
  * The results card of a finished Featured Case (FEATURED_PLAN.md §6.5). It only reads: the game was saved
  * and sent at the last guess, before this opens.
  */
-export default function FeaturedResultsModal({ featuredCase, guesses, won, stages, animate, today, onClose }: FeaturedResultsModalProps) {
+export default function FeaturedResultsModal({ featuredCase, guesses, won, stages, animate, today, dailyLink, onClose }: FeaturedResultsModalProps) {
   const { case_number, answer, citation, radiopaedia_url, series } = featuredCase;
   const stats = useDisplayFeaturedStatistics(today);
   const [copyState, setCopyState] = useState<keyof typeof COPY_LABELS>('idle');
@@ -176,7 +179,7 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
         <div className="flex flex-col gap-2 animate-reveal" {...appears(6)}>
           <div className="flex justify-center gap-8 pt-1.5 border-t-2 border-bar-line">
             {/* The home page is only fetched when it is opened */}
-            <TextLink tone="amber" href="/" prefetch={false}>
+            <TextLink tone="amber" {...dailyLink} prefetch={false}>
               Daily puzzle
             </TextLink>
             <TextLink tone="purple" href="/archive">

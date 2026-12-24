@@ -50,7 +50,8 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
 - `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics. Once a Featured Case is out, the popup has a switch to its stats
 - `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
-- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button with its dot, the link on the results card and the purple wipe. Without a released case none of it shows
+- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button and the results card's link, both with a dot until the case is finished. Without a released case none of it shows
+- `hooks/useWipeLink.tsx` - The circle that covers the page on the way: purple to the Featured Case, navy and twice as fast back to the daily
 - `hooks/useFeaturedPrompts.ts`, `components/featured/FeaturedPopup.tsx`, `PreviewStrip.tsx` - The popups that tell daily players about the Featured Case: the weekly reminder on arrival, and the one about the Featured Case itself after they close today's results. The Stats popup can turn the reminders off and on. The hook has every rule about who sees one and when. `getCaseIntro()` in `lib/featured.ts` gives them only what is open from the start
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
 - `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
@@ -345,7 +346,7 @@ __tests__/
     LabPanel.test.tsx                  # Lab results card
     SavePage.test.tsx                  # The Save progress page: every step, every failure, focus
     ResultsModal.test.tsx              # Results card and stats popup: numbers, Featured Case switch, Learn More, share text, links
-    featuredLink.test.tsx              # The Featured Case button: name, dot, purple wipe, prefetching
+    featuredLink.test.tsx              # The links between the daily and the Featured Case: name, dot, both wipes, prefetching
     ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
     FeaturedPopup.test.tsx             # Featured Case popups: wording, buttons, the moving strip
     FeaturedResultsModal.test.tsx      # Featured Case results card: numbers, path of stages, share text, credits, countdown
@@ -382,7 +383,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1235 tests across 55 files)
+- **Tests** — `pnpm test` (1238 tests across 55 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -436,7 +437,7 @@ e2e/
     featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
     featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
     featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
-    featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, purple wipe, results card links
+    featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, both wipes, results card links
     featured-popup.spec.ts           # The popups before and after the daily: once, turned off, sizes, first visit, less motion
     featured-recovery.spec.ts        # Lost Featured Cases come back, alone or with the daily's stats
     google-sign-in.spec.ts           # The same page with Google: save, connect, add, combine, cancel, delete and bring back

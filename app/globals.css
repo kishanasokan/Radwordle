@@ -46,7 +46,8 @@
   --purple: #7c4fd0;
   --purple-edge: #4a2a85;
   --case-bar: #5a369f; /* the bar that names the Featured Case */
-  --wipe: #3a1f6b; /* covers the page between the daily and the Featured Case */
+  --wipe: #3a1f6b; /* covers the page on the way to the Featured Case */
+  --wipe-back: #0b1328; /* and on the way back: the daily's --ground, also while the page is still purple */
   --error-edge: #5c2828; /* the button that deletes something */
   --teal: #5fc2a2; /* the path of pictures that are open */
   --graph-won: #4f9179; /* the bar of the game just won */
@@ -120,6 +121,7 @@ html:has(> body > [data-mode='featured']) {
   --color-purple-edge: var(--purple-edge);
   --color-case-bar: var(--case-bar);
   --color-wipe: var(--wipe);
+  --color-wipe-back: var(--wipe-back);
   --color-teal: var(--teal);
   --color-ink: var(--ink);
   --shadow-float: var(--shadow-float);
@@ -303,13 +305,17 @@ body {
   animation: dot 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* On the way to the Featured Case: purple grows from the link until it covers the page */
+/* Between the daily and the Featured Case: a circle grows from the link until it covers the page. It is
+   only scaled up, which stays smooth on a slow phone because nothing is drawn again. */
 @keyframes wipe {
-  from { clip-path: circle(0 at var(--x) var(--y)); }
-  to { clip-path: circle(150% at var(--x) var(--y)); }
+  from { transform: scale(0); }
+  to { transform: scale(var(--cover)); }
 }
 .animate-wipe {
   animation: wipe 550ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.animate-wipe-back {
+  animation: wipe 260ms cubic-bezier(0.5, 0, 0.5, 1) both;
 }
 
 /* The Featured Case opens: the purple over the page fades out */
@@ -319,6 +325,10 @@ body {
 }
 .animate-enter {
   animation: enter 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+/* The daily is back: the navy over it fades out */
+.animate-uncover {
+  animation: enter 140ms ease-out both;
 }
 
 /* The popup about the Featured Case: a strip of square frames, seen one at a time, scrolls through a

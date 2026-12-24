@@ -8,7 +8,7 @@ import { checkAnswer, getDayNumber, MAX_GUESSES } from '@/lib/gameLogic';
 import { puzzleOf } from '@/lib/organSystems';
 import { calculatePuzzlePercentile, getGlobalStats, getPuzzleGuessDistribution, type GlobalStats } from '@/lib/supabase';
 import { useDisplayStatistics } from '@/hooks/useDisplayStatistics';
-import type { FeaturedLinkProps } from '@/hooks/useFeaturedLink';
+import type { FeaturedCardLinkProps } from '@/hooks/useFeaturedLink';
 import { useSound } from '@/hooks/useSound';
 import RandomPuzzleButton from './archive/RandomPuzzleButton';
 import HowYouCompare, { winRate } from './HowYouCompare';
@@ -36,7 +36,7 @@ interface ResultsModalProps {
   puzzleNumber: number;
   isArchive: boolean;
   /** Left out while no Featured Case is out, and then there is no link to it. */
-  featuredLink?: FeaturedLinkProps;
+  featuredLink?: FeaturedCardLinkProps;
   onClose: () => void;
   onCopied: () => void;
 }
