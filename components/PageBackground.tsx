@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 /**
  * PageBackground: a light scan layer for the desktop game pages, so their sides don't look empty.
  * Rulers, R and L, and a short label in each corner, on the flat page colour. A single still layer.
- * Any page under 1330px wide has none.
+ * Any page under 1330px wide has none. The daily has `PhoneScan` on phones.
  *
  * Its colours follow `data-mode`. `featured` is the Featured Case's version: it starts below the
  * purple sub bar, has no curve because the study boxes are there, and its labels never name a kind
