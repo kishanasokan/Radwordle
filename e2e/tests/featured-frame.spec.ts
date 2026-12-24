@@ -5,7 +5,7 @@ import { acceptCookieConsent } from '../fixtures/helpers';
 
 const NAME = 'Radiopaedia Featured Case · #3';
 const PURPLE = 'rgb(20, 11, 40)';
-const NAVY = 'rgb(11, 19, 40)';
+const NAVY = 'rgb(5, 10, 27)';
 
 const pageColor = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 
