@@ -47,7 +47,7 @@ export default function SliceSlider({ slice, count, vertical, onChange, onKeyDow
       }
     >
       <div className={`absolute rounded-full bg-white/30 ${vertical ? 'inset-y-0 left-5 w-1' : 'inset-x-0 top-5 h-1'}`}>
-        <div className="rounded-full bg-[#c4a6f5]" style={vertical ? { height: at } : { width: at, height: '100%' }} />
+        <div className="rounded-full bg-[#c4a6f5] lg:bg-[#e9e4f5]" style={vertical ? { height: at } : { width: at, height: '100%' }} />
         <div
           className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black/60 bg-white"
           style={vertical ? { left: '50%', top: at } : { top: '50%', left: at }}
