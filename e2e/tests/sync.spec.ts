@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { dayKey, longTimePlayer, PLAYER_HASH, savePlayerData } from '../../__tests__/fixtures/playerData';
 import { getDayNumber } from '../../lib/gameLogic';
 import { extractCorrectAnswer, submitGuess, waitForGameLoad } from '../fixtures/helpers';
-import { closeDevices, connect, LAPTOP, openDevice, PHONE, saveProgress, waitAMinute } from '../fixtures/syncDevices';
+import { closeDevices, connect, devicesOf, LAPTOP, openDevice, PHONE, saveProgress, waitAMinute } from '../fixtures/syncDevices';
 
 /**
  * One player with a laptop and a phone (FEATURED_PLAN.md S03). The site saves to a real Postgres inside
@@ -176,7 +176,7 @@ test('a browser that Safari cleared syncs again by itself, with a game it hadnâ€
   expect(await readDay(phone, today - 1)).toMatchObject({ isComplete: true });
   await phone.goto('/sync');
   await expect(phone.getByRole('heading', { name: 'Your progress is saved' })).toBeVisible();
-  await expect(phone.getByRole('listitem')).toHaveCount(1); // still the same device
+  await expect(devicesOf(phone)).toHaveCount(1); // still the same device
 });
 
 test('a cleared browser that got its stats back connects again, and nothing counts twice', async ({ browser }) => {

@@ -42,7 +42,7 @@ describe('Privacy policy', () => {
   it('says what is kept of a Google account', () => {
     render(<PrivacyPage />)
     expect(screen.getByText(/We don’t keep the email address of your Google account, only a shortened form of it/)).toBeInTheDocument()
-    expect(screen.getByText(/a scrambled version of your Google account’s ID/)).toBeInTheDocument()
+    expect(screen.getByText(/for each Google account you use, a scrambled version of its ID/)).toBeInTheDocument()
     expect(screen.getByText(/another cookie remembers that sign-in for up to 15 minutes/)).toBeInTheDocument()
   })
 
