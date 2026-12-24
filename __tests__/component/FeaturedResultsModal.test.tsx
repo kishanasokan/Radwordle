@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FeaturedResultsModal from '@/components/featured/FeaturedResultsModal'
 import type { FeaturedStage } from '@/hooks/useFeaturedGame'
@@ -36,7 +36,8 @@ const stagesOf = ({ clue, series, hints, lab_panels } = CASE): FeaturedStage[] =
     guess: null,
   }))
 
-const props = { featuredCase: CASE, guesses: WON, won: true, stages: stagesOf(), animate: true, today: TODAY, onClose: vi.fn() }
+const dailyLink = { href: '/', onClick: vi.fn((event: React.MouseEvent) => event.preventDefault()) }
+const props = { featuredCase: CASE, guesses: WON, won: true, stages: stagesOf(), animate: true, today: TODAY, dailyLink, onClose: vi.fn() }
 const lost = { ...props, guesses: LOST, won: false }
 
 const number = (label: string) => screen.getByText(label).previousElementSibling?.textContent
@@ -192,7 +193,10 @@ describe('FeaturedResultsModal', () => {
     const fullCase = screen.getByRole('link', { name: 'Full case' })
     expect(fullCase).toHaveAttribute('href', CASE.radiopaedia_url)
     expect(fullCase).toHaveAttribute('target', '_blank')
-    expect(screen.getByRole('link', { name: 'Daily puzzle' })).toHaveAttribute('href', '/')
+    const daily = screen.getByRole('link', { name: 'Daily puzzle' })
+    expect(daily).toHaveAttribute('href', '/')
+    fireEvent.click(daily)
+    expect(dailyLink.onClick).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('link', { name: 'Archive' })).toHaveAttribute('href', '/archive')
   })
 

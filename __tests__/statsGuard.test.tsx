@@ -338,20 +338,25 @@ describe('stats guard', { timeout: 20_000 }, () => {
     })
   })
 
-  it('leaving for the Featured Case, in the middle of a game or from the results card, changes nothing', async () => {
+  it('going to the Featured Case, in the middle of a game or from the results card, and back changes nothing', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     const user = userEvent.setup()
     await visit(daily())
     await guess('Fracture', 6)
     const midGame = await readPlayerData()
-    await user.click(screen.getAllByRole('link', { name: 'Featured Case #3, not played yet' })[0])
+    await user.click(screen.getAllByRole('link', { name: 'Featured Case, not played yet' })[0])
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/featured'))
     expect(await readPlayerData()).toEqual(midGame)
 
     mockPush.mockClear()
     await visit(archive(ARCHIVE_WON_DAY))
-    await user.click(within(screen.getByRole('dialog', { name: 'Game results' })).getByRole('link', { name: 'Featured Case' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Game results' })).getByRole('link', { name: 'Featured Case, not played yet' }))
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/featured'))
+    expect(await readPlayerData()).toEqual(midGame)
+
+    await visit(<FeaturedGame featuredCase={releasedCases(TODAY)[0]} conditions={conditions} />)
+    await user.click(screen.getAllByRole('link', { name: 'Daily puzzle' })[0])
+    await waitFor(() => expect(mockPush).toHaveBeenLastCalledWith('/'))
     expect(await readPlayerData()).toEqual(midGame)
     expect(mockSubmitGameResult).not.toHaveBeenCalled()
   })
