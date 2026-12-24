@@ -198,7 +198,10 @@ describe('stats guard', () => {
 
     expect(await readPlayerData()).toEqual(seeded)
     expect(mockSubmitGameResult).not.toHaveBeenCalled()
-    expect(fetchMock).not.toHaveBeenCalled() // stats recovery must stay idle when there are stats
+    // Stats recovery must stay idle when there are stats. The archive reads its organ systems, once
+    expect(fetchMock.mock.calls.map(([url, init]) => `${init.method} ${new URL(url).pathname}`)).toEqual([
+      'GET /rest/v1/rpc/archive_systems',
+    ])
   })
 
   it('a daily win changes only the daily stats and that day', async () => {

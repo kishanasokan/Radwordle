@@ -7,7 +7,7 @@ import type { ArchiveViewProps } from './ArchiveWeeks';
 /** One of the two totals at the top. */
 function StatTile({ name, played, total, detail, ...rest }: { name: string; played: number; total: number; detail: string; 'data-mode'?: string }) {
   return (
-    <Panel {...rest} className="px-3.5 py-3">
+    <Panel {...rest} className="px-3.5 py-3 low:py-1.5">
       <p className="font-semibold text-[12px] leading-[1.3] text-muted">{name}</p>
       <p className="font-baloo-2 font-extrabold text-[28px] leading-[1.1]">
         {played}
@@ -34,7 +34,7 @@ interface PuzzleCardProps {
 /** Today's daily, or this week's case. */
 function PuzzleCard({ kind, name, dates, outcome, unplayed, href, variant, ...rest }: PuzzleCardProps) {
   return (
-    <Panel card {...rest} className="flex flex-col gap-1 px-3.5 py-3.5 low:py-2.5">
+    <Panel card {...rest} className="flex flex-col gap-1 low:gap-0.5 px-3.5 py-3.5 low:py-2">
       <div className="flex items-center justify-between gap-1">
         <span className="font-semibold text-[12px] text-muted">{kind}</span>
         <span className={`px-1.5 py-[3px] rounded-lg font-bold text-[12px] leading-[1.3] whitespace-nowrap ${outcome ? 'bg-success' : 'bg-warning text-ink'}`}>
@@ -42,13 +42,14 @@ function PuzzleCard({ kind, name, dates, outcome, unplayed, href, variant, ...re
         </span>
       </div>
       <h2 className="font-baloo-2 font-extrabold text-[22px] leading-[1.1]">{name}</h2>
-      <p className="text-[13px] leading-[1.4] text-muted">{dates}</p>
+      {/* A low window has room for one of these lines */}
+      <p className={`text-[13px] leading-[1.4] text-muted ${outcome ? 'low:hidden' : ''}`}>{dates}</p>
       {outcome && (
         <p className="text-[13px] leading-[1.4]">
           {outcome.won ? `Solved in ${outcome.guesses} ${outcome.guesses === 1 ? 'guess' : 'guesses'}` : 'Not solved'}
         </p>
       )}
-      <Button variant={outcome ? 'quiet' : variant} href={href} prefetch={false} className="mt-1.5">
+      <Button variant={outcome ? 'quiet' : variant} href={href} prefetch={false} className="mt-1.5 low:mt-1">
         {outcome ? 'Review' : 'Play'} {name}
       </Button>
     </Panel>
@@ -64,7 +65,7 @@ function LegendItem({ colour, children }: { colour: string; children: ReactNode 
   );
 }
 
-/** The left side of the archive from 1024px: totals, filter, today's puzzle, this week's case and what the colours mean. */
+/** The left side of the archive from 1024px: totals, random puzzle, filter, today's puzzle, this week's case and what the colours mean. */
 export default function ArchiveSidebar({ today, progress, cases, filter, controls }: ArchiveViewProps & { controls: ReactNode }) {
   const latestCase = cases[0];
   const played = progress.days.size;
@@ -72,7 +73,7 @@ export default function ArchiveSidebar({ today, progress, cases, filter, control
 
   return (
     <aside className="flex flex-col gap-3.5 low:gap-2.5 shrink-0 w-[280px] xl:w-[300px] min-[90rem]:w-[320px]">
-      <h1 className="font-baloo-2 font-extrabold text-[36px] leading-none">Archive</h1>
+      <h1 className="font-baloo-2 font-extrabold text-[36px] low:text-[30px] leading-none">Archive</h1>
       <div className="grid grid-cols-2 gap-2.5">
         <StatTile
           name="Daily"

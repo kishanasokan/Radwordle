@@ -12,6 +12,14 @@ vi.mock('next/link', () => ({
   ),
 }))
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+
+// The organ systems never arrive here. ArchiveSystems.test.tsx is about them
+vi.mock('@/lib/archiveSystems', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/archiveSystems')>()),
+  loadDaySystems: () => new Promise(() => {}),
+}))
+
 vi.mock('next/image', () => ({ default: () => null }))
 
 const TODAY = 340 // Friday, December 4, 2026

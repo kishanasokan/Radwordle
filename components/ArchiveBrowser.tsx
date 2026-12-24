@@ -1,13 +1,17 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { NO_PROGRESS, WEEKDAYS, readArchiveProgress } from '@/lib/archive';
+import { getChosenSystem, getDaySystems, getUnfinishedDays, loadDaySystems, setChosenSystem } from '@/lib/archiveSystems';
 import { getDayNumber } from '@/lib/gameLogic';
+import { puzzleOf, type OrganSystem } from '@/lib/organSystems';
 import type { FeaturedArchiveCase } from '@/types/featured';
 import ArchiveFilter, { type Filter } from './archive/ArchiveFilter';
 import ArchiveMonths from './archive/ArchiveMonths';
 import ArchiveSidebar from './archive/ArchiveSidebar';
 import ArchiveWeeks from './archive/ArchiveWeeks';
+import RandomPuzzleButton from './archive/RandomPuzzleButton';
+import SystemChips from './archive/SystemChips';
 import PageHeader from './PageHeader';
 import Button from './ui/Button';
 
@@ -31,7 +35,8 @@ interface View {
 }
 
 // Kept while the site is open, so that playing a few puzzles from March doesn't mean finding March
-// again each time. It isn't saved: the archive writes nothing.
+// again each time. It isn't saved: the archive writes nothing. The chosen organ system is kept in
+// lib/archiveSystems.ts, because the results card uses it too.
 let lastView: View = { filter: 'all', month: null };
 
 interface ArchiveBrowserProps {
@@ -60,19 +65,82 @@ export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) 
     setView(lastView);
   };
 
+  const [systems, setSystems] = useState(getDaySystems);
+  const [systemsFailed, setSystemsFailed] = useState(false);
+  useEffect(() => {
+    if (visit === null) return;
+    let isCurrent = true;
+    loadDaySystems(today).then(
+      (loaded) => {
+        if (!isCurrent) return;
+        setSystems(loaded);
+        setSystemsFailed(false);
+      },
+      (error) => {
+        console.error('Error getting organ systems:', error);
+        if (isCurrent) setSystemsFailed(true);
+      }
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [visit, today]);
+
+  const [system, setSystem] = useState(getChosenSystem);
+  const chooseSystem = (next: OrganSystem | null) => {
+    setChosenSystem(next);
+    setSystem(next);
+  };
+
   const latestCase = cases?.[0];
   // Before the first case there is nothing to choose between
-  const shown = { today, progress, cases: cases ?? [], filter: latestCase ? view.filter : 'daily' as const };
-  const filter = latestCase && <ArchiveFilter value={view.filter} onChange={(filter) => change({ filter })} />;
-  const problem = !cases && (
+  const shown = {
+    today,
+    progress,
+    cases: cases ?? [],
+    filter: latestCase ? view.filter : ('daily' as const),
+    systems,
+    isInSystem: (day: number) => !system || !!systems?.get(day)?.includes(system),
+  };
+  const filter = latestCase && (
+    <ArchiveFilter
+      value={view.filter}
+      onChange={(filter) => {
+        // Only dailies have organ systems
+        if (filter !== 'daily') chooseSystem(null);
+        change({ filter });
+      }}
+    />
+  );
+  const failed = [!cases && 'Featured Cases', systemsFailed && !systems && 'organ systems'].filter(Boolean);
+  const problem = failed.length > 0 && (
     <p className="text-center lg:text-left text-[13px] leading-[1.4] text-muted">
-      The Featured Cases didn’t load. Please try again in a minute.
+      The {failed.join(' and ')} didn’t load. Please try again in a minute.
     </p>
+  );
+  const hasPuzzlesLeft = getUnfinishedDays(today, progress.days, system, systems).length > 0;
+  // Quiet in the sidebar, where today's puzzle is the amber button
+  const randomPuzzle = (variant: 'amber' | 'quiet') => (
+    <RandomPuzzleButton variant={variant} hasPuzzlesLeft={hasPuzzlesLeft}>
+      {`Random ${puzzleOf(system)}`}
+    </RandomPuzzleButton>
+  );
+  // Nothing to choose between when the list failed to load or is empty
+  const chips = !(systems ? systems.size === 0 : systemsFailed) && (
+    <SystemChips
+      systems={systems}
+      days={progress.days}
+      value={system}
+      onChange={(next) => {
+        chooseSystem(next);
+        if (next) change({ filter: 'daily' });
+      }}
+    />
   );
 
   return (
     <div className="actual-size flex flex-col min-h-[100dvh] text-white">
-      <div className="max-lg:sticky top-0 z-[60] bg-bar max-lg:border-b-2 border-bar-line max-lg:[&>header]:border-b-0">
+      <div className="max-lg:sticky top-0 z-[61] bg-bar max-lg:[&>header]:border-b-0">
         <PageHeader
           title="Archive"
           backLabel="Daily puzzle"
@@ -87,7 +155,17 @@ export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) 
             )
           }
         />
-        <div className="lg:hidden flex flex-col gap-2 w-full max-w-[640px] mx-auto px-5 pb-1.5">
+      </div>
+
+      {/* Under 1024px: these scroll away, and the filter below them stays under the title */}
+      <div className="lg:hidden bg-bar">
+        <div className="flex flex-col gap-2.5 w-full max-w-[640px] mx-auto px-5 pb-2.5">
+          {randomPuzzle('amber')}
+          {chips}
+        </div>
+      </div>
+      <div className="lg:hidden sticky top-[calc(63px+env(safe-area-inset-top))] sm:top-[calc(69px+env(safe-area-inset-top))] z-[60] bg-bar border-b-2 border-bar-line">
+        <div className="flex flex-col gap-2 w-full max-w-[640px] mx-auto px-5 pt-px pb-1.5">
           {filter}
           {problem}
           <p className="text-center text-[13px] leading-[1.3] text-muted">
@@ -112,8 +190,10 @@ export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) 
       <ArchiveWeeks {...shown} />
 
       <div className="hidden lg:flex flex-1 gap-5 min-[90rem]:gap-7 w-full max-w-[1680px] mx-auto p-5 low:py-4 min-[90rem]:px-8 not-low:min-[90rem]:py-6">
-        <ArchiveSidebar {...shown} controls={<>{filter}{problem}</>} />
-        <ArchiveMonths {...shown} month={view.month} onMonthChange={(month) => change({ month })} />
+        <ArchiveSidebar {...shown} controls={<>{randomPuzzle('quiet')}{filter}{problem}</>} />
+        <ArchiveMonths {...shown} month={view.month} onMonthChange={(month) => change({ month })}>
+          {chips}
+        </ArchiveMonths>
       </div>
     </div>
   );

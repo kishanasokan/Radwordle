@@ -30,7 +30,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] S05 Google sign-in
 - [x] S06 Privacy page
 - [x] A01 Organ system data (loaded in C17)
-- [ ] A02 Random puzzle and organ systems in the archive
+- [x] A02 Random puzzle and organ systems in the archive
 - [x] D01 Quick speed fixes
 - [x] D02 Tokens and shared parts
 - [x] D03 Sound
@@ -837,6 +837,15 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 - **The list:** `organ_systems.csv`, kept outside the repo in `FEATURED_DATA_DIR`, covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. The `organ_systems` column lists the main system first, separated by `; `. 49 puzzles have two systems. A second system is listed only when that organ is part of the diagnosis itself (pulmonary embolism is Chest and Cardiovascular), not when it is only a cause, a neighbour or a possible complication.
 - A puzzle with no system still appears in the normal archive and in unfiltered random play. `pnpm archive:systems check` lists any that are missing.
 - **In code (A01):** the ten names are in `lib/organSystems.ts`. `load` makes the table the same as the file: it shows what it will add and remove, asks, and stops if the file has a mistake. Anyone can call `archive_systems()`, so A02 fetches it in the browser and keeps it out of the page source (see Spoilers above). Supabase returns at most 1,000 rows at a time, so A02 reads it in pages, as `getAllConditions()` does.
+
+### 10.3 As built (A02)
+- **Where:** the button is in the sidebar above the filters (quiet, because today's puzzle is the amber one there) and at the top of the phone page (amber). The chips are above the calendar from 1024 px, five to a row. Under 1024 px they are one row that scrolls sideways. There the button and chips scroll away with the page, and the filter, totals and weekday names stay under the title.
+- **Choosing:** a system shows only its days. The other days are plain numbers, as unreleased ones are, and weeks with none are left out on phones. Today is always one of the plain numbers, because its system isn't known yet. Tapping the chip again, or going to All or Featured Case, lets go of the system.
+- **Finished days** show their systems on the tile, won or lost, because a lost game has already shown its answer. The tiles use CV, H&N, OB and Endo; screen readers and the pointer get the full names.
+- **Another random puzzle** reads "Another GI puzzle" with a system chosen, because longer names don't fit on a phone with "random" in them.
+- A half-played puzzle isn't finished, so it can come up and continues where it was.
+- The chosen system is kept in memory only, as the filter is, so a reload forgets it. It is not in the address, where a shared link would give it away.
+- **In code:** `lib/archiveSystems.ts` loads the list, remembers the choice and picks the day; `RandomPuzzleButton` is the button for both places. It reads the saved games through `readFinishedDays()` in `lib/archive.ts`, so S03 adds the games of other devices there. While the list is empty (before C17) the chips are left out.
 
 ## 11. Site redesign (chunks D01–D08)
 
