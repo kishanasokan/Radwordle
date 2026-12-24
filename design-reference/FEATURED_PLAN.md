@@ -14,7 +14,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C05 Image viewer
 - [ ] C06 Featured theme and shell
 - [ ] C07 Lab card
-- [ ] C08 Featured guess logic (daily untouched)
+- [x] C08 Featured guess logic (daily untouched)
 - [ ] C09 Featured page, mobile
 - [ ] C10 Featured page, desktop
 - [ ] C11 Saving progress and results
@@ -147,6 +147,8 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
   3. If the stage adds a picture, the viewer switches to it with a 0.34 s crossfade. A hint-only stage leaves the viewer on the picture the player had open.
 - A correct guess ends the game: toast "Correct!", then the results card opens after 900 ms. The 6th wrong guess ends the game the same way.
 - When the game is over, every stage (0–5) is shown, so players can review the whole case.
+- When a stage adds several pictures (17 of the 69 puzzles have such a stage), the viewer switches to the first of them.
+- **In code (C08):** `useFeaturedGame(featuredCase, conditions)` in `hooks/useFeaturedGame.ts` holds the guesses, the open stages and the picture on screen. Its `stages` never contain a locked stage. Its `stage` (0–5) is the number of stages the guesses opened, which is what `featured_results.stages_unlocked` wants. Take captions from `stages`, because a picture's own `caption` can belong to a later stage. Use the case number as the `key` of the component that calls it, so a new case starts a new game. Toasts, sounds and timing are the page's (C09).
 
 ### 3.3 Feedback
 - Every guess is judged only by the daily's `checkAnswer(guess, answer)`, unchanged: `correct`, `partial` or `incorrect`. It compares the wording of the two names. **There are no per-puzzle exceptions**: no list of close, correct or wrong answers. That is Kishan's decision.

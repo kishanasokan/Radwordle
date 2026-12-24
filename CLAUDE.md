@@ -48,6 +48,7 @@ pnpm featured:status         # The next 8 Sundays
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
+- `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Shares only `checkAnswer` with the daily game
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
 ### Puzzle Scheduling System
@@ -270,6 +271,7 @@ __tests__/
     checkMigrations.test.ts            # scripts/check-migrations.mjs
     featuredPuzzles.test.ts            # scripts/featured: reading and checking the puzzle files
     viewer.test.ts                     # Image viewer: moving, zooming, download order
+    useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages
   integration/
     localStorage.test.ts              # All localStorage functions
     api/
