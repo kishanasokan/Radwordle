@@ -39,7 +39,7 @@ async function expectFits(page: Page, popup: Locator) {
   expect(box.y + box.height).toBeLessThanOrEqual(height - 15.5);
   for (const control of await popup.locator('a, button').all()) {
     await control.scrollIntoViewIfNeeded();
-    await expect(control).toBeInViewport({ ratio: 1 });
+    await expect(control).toBeInViewport({ ratio: 0.99 }); // scrolling can stop a fraction of a pixel short
     expect((await control.boundingBox())!.height).toBeGreaterThan(43.5);
   }
   const sideways = await popup.evaluate((e) => [...e.querySelectorAll('p, h2, a, button')].filter((x) => x.scrollWidth > x.clientWidth + 1).length);
