@@ -138,7 +138,6 @@ async function connect(
     playerHash,
     guessTimeLeftOut: onlySaved ? statistics.guessTime : NOTHING.guessTime,
     settled,
-    refused: [],
     syncedAt: Date.now(),
     saved: received.copy,
   });

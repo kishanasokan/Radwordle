@@ -25,11 +25,12 @@ const KEEPALIVE_LENGTH = 60_000;
 const open = new Map<string, SentGame>();
 /** Games finished on this page, in case the storage was too full to keep them. */
 const finishedHere = new Map<string, SentGame>();
-/** Unfinished games that the server refused. */
-const refusedOpen = new Set<string>();
+/** Games that the server refused. They still count on this device, and the next visit tries them once more. */
+const refused = new Set<string>();
 
 const openKey = (game: SentGame) => `${game.mode} ${numberOf(game)}`;
-const versionKey = (game: SentGame) => `${openKey(game)} ${game.guessCount}`;
+/** For a finished game, `logged` is its key in the play log. */
+const sentKey = ({ game, logged }: { game: SentGame; logged?: string }) => logged ?? `${openKey(game)} ${game.guessCount}`;
 
 /** A game that was opened with guesses in it, or has a new one. */
 function noteGame(game: SentGame, isNews: boolean) {
@@ -147,12 +148,12 @@ export async function complete(reply: Reply | null, asked: number, copy: SavedPr
   }
 }
 
-/** What the server doesn't have yet. `logged` is the game's key in the play log, if it is finished. */
+/** What the server doesn't have yet. */
 function getGamesToSend(connection: Connection): { game: SentGame; logged?: string }[] {
-  const { refused, saved } = connection;
+  const { saved } = connection;
   const finished = getUnsentGames(connection).flatMap((entry) => {
     const logged = logKey(entry);
-    const game = refused.includes(logged) ? null : (finishedHere.get(logged) ?? loggedToSend(entry));
+    const game = finishedHere.get(logged) ?? loggedToSend(entry);
     return game ? [{ game, logged }] : [];
   });
   const isKnown = (game: SentGame) =>
@@ -162,8 +163,8 @@ function getGamesToSend(connection: Connection): { game: SentGame; logged?: stri
         (other.mode === 'featured') === (game.mode === 'featured') &&
         (other.finished || other.guessCount >= game.guessCount)
     );
-  const unfinished = [...open.values()].filter((game) => !refusedOpen.has(versionKey(game)) && !isKnown(game));
-  return [...finished, ...unfinished.map((game) => ({ game }))];
+  const unfinished = [...open.values()].filter((game) => !isKnown(game)).map((game) => ({ game }));
+  return [...finished, ...unfinished].filter((sent) => !refused.has(sentKey(sent)));
 }
 
 let lastTry = 0;
@@ -192,11 +193,10 @@ async function exchange(): Promise<boolean> {
   }
   if (!received) return false;
 
-  const refused = toSend.filter((_, i) => (reply!.body as Partial<SentAnswer>).refused?.includes(i));
-  for (const { game, logged } of refused) if (!logged) refusedOpen.add(versionKey(game));
+  toSend.filter((_, i) => (reply!.body as Partial<SentAnswer>).refused?.includes(i)).forEach((sent) => refused.add(sentKey(sent)));
   const saved = received.isNewStart ? received.copy : mergeProgress(current.saved, received.copy);
   placeGames(saved.games, current.playerHash);
-  saveConnection({ ...current, saved, syncedAt: Date.now(), refused: [...current.refused, ...refused.flatMap(({ logged }) => logged ?? [])] });
+  saveConnection({ ...current, saved, syncedAt: Date.now() });
   return true;
 }
 

@@ -10,7 +10,7 @@ export const numberOf = (game: SavedGame | SentGame) => (game.mode === 'featured
 // The copy of what is saved only changes when the server has answered
 let last: { games: SavedGame[]; playerHash: string; results: Set<string> } | null = null;
 
-/** Games finished since this device connected that the server doesn't have yet, or refused. */
+/** Games finished since this device connected that the server doesn't have. */
 export function getUnsentGames({ saved: { games }, playerHash, settled }: Connection): LoggedGame[] {
   if (last?.games !== games || last.playerHash !== playerHash) {
     const own = games.filter((game) => game.finished && game.playerHash === playerHash);

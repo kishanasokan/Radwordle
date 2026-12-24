@@ -21,8 +21,6 @@ export interface Connection {
   guessTimeLeftOut: { seconds: number; guesses: number };
   /** Games that were in the play log when the device connected, by logKey(). They came along then, or were left out. */
   settled: string[];
-  /** Games the server refused, which it always will. They still count on this device. */
-  refused: string[];
   /** When the server last answered, by this device's clock. */
   syncedAt: number;
   /** The last copy of everything that is saved. */
