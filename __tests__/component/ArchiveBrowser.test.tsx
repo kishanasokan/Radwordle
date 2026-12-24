@@ -122,6 +122,17 @@ describe('the list of weeks', () => {
       ['/featured/9', 'Radiopaedia Featured Case · #9Play'],
     ])
   })
+
+  it('gives a missed case the dark middle of an unplayed daily', () => {
+    show()
+    const links = screen.getAllByRole('link', { name: /Radiopaedia Featured Case( ·|) #10\b/ })
+    expect(links.length).toBeGreaterThanOrEqual(2)
+    for (const link of links) {
+      expect(link).toHaveClass('border-purple', 'bg-panel')
+      expect(link).not.toHaveClass('bg-case-bar')
+    }
+    expect(phone().getByRole('link', { name: /Featured Case · #9/ })).toHaveClass('bg-case-bar')
+  })
 })
 
 describe('the sidebar', () => {
