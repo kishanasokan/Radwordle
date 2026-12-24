@@ -6,7 +6,7 @@
  * The browser tests use `pnpm dev:fake`. It answers the site's reads with invented puzzles, for
  * the server-rendered pages as well as the browser. Nothing is stored or sent anywhere.
  *
- * - A finished game may be sent to `game_results`: it is accepted and thrown away.
+ * - A finished game may be sent to `game_results` or `featured_results`: it is accepted and thrown away.
  * - Every other write is refused.
  * - In the browser tests it is also the browser's proxy, so a request to any address outside this
  *   machine ends here.
@@ -124,7 +124,15 @@ const TABLES = {
   game_stats_guess_distribution_by_puzzle: puzzles.flatMap((p) =>
     guessRows.map((row) => ({ puzzle_number: p.puzzle_number, ...row }))
   ),
+  // The invented Featured Cases themselves are in __tests__/fixtures/featured/cases.ts
+  featured_stats_by_case: [1, 2, 3].map((n) => ({ case_number: n, times_played: 100, wins: 80, win_rate: 80 })),
+  featured_guess_distribution_by_case: [1, 2, 3].flatMap((n) =>
+    [5, 15, 25, 20, 10, 5].map((wins, i) => ({ case_number: n, guess_count: i + 1, wins }))
+  ),
 };
+
+/** Where the site may add a finished game. */
+const RESULTS = ['game_results', 'featured_results'];
 
 const NOT_FILTERS = new Set(['select', 'order', 'limit', 'offset', 'columns']);
 
@@ -174,7 +182,7 @@ export function createFakeSupabase() {
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
     const isRead = req.method === 'GET' || req.method === 'HEAD';
     if (!isRead) {
-      if (req.method === 'POST' && table === 'game_results') return reply(201);
+      if (req.method === 'POST' && RESULTS.includes(table)) return reply(201);
       return refuse(`write: ${req.method} ${url.pathname}`);
     }
 

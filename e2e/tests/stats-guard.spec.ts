@@ -17,8 +17,6 @@ import { getDayNumber } from '../../lib/gameLogic';
  * The stats guard in a real browser: a long-time player uses the whole site, and every key they
  * already had must stay the same, byte for byte, unless that step is the daily or archive game that
  * updates it. __tests__/statsGuard.test.tsx checks the exact new values.
- *
- * /featured pages may answer 404 until they are built. The guard must pass either way.
  */
 
 const PAGES = ['/', '/archive', '/featured', '/featured/1', '/about', '/privacy', '/install'];
@@ -177,13 +175,27 @@ for (const { device, viewport } of [
         return player;
       });
 
+      await test.step('finishing a Featured Case changes nothing the daily has', async () => {
+        await page.goto('/featured');
+        await guess(page, 'Femoral fracture');
+        await guess(page, 'Invented diagnosis alpha');
+        await expect(page.getByRole('dialog', { name: 'Featured Case results' })).toBeVisible();
+        await expect.poll(() => writes.length).toBe(3);
+
+        await expectUnchanged(page, afterArchive);
+        const ownKeys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('radiordle_featured_')));
+        expect(ownKeys.sort()).toEqual(['radiordle_featured_case_3', 'radiordle_featured_statistics']);
+        expect(new URL(writes[2].url).pathname).toBe('/rest/v1/featured_results');
+        expect(writes[2].body).toMatchObject({ case_number: 3, won: true, guess_count: 2, player_hash: PLAYER_HASH });
+      });
+
       await test.step('visiting every page and popup again changes nothing', async () => {
         for (const path of PAGES) await visit(page, path);
         await page.goto('/');
         await page.getByRole('dialog', { name: 'Game results' }).getByRole('button', { name: 'Close' }).click();
         await openAndClosePopups(page, isPhone);
         await expectUnchanged(page, afterArchive);
-        expect(writes).toHaveLength(2);
+        expect(writes).toHaveLength(3);
       });
     });
   });

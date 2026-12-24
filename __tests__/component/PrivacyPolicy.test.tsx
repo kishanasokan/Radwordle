@@ -30,6 +30,7 @@ describe('Privacy policy', () => {
   it('says that finished games are sent with a player ID', () => {
     render(<PrivacyPage />)
     expect(screen.getByText(/When you finish a game, the result is sent to our database with a random player ID/)).toBeInTheDocument()
+    expect(screen.getByText(/When you finish a daily, archive or Featured Case game/)).toBeInTheDocument()
     expect(screen.queryByText(/never leaves your device/)).not.toBeInTheDocument()
   })
 

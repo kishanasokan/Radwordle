@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FEATURED_GUESSES, useFeaturedGame, type FeaturedGuess } from '@/hooks/useFeaturedGame';
+import { FEATURED_GUESSES, useFeaturedGame } from '@/hooks/useFeaturedGame';
 import { useSound } from '@/hooks/useSound';
-import { startIndex } from '@/lib/featuredImages';
 import type { Condition } from '@/lib/supabase';
-import type { FeaturedCase, FeaturedSeries } from '@/types/featured';
+import type { FeaturedCase, FeaturedGuess, FeaturedSeries } from '@/types/featured';
 import Button from '../ui/Button';
 import SoundButton from '../ui/SoundButton';
 import ClueList from './ClueList';
@@ -41,6 +40,10 @@ interface FeaturedGameProps {
   notice?: string;
   /** Where the images are, when not at the site's own address. */
   imageBase?: string;
+  /** Development only: the day to play as. */
+  today?: number;
+  /** A case that isn't out yet. The game isn't saved or sent. */
+  preview?: boolean;
 }
 
 /**
@@ -50,18 +53,18 @@ interface FeaturedGameProps {
  * clues scroll between them. From 640px the page itself scrolls. From 1024px there are two columns, and
  * the whole case fits the window.
  */
-export default function FeaturedGame({ featuredCase, conditions, notice, imageBase }: FeaturedGameProps) {
+export default function FeaturedGame({ featuredCase, conditions, notice, imageBase, today, preview }: FeaturedGameProps) {
   const { case_number, series, answer, citation, radiopaedia_url } = featuredCase;
-  const { guesses, won, over, stage, stages, picture, isOpen, isNew, isGuessed, submitGuess, showPicture } = useFeaturedGame(
-    featuredCase,
-    conditions
-  );
+  const { guesses, resumedGuesses, won, over, stage, stages, picture, slice, isOpen, isNew, isGuessed, submitGuess, showPicture, showSlice } =
+    useFeaturedGame(featuredCase, conditions, { today, preview });
   const { play } = useSound();
-  /** The image each stack was left on, by picture number. */
-  const [slices, setSlices] = useState<Record<number, number>>({});
   const [fullScreen, setFullScreen] = useState(false);
   const [toast, setToast] = useState<FeaturedGuess['result'] | null>(null);
-  const [showResults, setShowResults] = useState(false);
+  // A case finished on an earlier visit opens on its results, as the daily does
+  const [resultsOpened, setResultsOpened] = useState<boolean | null>(null);
+  const showResults = resultsOpened ?? (over && guesses.length === resumedGuesses);
+  /** Whether a guess of this visit opened the stage. What a saved game had open already stays still. */
+  const isJustOpened = (order: number) => guesses.length > resumedGuesses && order > resumedGuesses;
 
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hintSoundTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -80,7 +83,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
     clearTimeout(resultsTimer.current);
     setToast(null);
     setFullScreen(false); // it would lie over the results
-    setShowResults(true);
+    setResultsOpened(true);
     play('results');
   };
 
@@ -113,8 +116,8 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
 
   const viewer = picture && {
     series: picture,
-    slice: slices[picture.picture_no] ?? startIndex(picture),
-    onSliceChange: (slice: number) => setSlices((before) => ({ ...before, [picture.picture_no]: slice })),
+    slice,
+    onSliceChange: showSlice,
     imageBase,
   };
   const openPictures = series.filter((other) => isOpen(other.stage_order));
@@ -142,7 +145,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
             {picture && viewer && (
               <>
                 <div className="flex-shrink-0 mb-2.5 keyboard:hidden lg:hidden">
-                  <PicturePath series={series} current={picture} isOpen={isOpen} onPick={pick} animate={guesses.length > 0} />
+                  <PicturePath series={series} current={picture} isOpen={isOpen} isJustOpened={isJustOpened} onPick={pick} />
                 </div>
                 {/* 5:4 across the page. On a low screen it gives up some height, so a clue still has room below it */}
                 <div
@@ -154,7 +157,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
                   <PictureViewer {...viewer} ring={guesses.at(-1)?.result} onExpand={() => setFullScreenWithTap(true)} />
                 </div>
                 <div className="max-lg:hidden">
-                  <StudyRow series={series} current={picture} isOpen={isOpen} isNew={isNew} onPick={pick} animate={guesses.length > 0} />
+                  <StudyRow series={series} current={picture} isOpen={isOpen} isJustOpened={isJustOpened} isNew={isNew} onPick={pick} />
                 </div>
               </>
             )}
@@ -184,7 +187,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
               {notice && <p className="max-lg:hidden text-right text-[14px] font-semibold leading-[1.2] text-muted">{notice}</p>}
             </div>
 
-            <ClueList stages={stages} guessCount={guesses.length} over={over} />
+            <ClueList stages={stages} guessCount={guesses.length} resumedGuesses={resumedGuesses} over={over} />
 
             {/* On desktop it stays as tall as the guess bar when the case ends, so the clues don't move */}
             <footer
@@ -252,7 +255,7 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
             won={won}
             onClose={() => {
               play('tap');
-              setShowResults(false);
+              setResultsOpened(false);
             }}
           />,
           document.body

@@ -4,7 +4,7 @@ import { getAllConditions } from '@/lib/supabase';
 
 /**
  * Plays an uploaded case before it is out: /featured/preview/1, or /featured/preview/c037. It works only
- * on a development server, and reads the local database unless ?live=1 is added.
+ * on a development server, and reads the local database unless ?live=1 is added. The game isn't saved or sent.
  */
 export default async function FeaturedPreviewPage({
   params,
@@ -27,5 +27,5 @@ export default async function FeaturedPreviewPage({
   if (!conditions.some(({ name }) => name.trim().toLowerCase() === answer.trim().toLowerCase())) {
     conditions.push({ id: 'preview-answer', name: answer, category: '', aliases: null });
   }
-  return <FeaturedGame featuredCase={previewCase} conditions={conditions} notice="Preview, not out yet" />;
+  return <FeaturedGame featuredCase={previewCase} conditions={conditions} notice="Preview, not out yet" preview />;
 }

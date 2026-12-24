@@ -9,6 +9,8 @@ interface ClueListProps {
   /** The open stages, oldest first, as useFeaturedGame gives them. */
   stages: FeaturedStage[];
   guessCount: number;
+  /** How many of the guesses a saved game already had. Their bubbles stay still. */
+  resumedGuesses: number;
   over: boolean;
 }
 
@@ -55,6 +57,9 @@ function announce(stage: FeaturedStage): string {
 /** The stage to look at: the one being guessed from, or the last guess once the game is over. */
 const getNewest = ({ guessCount, over }: ClueListProps) => (over ? guessCount - 1 : guessCount);
 
+/** Whether a guess of this visit coloured or opened the bubble. */
+const isNewBubble = ({ guessCount, resumedGuesses }: ClueListProps, order: number) => guessCount > resumedGuesses && order >= resumedGuesses;
+
 /** Under 1024px: newest first, and only the stages that have something to show. */
 function OpenClues(props: ClueListProps) {
   const { stages, guessCount, over } = props;
@@ -88,7 +93,7 @@ function OpenClues(props: ClueListProps) {
           marker={stage.order + 1}
           label={`Clue ${stage.order + 1}`}
           guess={stage.guess?.name.trim()}
-          animate={guessCount > 0}
+          animate={isNewBubble(props, stage.order)}
           // Beside a tall lab card, the number and the icon stay at the top
           className={`flex-shrink-0 ${stage.labPanels.length ? 'items-start!' : ''}`}
         >
@@ -140,7 +145,7 @@ function AllClues(props: ClueListProps) {
             marker={order + 1}
             label={`Clue ${order + 1}`}
             guess={stage?.guess?.name.trim()}
-            animate={guessCount > 0}
+            animate={isNewBubble(props, order)}
             className={state === 'empty' ? 'min-h-10! py-0!' : `low:py-1! ${stage?.labPanels.length ? 'items-start! py-2.5!' : ''}`}
           >
             {stage && <StageContent stage={stage} />}
@@ -156,13 +161,13 @@ function AllClues(props: ClueListProps) {
  * §6.3, §6.4). Phones and desktops order them differently, so each has its own list, and only one shows.
  */
 export default function ClueList(props: ClueListProps) {
-  const { stages, guessCount, over } = props;
+  const { stages, guessCount, resumedGuesses, over } = props;
   return (
     <>
       <OpenClues {...props} />
       <AllClues {...props} />
       <p className="sr-only" aria-live="polite">
-        {guessCount > 0 && !over && announce(stages[getNewest(props)])}
+        {guessCount > resumedGuesses && !over && announce(stages[getNewest(props)])}
       </p>
     </>
   );

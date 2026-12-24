@@ -6,16 +6,16 @@ interface PicturePathProps {
   /** The picture on screen. */
   current: FeaturedSeries;
   isOpen: (stage: number) => boolean;
+  /** Whether a stage opened just now. Its dots pop. */
+  isJustOpened: (stage: number) => boolean;
   onPick: (picture: FeaturedSeries) => void;
-  /** Plays the animation of a dot that opens. */
-  animate: boolean;
 }
 
 /**
  * The case's pictures as steps on a line, under 1024px (FEATURED_PLAN.md §6.3). A locked one shows only
  * a lock: its name would be a hint.
  */
-export default function PicturePath({ series, current, isOpen, onPick, animate }: PicturePathProps) {
+export default function PicturePath({ series, current, isOpen, isJustOpened, onPick }: PicturePathProps) {
   const lastOpen = series.findLastIndex((picture) => isOpen(picture.stage_order));
   // The line goes from the middle of the first step to the middle of the last
   const inset = `${50 / series.length}%`;
@@ -49,7 +49,7 @@ export default function PicturePath({ series, current, isOpen, onPick, animate }
                   {open ? (
                     <span
                       className={
-                        `rounded-full transition-colors ${animate && picture.stage_order > 0 ? 'animate-dot' : ''} ` +
+                        `rounded-full transition-colors ${isJustOpened(picture.stage_order) ? 'animate-dot' : ''} ` +
                         (isCurrent ? 'size-3 bg-amber ring-3 ring-amber/35' : 'size-2.5 bg-teal')
                       }
                     />
