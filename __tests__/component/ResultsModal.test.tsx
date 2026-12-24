@@ -132,6 +132,23 @@ describe('ResultsModal', () => {
     Reflect.deleteProperty(navigator, 'share')
   })
 
+  it('ends with the way to the archive, and to the Featured Case once one is out', async () => {
+    const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault())
+    render(<ResultsModal {...props} featuredLink={{ href: '/featured', prefetch: false, onClick }} />)
+    const links = screen.getAllByRole('link').slice(-2)
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Featured Case', '/featured'],
+      ['Archive', '/archive'],
+    ])
+    await userEvent.click(links[0])
+    expect(onClick).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    render(<ResultsModal {...props} />)
+    expect(screen.queryByRole('link', { name: 'Featured Case' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Archive' })).toHaveAttribute('href', '/archive')
+  })
+
   it('says that an archive game does not count', () => {
     render(<ResultsModal {...props} isArchive />)
     expect(screen.getByText('Archive puzzles are not included in your statistics.')).toBeInTheDocument()

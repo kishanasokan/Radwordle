@@ -99,11 +99,30 @@ const puzzles = Array.from({ length: DAYS }, (_, day) => ({
   created_at: '2026-01-01T00:00:00Z',
 }));
 
+// The dev server shows the invented Featured Cases of __tests__/fixtures/featured/cases.ts instead. This
+// one is for the production build (page-speed.spec.ts), which leaves those out.
+const easternDate = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const today = (Date.parse(easternDate) - EPOCH) / MS_PER_DAY;
+const featuredCase = {
+  id: 'case-1',
+  case_number: 1,
+  release_day: today - ((today + 1) % 7), // this week's Sunday: day 6 was one
+  status: 'scheduled',
+  answer: ANSWERS[0],
+  clue_vignette: 'broad',
+  vignette_broad: 'An invented patient has invented symptoms.',
+  vignette_narrow: 'An invented patient has invented symptoms and more.',
+  radiopaedia_rid: 900001,
+  citation: 'Invented case for browser tests',
+  series: [{ id: 'picture-1', picture_no: 1, label: 'XR', kind: 'single', stage_order: 0, storage_prefix: 'invented', slice_count: 1, width: 768, height: 768 }],
+  hints: [],
+  lab_panels: [],
+};
+
 // Each day has the next of the ten systems, and every seventh day a second one. Every eleventh has none.
 const SYSTEMS = ['Chest', 'Cardiovascular', 'Neuro', 'Head and neck', 'GI', 'GU', 'OB/GYN', 'Breast', 'MSK', 'Endocrine'];
-const TODAY = Math.floor((Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })) - EPOCH) / MS_PER_DAY);
 const archiveSystems = puzzles
-  .slice(0, TODAY)
+  .slice(0, today)
   .flatMap(({ puzzle_number }, day) =>
     (day % 11 === 0 ? [] : day % 7 === 0 ? [day, day + 1] : [day]).map((n) => ({ day_number: day, puzzle_number, system: SYSTEMS[n % 10] }))
   );
@@ -133,7 +152,7 @@ const TABLES = {
   game_stats_guess_distribution_by_puzzle: puzzles.flatMap((p) =>
     guessRows.map((row) => ({ puzzle_number: p.puzzle_number, ...row }))
   ),
-  // The invented Featured Cases themselves are in __tests__/fixtures/featured/cases.ts
+  featured_cases: [featuredCase],
   featured_stats_by_case: [1, 2, 3].map((n) => ({ case_number: n, times_played: 100, wins: 80, win_rate: 80 })),
   featured_guess_distribution_by_case: [1, 2, 3].flatMap((n) =>
     [5, 15, 25, 20, 10, 5].map((wins, i) => ({ case_number: n, guess_count: i + 1, wins }))
@@ -148,16 +167,23 @@ const RESULTS = ['game_results', 'featured_results'];
 
 const NOT_FILTERS = new Set(['select', 'order', 'limit', 'offset', 'columns']);
 
+const FILTERS = {
+  eq: (value, wanted) => String(value) === wanted,
+  lte: (value, highest) => Number(value) <= Number(highest),
+  in: (value, list) => list.slice(1, -1).split(',').includes(String(value)),
+};
+
 /** The rows a PostgREST-style address asks for. Throws on a filter it doesn't know. */
 function selectRows(rows, params) {
   let result = rows;
   for (const [column, condition] of params) {
-    if (NOT_FILTERS.has(column)) continue;
-    if (!condition.startsWith('eq.')) {
-      throw new Error(`fakeSupabase.mjs only knows "eq" filters, got ${column}=${condition}`);
+    // "hints.stage_order" is about the parts of a row, which come as they are
+    if (NOT_FILTERS.has(column) || column.includes('.')) continue;
+    const [, name, wanted] = condition.match(/^(\w+)\.(.*)$/) ?? [];
+    if (!Object.hasOwn(FILTERS, name ?? '')) {
+      throw new Error(`fakeSupabase.mjs doesn't know this filter: ${column}=${condition}`);
     }
-    const wanted = condition.slice('eq.'.length);
-    result = result.filter((row) => String(row[column]) === wanted);
+    result = result.filter((row) => FILTERS[name](row[column], wanted));
   }
   const offset = Number(params.get('offset') ?? 0);
   const limit = params.has('limit') ? Number(params.get('limit')) : result.length;
