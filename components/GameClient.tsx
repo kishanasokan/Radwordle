@@ -339,6 +339,7 @@ export default function GameClient({
             isWon={gameState.isWon}
             guessCount={gameState.guesses.length}
             guesses={gameState.guesses}
+            guessResults={gameState.guessResults}
             correctAnswer={correctAnswer}
             citation={citation}
             learnLink={learnLink}

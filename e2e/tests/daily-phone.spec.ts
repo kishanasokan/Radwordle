@@ -98,6 +98,20 @@ for (const { width, height, withKeyboard } of PHONES) {
       await expect(results(page)).toBeVisible();
     });
 
+    test('guesses take no room from the hints', async ({ page }) => {
+      await open(page);
+      for (const [i, name] of WRONG.slice(0, 3).entries()) {
+        await submitGuess(page, name);
+        await expect(bubbles(page)).toHaveCount(i + 2);
+        // The guesses and the first bubble are for screen readers only
+        const heights = await page.locator('ol > li').evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight));
+        expect(heights.filter((h) => h > 1)).toHaveLength(i + 1);
+        for (const guess of await page.getByText(/^You guessed /).all()) {
+          expect((await guess.boundingBox())!.height).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+
     test('a refresh in the middle of a game', async ({ page }) => {
       await open(page);
       for (const name of WRONG.slice(0, 3)) await submitGuess(page, name);

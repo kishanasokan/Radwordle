@@ -1,7 +1,7 @@
 /**
  * Gives every uploaded case its Sunday and number, from its week in puzzles.json.
  *
- *   pnpm featured:schedule --start 2027-01-17 [--live]
+ *   pnpm featured:schedule --start 2027-01-03 [--live]
  *
  * It shows the list and asks before saving. A case that is already out never moves.
  */
@@ -16,7 +16,7 @@ const LABELS = { out: 'already out', same: 'no change', new: 'NEW', moved: 'MOVE
 
 void run(async () => {
   const { live, values } = readArguments(['start']);
-  if (!values.start) throw new PuzzleFileError('Give the Sunday of week 1, such as --start 2027-01-17.');
+  if (!values.start) throw new PuzzleFileError('Give the Sunday of week 1, such as --start 2027-01-03.');
   const start = parseSunday(values.start);
   const db = createCaseDatabase(await openDatabase(live));
 

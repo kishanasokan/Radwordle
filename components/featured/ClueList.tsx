@@ -82,7 +82,7 @@ function OpenClues(props: ClueListProps) {
       aria-label="Clues and guesses, newest first"
       // The sides are wider than the bubbles, so one that nudges sideways isn't cut off
       className={
-        'relative flex flex-col gap-2.5 flex-1 min-h-[108px] keyboard:min-h-[62px] -mx-2.5 px-2.5 pb-4 overflow-x-hidden overflow-y-auto max-sm:overscroll-contain ' +
+        'relative flex flex-col gap-2.5 flex-1 min-h-[126px] keyboard:min-h-[62px] -mx-2.5 px-2.5 pb-4 overflow-x-hidden overflow-y-auto max-sm:overscroll-contain ' +
         '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-none sm:min-h-0 sm:overflow-visible lg:hidden'
       }
     >
@@ -93,7 +93,7 @@ function OpenClues(props: ClueListProps) {
           marker={stage.order + 1}
           label={`Clue ${stage.order + 1}`}
           guess={stage.guess?.name.trim()}
-          // The colour and the icon say how it went, and GuessBar lists the names
+          // The colour and the icon say how it went, and GuessBar's list marks the names already guessed
           hideGuessOnPhones={!isEmpty(stage)}
           animate={isNewBubble(props, stage.order)}
           // Beside a tall lab card, the number and the icon stay at the top
