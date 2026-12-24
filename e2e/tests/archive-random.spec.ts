@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { getInput, getSubmitButton, waitForGameLoad } from '../fixtures/helpers';
+import { chooseSystem, getInput, getSubmitButton, systemField, waitForGameLoad } from '../fixtures/helpers';
 import { FAKE_SUPABASE_URL } from '../fixtures/fakeSupabaseAddress';
 import { dayKey, longTimePlayer, readPlayerData, savePlayerData, type PlayerData } from '../../__tests__/fixtures/playerData';
 import { getDayNumber } from '../../lib/gameLogic';
@@ -20,11 +20,10 @@ async function open(page: Page): Promise<PlayerData> {
   const player = longTimePlayer(today);
   await page.evaluate(savePlayerData, player);
   await page.goto('/archive');
-  await expect(chip(page, 'Endocrine')).toBeEnabled();
+  await expect(page.locator('button[aria-label^="Endocrine, "]')).toBeEnabled();
   return player;
 }
 
-const chip = (page: Page, name: string) => page.locator(`button[aria-label^="${name}, "]:visible`);
 const button = (page: Page, name: string) => page.locator(`button:has-text("${name}"):visible`);
 const dayOf = (page: Page) => Number(new URL(page.url()).pathname.match(/^\/archive\/(\d+)$/)?.[1]);
 
@@ -46,7 +45,7 @@ for (const { device, viewport } of [
       const finishedBefore = new Set(Object.keys(before.localStorage));
       const cardiovascular = await getDaysOf('Cardiovascular');
 
-      await chip(page, 'Cardiovascular').click();
+      await chooseSystem(page, 'Cardiovascular');
       await button(page, 'Random cardiovascular puzzle').click();
       await page.waitForURL(/\/archive\/\d+$/);
       await waitForGameLoad(page);
@@ -86,14 +85,18 @@ for (const { device, viewport } of [
       const saved = await page.evaluate((keys) => keys.map((key) => JSON.parse(localStorage.getItem(key)!).guesses.length), [dayKey(first), dayKey(second)]);
       expect(saved).toEqual([1, 1]);
 
-      // On the way back it is still chosen, and in view
+      // On the way back it is still chosen
       await page.goBack();
       await page.waitForURL(`/archive/${first}`);
       await page.goBack();
-      await expect(chip(page, 'Cardiovascular')).toHaveAttribute('aria-pressed', 'true');
-      await expect(chip(page, 'Cardiovascular')).toBeInViewport({ ratio: 1 });
+      if (device === 'phone') {
+        await expect(systemField(page)).toHaveText(/Cardiovascular$/);
+        await systemField(page).click();
+      }
+      const option = page.locator('button[aria-label^="Cardiovascular, "]:visible');
+      await expect(option).toHaveAttribute('aria-pressed', 'true');
       const finished = cardiovascular.filter((day) => day === first || JSON.parse(before.localStorage[dayKey(day)] ?? '{}').isComplete);
-      await expect(chip(page, 'Cardiovascular')).toContainText(`${finished.length}/${cardiovascular.length}`);
+      await expect(option).toContainText(`${finished.length}/${cardiovascular.length}`);
     });
   });
 }

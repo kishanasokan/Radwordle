@@ -1,6 +1,6 @@
 import { getDayNumber } from './gameLogic';
 import { readFinishedDays } from './archive';
-import type { OrganSystem } from './organSystems';
+import { ORGAN_SYSTEMS, type OrganSystem } from './organSystems';
 
 /**
  * Organ systems and random puzzles in the archive (FEATURED_PLAN.md §10).
@@ -50,6 +50,21 @@ export async function loadDaySystems(today: number): Promise<DaySystems> {
   }
   loaded = { today, systems };
   return systems;
+}
+
+export type SystemProgress = ReadonlyMap<OrganSystem, { finished: number; total: number }>;
+
+/** How many days each system has, and how many of them are finished. All zero until the list is loaded. */
+export function countBySystem(systems: DaySystems | undefined, finished: Pick<ReadonlySet<number>, 'has'>): SystemProgress {
+  const counts = new Map(ORGAN_SYSTEMS.map((system) => [system, { finished: 0, total: 0 }]));
+  systems?.forEach((names, day) => {
+    for (const name of names) {
+      const count = counts.get(name)!;
+      count.total += 1;
+      if (finished.has(day)) count.finished += 1;
+    }
+  });
+  return counts;
 }
 
 /** The past days, never today, that the player hasn't finished. With a system, only its days. */

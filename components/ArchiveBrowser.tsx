@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { NO_PROGRESS, WEEKDAYS, readArchiveProgress } from '@/lib/archive';
-import { getChosenSystem, getDaySystems, getUnfinishedDays, loadDaySystems, setChosenSystem } from '@/lib/archiveSystems';
+import { countBySystem, getChosenSystem, getDaySystems, getUnfinishedDays, loadDaySystems, setChosenSystem } from '@/lib/archiveSystems';
 import { subscribeToFeaturedRestores } from '@/lib/featuredStorage';
 import { getDayNumber } from '@/lib/gameLogic';
 import { puzzleOf, type OrganSystem } from '@/lib/organSystems';
@@ -14,6 +14,7 @@ import ArchiveSidebar from './archive/ArchiveSidebar';
 import ArchiveWeeks from './archive/ArchiveWeeks';
 import RandomPuzzleButton from './archive/RandomPuzzleButton';
 import SystemChips from './archive/SystemChips';
+import SystemList from './archive/SystemList';
 import PageHeader from './PageHeader';
 import Button from './ui/Button';
 
@@ -108,7 +109,6 @@ export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) 
     progress,
     cases: cases ?? [],
     filter: latestCase ? view.filter : ('daily' as const),
-    systems,
     isInSystem: (day: number) => !system || !!systems?.get(day)?.includes(system),
   };
   const filter = latestCase && (
@@ -128,24 +128,22 @@ export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) 
     </p>
   );
   const hasPuzzlesLeft = getUnfinishedDays(today, progress.days, system, systems).length > 0;
-  // Quiet in the sidebar, where today's puzzle is the amber button
-  const randomPuzzle = (variant: 'amber' | 'quiet') => (
-    <RandomPuzzleButton variant={variant} hasPuzzlesLeft={hasPuzzlesLeft}>
+  const randomPuzzle = (
+    <RandomPuzzleButton size="lg" hasPuzzlesLeft={hasPuzzlesLeft}>
       {`Random ${puzzleOf(system)}`}
     </RandomPuzzleButton>
   );
   // Nothing to choose between when the list failed to load or is empty
-  const chips = !(systems ? systems.size === 0 : systemsFailed) && (
-    <SystemChips
-      systems={systems}
-      days={progress.days}
-      value={system}
-      onChange={(next) => {
-        chooseSystem(next);
-        if (next) change({ filter: 'daily' });
-      }}
-    />
-  );
+  const hasSystems = systems ? systems.size > 0 : !systemsFailed;
+  const systemProgress = useMemo(() => countBySystem(systems, progress.days), [systems, progress.days]);
+  const systemFilter = {
+    progress: systemProgress,
+    value: system,
+    onChange: (next: OrganSystem | null) => {
+      chooseSystem(next);
+      if (next) change({ filter: 'daily' });
+    },
+  };
 
   return (
     <div className="actual-size flex flex-col min-h-[100dvh] text-white">
@@ -169,8 +167,8 @@ export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) 
       {/* Under 1024px: these scroll away, and the filter below them stays under the title */}
       <div className="lg:hidden bg-bar">
         <div className="flex flex-col gap-2.5 w-full max-w-[640px] mx-auto px-5 pb-2.5">
-          {randomPuzzle('amber')}
-          {chips}
+          {randomPuzzle}
+          {hasSystems && <SystemList {...systemFilter} />}
         </div>
       </div>
       <div className="lg:hidden sticky top-[calc(63px+env(safe-area-inset-top))] sm:top-[calc(69px+env(safe-area-inset-top))] z-[60] bg-bar border-b-2 border-bar-line">
@@ -199,9 +197,9 @@ export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) 
       <ArchiveWeeks {...shown} />
 
       <div className="hidden lg:flex flex-1 gap-5 min-[90rem]:gap-7 w-full max-w-[1680px] mx-auto p-5 low:py-4 min-[90rem]:px-8 not-low:min-[90rem]:py-6">
-        <ArchiveSidebar {...shown} controls={<>{randomPuzzle('quiet')}{filter}{problem}</>} />
+        <ArchiveSidebar {...shown} controls={<>{randomPuzzle}{filter}{problem}</>} />
         <ArchiveMonths {...shown} month={view.month} onMonthChange={(month) => change({ month })}>
-          {chips}
+          {hasSystems && <SystemChips {...systemFilter} />}
         </ArchiveMonths>
       </div>
     </div>
