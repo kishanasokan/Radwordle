@@ -60,8 +60,11 @@ const connectDevice = (saved: Partial<SavedProgress> = {}) =>
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const click = (name: string | RegExp) => userEvent.click(button(name))
 const title = (name: string) => screen.getByRole('heading', { level: 1, name })
+/** The daily's numbers in this box. */
 const numbers = (heading: string) =>
-  within(screen.getByRole('heading', { name: heading }).parentElement!).getAllByText(/^\d+$/).map((number) => number.textContent)
+  within(screen.getByRole('heading', { name: heading }).nextElementSibling as HTMLElement).getAllByText(/^\d+$/).map((number) => number.textContent)
+/** Everything under them. */
+const others = (heading: string) => screen.getByRole('heading', { name: heading }).nextElementSibling!.nextElementSibling?.textContent ?? ''
 
 beforeEach(() => {
   localStorage.clear()
@@ -94,6 +97,17 @@ describe('the page', () => {
     expect(numbers('This device')).toEqual(['12', '75', '3'])
     expect(sync.syncNow).not.toHaveBeenCalled()
   })
+
+  it('shows this device’s archive games and Featured Cases too, when there are any', () => {
+    render(<SyncPage />)
+    expect(others('This device')).not.toMatch(/Archive|Featured/)
+    cleanup()
+    saveArchiveStatistics({ gamesPlayed: 3, gamesWon: 2, guessDistribution: { 1: 2 } })
+    localStorage.setItem('radiordle_featured_statistics', JSON.stringify({ played: 5, won: 4, distribution: [4, 0, 0, 0, 0, 0], weeklyStreak: 0, bestWeeklyStreak: 1, lastLiveSolvedRelease: null }))
+    render(<SyncPage />)
+    expect(numbers('This device')).toEqual(['12', '75', '3'])
+    expect(others('This device')).toBe('3Archive games5Featured Cases')
+  })
 })
 
 describe('on a connected device', () => {
@@ -106,6 +120,7 @@ describe('on a connected device', () => {
     openPage()
     expect(screen.getByText('Synced 2 minutes ago')).toBeInTheDocument()
     expect(numbers('All your devices together')).toEqual(['340', '88', '41', '60'])
+    expect(others('All your devices together')).toBe('1Archive game')
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([HINT, 'Mac, ChromeThis device', 'iPhone, SafariLast seen 3 hours agoRemove'])
     expect(button('Remove iPhone, Safari')).toBeInTheDocument()
     expect(sync.syncNow).toHaveBeenCalled()
@@ -313,8 +328,7 @@ describe('continuing with Google', () => {
     await signIn({})
     expect(screen.getByText(`You’re signed in as ${HINT}.`)).toBeInTheDocument()
     expect([numbers('This device'), numbers('Your saved progress')]).toEqual([['12', '3'], ['340', '41']])
-    expect(screen.getByText('Also 50 archive games')).toBeInTheDocument()
-    expect(screen.getByText('Also 1 archive game')).toBeInTheDocument()
+    expect([others('This device'), others('Your saved progress')]).toEqual(['50Archive games', '1Archive game'])
     expect(sync.connectWithGoogle).not.toHaveBeenCalled()
     await click(choice)
     expect(sync.connectWithGoogle).toHaveBeenCalledExactlyOnceWith({ onlySaved, restore: false })

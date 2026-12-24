@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { winRate } from '@/components/HowYouCompare';
 import Panel from '@/components/ui/Panel';
 import StatRow from '@/components/ui/StatRow';
-import { useDisplayStatistics } from '@/hooks/useDisplayStatistics';
+import { useDisplayProgress } from '@/hooks/useDisplayStatistics';
 import GoogleButton from './GoogleButton';
+import OtherGames from './OtherGames';
 import { Problem } from './Step';
 
 interface NotConnectedProps {
@@ -15,7 +16,7 @@ interface NotConnectedProps {
 }
 
 export default function NotConnected({ isBusy, problem, onGoogle }: NotConnectedProps) {
-  const stats = useDisplayStatistics();
+  const { daily, archive, featured } = useDisplayProgress();
   return (
     <>
       <p className="-mt-2.5 text-center text-[16px] leading-[1.5] text-muted text-balance">Keep your streak and stats on every device.</p>
@@ -24,11 +25,12 @@ export default function NotConnected({ isBusy, problem, onGoogle }: NotConnected
         <h2 className="text-center font-baloo-2 font-bold text-[16px] leading-none text-muted">This device</h2>
         <StatRow
           stats={[
-            { label: 'Played', value: stats.gamesPlayed },
-            { label: 'Win %', value: winRate(stats) },
-            { label: 'Streak', value: stats.currentStreak },
+            { label: 'Played', value: daily.gamesPlayed },
+            { label: 'Win %', value: winRate(daily) },
+            { label: 'Streak', value: daily.currentStreak },
           ]}
         />
+        <OtherGames archive={archive} featured={featured} />
       </Panel>
 
       <div className="relative mt-1 p-4 pt-5 rounded-2xl border-2 border-amber bg-bar">
