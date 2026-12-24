@@ -1,0 +1,76 @@
+'use client';
+
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSound } from '@/hooks/useSound';
+import FeedbackModal from '../FeedbackModal';
+import PageBackground from '../PageBackground';
+import FeaturedHeader from './FeaturedHeader';
+
+interface FeaturedShellProps {
+  caseNumber: number;
+  /** Opens the player's stats. Left out until the case is finished, and then Stats says so. */
+  onStats?: () => void;
+  /** The game, below the header. */
+  children?: ReactNode;
+}
+
+/**
+ * The frame of every Featured Case page: the purple theme, the header, the scan layer at the sides
+ * and the purple that fades out as the page opens. It has the same height rules as the daily: a
+ * fixed screen on phones, and at least the whole window from 640px.
+ *
+ * `data-mode` must stay on the page's outermost element. globals.css looks for it there to turn the
+ * space around the page purple as well.
+ */
+export default function FeaturedShell({ caseNumber, onStats, children }: FeaturedShellProps) {
+  const { play } = useSound();
+  const [showFeedback, setShowFeedback] = useState(false);
+  // Counts the taps, so that another tap shows the message for its full time again
+  const [statsNotice, setStatsNotice] = useState(0);
+
+  useEffect(() => {
+    if (!statsNotice) return;
+    const timer = setTimeout(() => setStatsNotice(0), 2600);
+    return () => clearTimeout(timer);
+  }, [statsNotice]);
+
+  const closeFeedback = () => {
+    play('tap');
+    setShowFeedback(false);
+  };
+
+  return (
+    <div
+      data-mode="featured"
+      className="relative overflow-hidden h-[100dvh] sm:overflow-x-clip sm:overflow-y-visible sm:h-auto text-white"
+      style={{ minHeight: 'var(--full-vh)' }}
+    >
+      <PageBackground featured label={`Case ${caseNumber}`} />
+
+      <div className="relative z-10 flex flex-col h-full sm:h-auto" style={{ minHeight: 'var(--full-vh)' }}>
+        <FeaturedHeader
+          caseNumber={caseNumber}
+          onStats={onStats ?? (() => setStatsNotice((taps) => taps + 1))}
+          onFeedback={() => setShowFeedback(true)}
+        />
+        {children}
+      </div>
+
+      <div
+        role="status"
+        className="actual-size fixed inset-x-4 bottom-[104px] sm:bottom-auto sm:top-[124px] z-[70] flex justify-center pointer-events-none"
+      >
+        {statsNotice > 0 && (
+          <span className="px-[18px] py-2.5 rounded-xl border-2 border-line bg-panel shadow-float animate-rise font-baloo-2 font-bold text-[14px] sm:text-[16px] leading-[1.2] text-center">
+            Your stats will appear once you finish the case
+          </span>
+        )}
+      </div>
+
+      <FeedbackModal isOpen={showFeedback} onClose={closeFeedback} pageContext={`featured/case-${caseNumber}`} />
+
+      {/* The daily's button ends on this same colour (C13), so the two pages join up */}
+      <div aria-hidden="true" data-testid="entry-overlay" className="fixed inset-0 z-[110] bg-wipe pointer-events-none animate-enter" />
+    </div>
+  );
+}
