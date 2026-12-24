@@ -20,6 +20,7 @@ import {
 } from '@/lib/localStorage';
 import { getOrCreatePlayerHash } from '@/lib/playerIdentity';
 import { submitGameResult } from '@/lib/supabase';
+import type { FeaturedLinkProps } from '@/hooks/useFeaturedLink';
 import { useSound } from '@/hooks/useSound';
 
 /** The new hint's sound follows the guess's, and the results card gives the last bubble time to land. */
@@ -39,6 +40,8 @@ interface GameClientProps {
   /** Optional "About this condition" blurb for the results modal. */
   description?: string | null;
   isArchive: boolean;
+  /** Where the results card's Featured Case link leads. Left out while no case is out. */
+  featuredLink?: FeaturedLinkProps;
   onGameStateChange: (state: GameState) => void;
   onTypingStateChange?: (isTyping: boolean) => void;
 }
@@ -60,6 +63,7 @@ export default function GameClient({
   learnLink,
   description,
   isArchive,
+  featuredLink,
   onGameStateChange,
   onTypingStateChange,
 }: GameClientProps) {
@@ -337,6 +341,7 @@ export default function GameClient({
             dayNumber={dayNumber}
             puzzleNumber={puzzleNumber}
             isArchive={isArchive}
+            featuredLink={featuredLink}
             onClose={handleCloseModal}
             onCopied={() => showToast('copied')}
           />,

@@ -15,7 +15,7 @@ export default function HeaderGallery() {
         onStats={nothing}
         onFeedback={nothing}
         saveProgressHref="#"
-        action={{ href: '#', variant: 'purple', label: 'Featured Case', shortLabel: 'Featured' }}
+        action={{ href: '#', variant: 'purple', label: 'Featured Case #12', shortLabel: 'Featured', dot: 'not played yet' }}
       />
       <div data-mode="featured">
         <TopBar

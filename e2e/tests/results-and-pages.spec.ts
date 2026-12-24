@@ -83,6 +83,8 @@ for (const { device, viewport, cardWidth } of [
         card.getByText('Guess Distribution'),
         card.getByText('How You Compare'),
         card.getByRole('button', { name: 'Share' }),
+        card.getByRole('link', { name: 'Learn More' }),
+        card.getByRole('link', { name: 'Featured Case' }),
       ]) {
         tops.push((await box(part)).y);
       }

@@ -26,14 +26,18 @@ interface TopBarProps {
   onFeedback: () => void;
   /** Where Save progress leads. Left out until that page exists (S04), and then there is no button. */
   saveProgressHref?: string;
-  /** The button on the far right: Featured Case on the daily (C13), Daily puzzle on the Featured Case (C06). */
-  action?: {
-    href: string;
-    variant: ComponentProps<typeof Button>['variant'];
-    label: string;
-    /** Used where the full label doesn't fit. */
-    shortLabel: string;
-  };
+  /** The button on the far right: Featured Case on the daily (useFeaturedLink), Daily puzzle on the Featured Case. */
+  action?: ActionProps;
+}
+
+interface ActionProps extends Omit<ComponentProps<typeof Link>, 'children' | 'className' | 'href'> {
+  href: string;
+  variant: ComponentProps<typeof Button>['variant'];
+  label: string;
+  /** Used where the full label doesn't fit. */
+  shortLabel: string;
+  /** Puts a yellow dot on the button. This is what the dot says to screen readers. */
+  dot?: string;
 }
 
 /** A link when it has an address, otherwise a button. */
@@ -81,6 +85,30 @@ function MenuItem({ icon, label, highlight, ...rest }: ItemProps) {
       {icon}
       {label}
     </Control>
+  );
+}
+
+/** The button on the far right, in the size and words that fit. */
+function Action({ label, shortLabel, dot, ...rest }: ActionProps) {
+  const name = dot ? `${label}, ${dot}` : label;
+  const yellowDot = dot && <span className="absolute -top-1 -right-1 size-3.5 rounded-full border-2 border-bar bg-warning" />;
+  return (
+    <>
+      {/* The padding lines the button's face up with its neighbours, not its pressed edge */}
+      <span className="pt-1 sm:hidden">
+        <Button size="sm" aria-label={name} {...rest}>
+          {shortLabel}
+          {yellowDot}
+        </Button>
+      </span>
+      <span className="hidden pt-1 sm:block">
+        <Button aria-label={name} {...rest}>
+          <span className="md:hidden">{shortLabel}</span>
+          <span className="hidden md:inline">{label}</span>
+          {yellowDot}
+        </Button>
+      </span>
+    </>
   );
 }
 
@@ -171,22 +199,7 @@ export default function TopBar({ onStats, onFeedback, saveProgressHref, action }
               <MessageCircle size={20} />
             </IconButton>
           </div>
-          {action && (
-            <>
-              {/* The padding lines the button's face up with its neighbours, not its pressed edge */}
-              <span className="pt-1 sm:hidden">
-                <Button size="sm" variant={action.variant} href={action.href} aria-label={action.label}>
-                  {action.shortLabel}
-                </Button>
-              </span>
-              <span className="hidden pt-1 sm:block">
-                <Button variant={action.variant} href={action.href} aria-label={action.label}>
-                  <span className="md:hidden">{action.shortLabel}</span>
-                  <span className="hidden md:inline">{action.label}</span>
-                </Button>
-              </span>
-            </>
-          )}
+          {action && <Action {...action} />}
         </>
       }
     />

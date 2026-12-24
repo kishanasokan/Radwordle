@@ -53,6 +53,13 @@ for (const { device, viewport } of [
       await expect.poll(prefetched).toContain('/archive'); // proof that this site prefetches links at all
       expect(prefetched()).not.toContain('/');
 
+      // The Featured Case is only downloaded by those who are about to open it
+      const featured = page.locator('header').getByRole('link', { name: /^Featured Case/ }).locator('visible=true');
+      await expect(featured).toBeVisible();
+      expect(prefetched()).not.toContain('/featured');
+      await featured.hover();
+      await expect.poll(prefetched).toContain('/featured');
+
       expect((await (await logo).body()).length).toBeLessThan(10_000);
       expect(urls.filter((url) => url.includes('radle_icon'))).toEqual([]);
       // Chrome downloads the tab icon without telling Playwright, so check the link instead.
