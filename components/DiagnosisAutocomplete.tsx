@@ -230,11 +230,13 @@ export default function DiagnosisAutocomplete({
   };
 
   // The list opens upward: above the "Guess N / 5" line, where errors show too. On phones it covers
-  // that line, and is at most 45% of what the keyboard leaves, so the picture stays in sight.
-  const position = 'absolute left-0 right-0 bottom-[60px] sm:bottom-full sm:mb-1.5 z-50';
+  // that line, and all of it is at most 45% of what the keyboard leaves, so the picture stays in sight.
+  const position =
+    'absolute left-0 right-0 bottom-[60px] sm:bottom-full sm:mb-1.5 z-50 ' +
+    'max-sm:max-h-[min(300px,var(--visible-height,var(--full-vh))*0.45)] max-sm:overflow-y-auto max-sm:overscroll-contain';
   const dropdown = isOpen && filteredConditions.length > 0 && (
     <Panel floating className={`overflow-hidden ${position}`}>
-      <div ref={dropdownRef} className="overflow-y-auto max-sm:overscroll-contain max-h-[min(300px,var(--visible-height,var(--full-vh))*0.45)] sm:max-h-[280px] p-1.5">
+      <div ref={dropdownRef} className="overflow-y-auto sm:max-h-[280px] p-1.5">
         {filteredConditions.map((condition, index) => {
           const isDisabled = isPreviouslyGuessed(condition.name);
 
