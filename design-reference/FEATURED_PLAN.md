@@ -871,7 +871,8 @@ The second choice connects the device with a zero starting point and doesn't upl
 
 ### 9.7 The page and its buttons
 - **Desktop top bar:** "Save progress" with a cloud icon, in the left group after Stats, in gold like Archive. **Mobile menu:** "Save progress" directly under Archive, in gold like Archive and Install. Both are there only while this device isn't synced (Kishan's review, December 24).
-- One quiet line at the end of the stats modal. When synced: "This device is synced. Manage sync", which is the way back to the page. When not, and at least 5 games are played: "Playing on another device? Save your progress". No popup.
+- **Once synced**, "Sync status" takes their place: on desktop a small white icon button with circle arrows, like Sound and About, and in the mobile menu a white row after Stats. It opens the page, where players see the status and can stop syncing (Kishan, December 24).
+- One quiet line at the end of the stats modal. When synced: "This device is synced. Manage sync". When not, and at least 5 games are played: "Playing on another device? Save your progress". No popup.
 - The page says "sync", never "connect" or "disconnect" (Kishan's review).
 - Built from the shared parts in §11.2, one centred column up to 560 px.
 
@@ -1019,7 +1020,7 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 - **Desktop, 72 px:** left Archive (amber text), Stats, **Save progress** (built by §9); centre wordmark; right sound button, About, Feedback, Featured Case (purple, C13). Up to 1180 px wide the left buttons show icons only.
 - **Phone, 64 px:** left menu, centre wordmark, right Featured. The **sound button** sits at the right of the "What's the Diagnosis?" line. Menu order: Archive, Save progress, Install, Stats, About, Feedback. The prototype leaves out Install; keep it.
 - The sound button is always visible, so muting is one tap on every game screen. The Featured header has the same buttons with "Daily puzzle" on the right.
-- `TopBar` shows a button only when its page exists. "Save progress" shows while sync is on, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. About, Install and Privacy use `PageHeader`: a Back to Game button in the same frame (`HeaderBar`). So does the archive, whose name takes the place of the wordmark under 1024 px.
+- `TopBar` shows a button only when its page exists. "Save progress" ("Sync status" once synced) shows while sync is on, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. About, Install and Privacy use `PageHeader`: a Back to Game button in the same frame (`HeaderBar`). So does the archive, whose name takes the place of the wordmark under 1024 px.
 
 ### 11.4 Daily game, desktop (D05)
 From 1024 px wide, two columns, vertically centred, 44 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.

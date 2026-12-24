@@ -36,7 +36,7 @@ function fiveCases() {
   return { ...Object.fromEntries(wins), radiordle_featured_statistics: JSON.stringify(statistics) };
 }
 
-test('the button is there until this device is synced, and then the stats lead to the page', async ({ browser }) => {
+test('the orange button is there until this device is synced, and then a small one and the stats lead to the page', async ({ browser }) => {
   const laptop = await openDevice(browser, LAPTOP, { ...player(), ...fiveCases() });
   await laptop.goto('/');
   await laptop.getByRole('link', { name: 'Save progress' }).locator('visible=true').click();
@@ -53,8 +53,19 @@ test('the button is there until this device is synced, and then the stats lead t
   await laptop.getByRole('link', { name: 'Manage sync' }).click();
   await expect(title(laptop, 'Your progress is saved')).toBeVisible();
   await laptop.goto('/');
-  await expect(button(laptop, 'Stats').locator('visible=true')).toBeEnabled();
+  const small = laptop.getByRole('link', { name: 'Sync status' });
+  await expect(small).toBeVisible();
   await expect(laptop.getByRole('link', { name: 'Save progress' })).toHaveCount(0);
+  for (const width of [640, 768, 1180, 1181, 1440]) {
+    await laptop.setViewportSize({ width, height: 800 });
+    const [stats, box, home] = await Promise.all([button(laptop, 'Stats').locator('visible=true'), small, laptop.getByRole('link', { name: 'Radiordle home' })].map((one) => one.boundingBox()));
+    expect([box!.width, box!.height].map(Math.round), `size at ${width}px`).toEqual([44, 44]);
+    expect(box!.x, `Stats at ${width}px`).toBeGreaterThan(stats!.x + stats!.width);
+    expect(box!.x + box!.width, `the name at ${width}px`).toBeLessThan(home!.x);
+  }
+  await small.click();
+  await expect(title(laptop, 'Your progress is saved')).toBeVisible();
+  await expect(button(laptop, 'Stop syncing this device')).toBeVisible();
 });
 
 test('both sides are shown first, and then the two are combined', async ({ browser }) => {
@@ -80,6 +91,7 @@ test('both sides are shown first, and then the two are combined', async ({ brows
   await phone.getByRole('button', { name: 'Menu' }).click();
   await expect(phone.getByRole('link', { name: 'Install' })).toBeVisible();
   await expect(phone.getByRole('link', { name: 'Save progress' })).toHaveCount(0);
+  await expect(phone.locator('header .shadow-float').locator('a, button')).toHaveText(['Archive', 'Install', 'Stats', 'Sync status', 'About', 'Feedback']);
   await phone.getByRole('button', { name: 'Stats' }).locator('visible=true').click();
   await expect(phone.getByRole('dialog', { name: 'Your statistics' })).toContainText('45Played');
   await expect(phone.getByText('Playing on another device?')).toHaveCount(0);

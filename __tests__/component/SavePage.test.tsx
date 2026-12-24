@@ -496,7 +496,7 @@ describe('continuing with Google', () => {
 describe('the ways to the page', () => {
   const topBar = () => render(<TopBar onStats={vi.fn()} onFeedback={vi.fn()} />)
 
-  it('the top bar and the menu have Save progress only while this device isn’t synced', async () => {
+  it('the top bar and the menu have Save progress until this device is synced, and then Sync status', async () => {
     topBar()
     await click('Menu')
     const links = screen.getAllByRole('link', { name: 'Save progress' })
@@ -504,9 +504,15 @@ describe('the ways to the page', () => {
     // Gold in the desktop's bar and in the phone's menu, like Archive
     expect(links.filter((link) => link.className.includes('text-amber'))).toHaveLength(2)
     act(() => void connectDevice())
-    expect(document.querySelectorAll('a[href="/sync"]')).toHaveLength(0)
+    expect(screen.queryByRole('link', { name: 'Save progress' })).toBeNull()
+    const small = screen.getAllByRole('link', { name: 'Sync status' })
+    expect(small.map((link) => link.getAttribute('href'))).toEqual(['/sync', '/sync'])
+    expect(small.filter((link) => link.className.includes('text-amber'))).toHaveLength(0)
+    // Words in the phone's menu, only the icon in the desktop's bar
+    expect(small.map((link) => link.textContent)).toEqual(['Sync status', ''])
     act(() => forgetConnection({ isNews: false }))
     expect(screen.getAllByRole('link', { name: 'Save progress' })).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: 'Sync status' })).toBeNull()
   })
 
   it('has a line in the stats popup: from 5 games on, and always once this device is synced', () => {
