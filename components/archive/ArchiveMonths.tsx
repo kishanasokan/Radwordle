@@ -29,12 +29,12 @@ interface MonthProps extends ArchiveViewProps {
   month: number;
 }
 
-function Month({ month, today, progress, cases, filter }: MonthProps) {
+function Month({ month, today, progress, cases, filter, systems, isInSystem }: MonthProps) {
   const first = firstDayOf(month);
   const next = firstDayOf(month + 1);
   const isInMonth = (day: number) => day >= first && day < next;
 
-  const released = Array.from({ length: next - first }, (_, i) => first + i).filter((day) => day >= 0 && day <= today);
+  const released = Array.from({ length: next - first }, (_, i) => first + i).filter((day) => day >= 0 && day <= today && isInSystem(day));
   // A week that runs into the next month shows its case in both, and counts in the month of its Sunday
   const ownCases = cases.filter(({ release_day }) => isInMonth(release_day));
   const summary = [
@@ -50,7 +50,7 @@ function Month({ month, today, progress, cases, filter }: MonthProps) {
       const fill = day < 0 || day > today ? '' : !outcome ? 'bg-panel' : outcome.won ? 'bg-success' : 'bg-error';
       return <span key={day} className={`rounded-sm opacity-60 ${fill}`} />;
     }
-    if (day < 0 || day > today) {
+    if (day < 0 || day > today || !isInSystem(day)) {
       return (
         <span key={day} aria-hidden="true" className={`${TILE} flex items-center justify-center font-baloo-2 font-bold text-[16px] text-dim opacity-50`}>
           {date}
@@ -58,10 +58,12 @@ function Month({ month, today, progress, cases, filter }: MonthProps) {
       );
     }
     return (
-      <DayTile key={day} day={day} today={today} outcome={outcome} className={`${TILE} text-[16px]`}>
-        {date}
-        {outcome?.won && <Check size={13} strokeWidth={3} aria-hidden="true" />}
-        {outcome && !outcome.won && <X size={13} strokeWidth={3} aria-hidden="true" />}
+      <DayTile key={day} day={day} today={today} outcome={outcome} systems={systems?.get(day)} className={`${TILE} text-[16px]`}>
+        <span className="flex items-center gap-0.5">
+          {date}
+          {outcome?.won && <Check size={13} strokeWidth={3} aria-hidden="true" />}
+          {outcome && !outcome.won && <X size={13} strokeWidth={3} aria-hidden="true" />}
+        </span>
         {!outcome && day === today && <span className="font-sans text-[10px]">TODAY</span>}
       </DayTile>
     );
@@ -121,10 +123,12 @@ interface ArchiveMonthsProps extends ArchiveViewProps {
   /** The later of the two months. Null is the current one. */
   month: number | null;
   onMonthChange: (month: number | null) => void;
+  /** What stands above the calendar. */
+  children: ReactNode;
 }
 
 /** The archive's calendar from 1024px: two months, side by side from 1280px and stacked below that. */
-export default function ArchiveMonths({ month, onMonthChange, ...view }: ArchiveMonthsProps) {
+export default function ArchiveMonths({ month, onMonthChange, children, ...view }: ArchiveMonthsProps) {
   const newest = monthOf(view.today);
   const right = month ?? newest;
   const left = right - 1;
@@ -145,6 +149,7 @@ export default function ArchiveMonths({ month, onMonthChange, ...view }: Archive
 
   return (
     <main className="flex-1 min-w-0 flex flex-col gap-4">
+      {children}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex gap-2">
           {arrow('Earlier months', right - 1, left <= 0, <ChevronLeft size={20} />)}

@@ -24,19 +24,23 @@ export interface ArchiveProgress {
 
 export const NO_PROGRESS: ArchiveProgress = { days: new Map(), cases: new Map(), streak: 0, weeklyStreak: 0 };
 
-export function readArchiveProgress(today: number, cases: FeaturedArchiveCase[]): ArchiveProgress {
+export function readFinishedDays(today: number): ReadonlyMap<number, Outcome> {
   const days = new Map<number, Outcome>();
   for (let day = 0; day <= today; day++) {
     const game = getGameState(day);
     if (game?.isComplete) days.set(day, { won: game.isWon, guesses: game.guesses.length });
   }
+  return days;
+}
+
+export function readArchiveProgress(today: number, cases: FeaturedArchiveCase[]): ArchiveProgress {
   const finishedCases = new Map<number, Outcome>();
   for (const { case_number } of cases) {
     const game = getFeaturedGame(case_number);
     if (game?.finished) finishedCases.set(case_number, { won: game.won, guesses: game.guesses.length });
   }
   return {
-    days,
+    days: readFinishedDays(today),
     cases: finishedCases,
     streak: getStatistics().currentStreak,
     weeklyStreak: getFeaturedStatistics(today).weeklyStreak,
