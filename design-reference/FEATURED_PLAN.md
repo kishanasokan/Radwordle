@@ -13,7 +13,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C04 Ingest, upload and scheduling
 - [x] C05 Image viewer
 - [ ] C06 Featured theme and shell
-- [ ] C07 Lab card
+- [x] C07 Lab card
 - [x] C08 Featured guess logic (daily untouched)
 - [ ] C09 Featured page, mobile
 - [ ] C10 Featured page, desktop
@@ -388,6 +388,14 @@ Off-white pill containing the input ("Diagnosis…") and the amber Submit button
 
 ### 6.8 Lab card (file: `LabPanel.dc.html`; screen `08`)
 Grouped by panel (uppercase 11 px panel name). Each row: test name; value in large type, coloured teal when normal, blue `↓` when low, red `↑` when high; unit; range text under it in small type; a slim track with the normal zone shaded and a dot at the value. Text-only results (e.g. "Pending", "E. coli") show as a plain row with no track.
+
+**In code (C07):** `LabPanel` takes all the panels of one stage and draws one card. It keeps its own dark surface, so it reads the same inside a green, yellow or red bubble. The normal zone is always the middle of the track, and a result far outside it sits at the end. `lib/labs.ts` decides low, normal or high:
+- It uses `ref_low` and `ref_high`, or a `ref_text` that is only a limit, such as `< 10`. Any other `ref_text` is shown as a note under the row, or as "Ref: …" when there is no track, and never used to judge a result.
+- A result such as `<2` gets a color only when the range settles it. When it could be either, it stays white.
+- A `flag` in the database wins over the range. The upload doesn't write one.
+- Units typed on a plain keyboard are shown properly: `x10^3/uL` as ×10³/µL.
+
+`/dev/labs` shows it with invented results.
 
 ### 6.9 Motion summary
 | Moment | Animation | Time |
