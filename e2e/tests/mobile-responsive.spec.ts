@@ -131,16 +131,13 @@ test.describe('Mobile Responsiveness', () => {
     await expect(banner).not.toBeVisible();
   });
 
-  test('should show stats/archive buttons on mobile', async ({ page }) => {
+  test('should show stats/archive in the menu on mobile', async ({ page }) => {
     await waitForGameLoad(page);
 
-    // Archive accent button is visible directly in the mobile top bar
-    await expect(page.getByRole('link', { name: /archive/i }).first()).toBeVisible();
-
-    // Stats lives inside the mobile hamburger menu — open it, then the visible
-    // (menu) Stats button appears. :visible skips the hidden desktop Stats button
-    // that the dual layout also renders.
+    // :visible skips the hidden desktop buttons
+    await expect(page.locator('a:has-text("Archive"):visible')).toHaveCount(0);
     await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.locator('a:has-text("Archive"):visible')).toBeVisible();
     await expect(page.locator('button:has-text("Stats"):visible')).toBeVisible();
   });
 });
