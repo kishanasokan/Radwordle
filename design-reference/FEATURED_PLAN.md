@@ -19,7 +19,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C10 Featured page, desktop
 - [x] C11 Saving progress and results
 - [x] C12 Featured results card
-- [ ] C13 Daily page changes
+- [x] C13 Daily page changes
 - [x] C14 Archive
 - [ ] C15 Popups
 - [ ] C16 Stats modal and recovery
@@ -445,6 +445,12 @@ Under `prefers-reduced-motion: reduce`: no wipe (navigate at once), no shake, fa
 - Clicking Featured Case runs the purple wipe (§6.9).
 - **Daily results card:** keeps everything it has, gets the §11.6 reveal in D07, and in C13 gets two text links at the bottom under a divider: **Featured Case →** (purple) and **Archive →** (amber).
 - Nothing about what the daily saves changes.
+- **In code (C13):** `hooks/useFeaturedLink.tsx` has all of it: `action` for `TopBar`, `link` for any other link to `/featured`, and `wipe`, which the page must render. The archive page (C14) and the popups (C15) can use the same hook. `components/ui/TextLink.tsx` is the text link with an arrow.
+  - The daily and archive day pages get the newest released case from `getNewestCase()`. **While no case is out, or when it can't be read, there is no button and no Featured Case link**, because `/featured` is a 404 until the first Sunday.
+  - The dot stays until the case is finished, so it also shows on a half-played one. In a week without a new case there is no dot and no number. The player's device decides that, because an archive day can have been made up to weeks before it is opened.
+  - From 768 px the button says "Featured Case #12", and "Featured" below that.
+  - The results card's link has the wipe too. A new tab (Ctrl or Cmd click) and reduced motion skip it.
+  - `/featured` is not downloaded with the daily. It is fetched when the pointer, finger or keyboard focus reaches a link to it, so it is ready when the purple has covered the page.
 
 ### 6.11 Archive (files: `Archive.dc.html`, `ArchiveDesktop.dc.html`; screens `05`, `07`)
 **This is the full archive redesign Kishan approved.** Its layout and content stay exactly as below. Only the surfaces change to the new look: flat fills, 2 px borders, pressed buttons, no blur or glow (§11.2), and the header from §11.3. The redesign prototype doesn't draw it.

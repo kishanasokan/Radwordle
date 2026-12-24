@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 export const revalidate = 3600;
 
 import { getPuzzleForDay, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
+import { getNewestCase } from '@/lib/featured';
 import { getDayNumber } from '@/lib/gameLogic';
 import GamePage from '@/components/GamePage';
 
@@ -68,6 +69,7 @@ export default async function ArchiveDayPage({ params }: ArchiveDayPageProps) {
       conditions={conditions!}
       dayNumber={dayNumber}
       isArchive={true}
+      newestCase={await getNewestCase()}
     />
   );
 }

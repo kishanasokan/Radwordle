@@ -23,6 +23,7 @@ import InstallPage from '@/app/install/page'
 import PrivacyPage from '@/app/privacy/page'
 import type { Puzzle } from '@/lib/supabase'
 import { getHintsFromPuzzle } from '@/lib/supabase'
+import { weekStart } from '@/lib/gameLogic'
 import { releasedCases } from './fixtures/featured/cases'
 import {
   ARCHIVE_LOST_DAY,
@@ -60,6 +61,9 @@ vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
 }))
+
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, prefetch: vi.fn() }) }))
 
 // Its canvas and downloads don't exist here
 vi.mock('@/components/featured/PictureViewer', () => ({ default: () => null }))
@@ -131,11 +135,13 @@ async function visit(page: ReactElement) {
   await new Promise((resolve) => setTimeout(resolve, 150))
 }
 
+const newestCase = { case_number: 3, release_day: weekStart(TODAY) }
+
 const daily = (day = TODAY) => (
-  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={false} />
+  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={false} newestCase={newestCase} />
 )
 const archive = (day: number) => (
-  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={true} />
+  <GamePage puzzle={puzzle} hints={getHintsFromPuzzle(puzzle)} conditions={conditions} dayNumber={day} isArchive={true} newestCase={newestCase} />
 )
 
 /** Makes one guess, `seconds` after the previous one. */
@@ -319,6 +325,24 @@ describe('stats guard', () => {
         '"guessResults":["incorrect","partial","incorrect","incorrect","incorrect"],"revealedHints":4,' +
         '"isComplete":true,"isWon":false,"hasPartialMatch":true}',
     })
+  })
+
+  it('leaving for the Featured Case, in the middle of a game or from the results card, changes nothing', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const user = userEvent.setup()
+    await visit(daily())
+    await guess('Fracture', 6)
+    const midGame = await readPlayerData()
+    await user.click(screen.getAllByRole('link', { name: 'Featured Case #3, not played yet' })[0])
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/featured'))
+    expect(await readPlayerData()).toEqual(midGame)
+
+    mockPush.mockClear()
+    await visit(archive(ARCHIVE_WON_DAY))
+    await user.click(within(screen.getByRole('dialog', { name: 'Game results' })).getByRole('link', { name: 'Featured Case' }))
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/featured'))
+    expect(await readPlayerData()).toEqual(midGame)
+    expect(mockSubmitGameResult).not.toHaveBeenCalled()
   })
 
   it('a Featured Case, won, lost, half played or reopened, changes nothing the daily has', async () => {

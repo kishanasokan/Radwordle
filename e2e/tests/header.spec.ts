@@ -64,17 +64,18 @@ test.describe('on the game page', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Menu' }).click();
     const links = await page.locator('header a').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
-    expect(new Set(links)).toEqual(new Set(['/', '/archive', '/about', '/install']));
+    expect(new Set(links)).toEqual(new Set(['/', '/archive', '/about', '/install', '/featured']));
     for (const link of new Set(links)) expect((await request.get(link)).status(), link).toBe(200);
   });
 
   test('desktop: every item works by keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const order = ['Archive', 'Stats', 'Radiordle home', 'Turn sound off', 'About', 'Feedback'];
+    const order = ['Archive', 'Stats', 'Radiordle home', 'Turn sound off', 'About', 'Feedback', 'Featured Case'];
     for (const name of order) {
       await page.keyboard.press('Tab');
-      await expect(page.locator('header').getByRole(/Archive|home|About/.test(name) ? 'link' : 'button', { name })).toBeFocused();
+      await expect(page.locator('header').getByRole(/Archive|home|About|Featured/.test(name) ? 'link' : 'button', { name })).toBeFocused();
     }
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
   });

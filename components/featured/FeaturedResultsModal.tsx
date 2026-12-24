@@ -9,10 +9,10 @@ import { copyText, featuredShareText, shareText } from '@/lib/share';
 import { calculatePuzzlePercentile } from '@/lib/supabase';
 import type { FeaturedCase, FeaturedCaseStats, FeaturedGuess, FeaturedSeries } from '@/types/featured';
 import Button from '../ui/Button';
-import CardLinks from '../ui/CardLinks';
 import GuessDistribution from '../ui/GuessDistribution';
 import ModalShell from '../ui/ModalShell';
 import StatRow from '../ui/StatRow';
+import TextLink from '../ui/TextLink';
 import NextCaseCountdown from './NextCaseCountdown';
 import StagePath from './StagePath';
 
@@ -188,12 +188,15 @@ export default function FeaturedResultsModal({ featuredCase, guesses, won, stage
         </div>
 
         <div className="flex flex-col gap-2 animate-reveal" {...appears(7)}>
-          <CardLinks
-            links={[
-              { label: 'Daily puzzle', href: '/', color: 'amber' },
-              { label: 'Archive', href: '/archive', color: 'purple' },
-            ]}
-          />
+          <div className="flex justify-center gap-8 pt-1.5 border-t-2 border-bar-line">
+            {/* The home page is only fetched when it is opened */}
+            <TextLink tone="amber" href="/" prefetch={false}>
+              Daily puzzle
+            </TextLink>
+            <TextLink tone="purple" href="/archive">
+              Archive
+            </TextLink>
+          </div>
           {credited.length > 0 && (
             <ul aria-label="Picture credits" className="flex flex-col gap-1.5 text-center text-[12px] leading-[1.5] text-muted break-words">
               {credited.map((picture) => (

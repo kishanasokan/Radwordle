@@ -1,12 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { weekStart } from './gameLogic';
+import { getDayNumber, weekStart } from './gameLogic';
 import type {
   FeaturedArchiveCase,
   FeaturedCase,
   FeaturedCaseStats,
   FeaturedResultInput,
   FeaturedResultOutput,
+  NewestCase,
 } from '@/types/featured';
 
 /**
@@ -140,6 +141,19 @@ export async function getArchiveCases(today: number): Promise<FeaturedArchiveCas
     throw error;
   }
   return data;
+}
+
+/**
+ * The newest case that is out, for the daily pages that link to it. Null when there is none, and when
+ * it can't be read: the daily game must open whatever happens to the Featured Case.
+ */
+export async function getNewestCase(today = getDayNumber()): Promise<NewestCase | null> {
+  try {
+    const [newest] = await getArchiveCases(today);
+    return newest ? { case_number: newest.case_number, release_day: newest.release_day } : null;
+  } catch {
+    return null; // already logged
+  }
 }
 
 /** Counts from all players for one case, or null when they can't be read. */
