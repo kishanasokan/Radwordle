@@ -337,7 +337,7 @@ Match `design-reference/featured/screens/*.png` for content and order, and `desi
 | Scan layer | Desktop: the light side rulers and labels from §11.2, in lavender. Phone: none |
 | Header | Solid `--bar` with a `--bar-line` border, no blur (§11.2) |
 | Sub bar | Flat `--case-bar`, `#5a369f` (approved prototype) |
-| Entry overlay and wipe (§6.9) | Flat `--wipe`, `#3a1f6b`. The way back to the daily: `--wipe-back`, the daily's `#0b1328` |
+| Entry overlay and wipe (§6.9) | Flat `--wipe`, `#3a1f6b`. The way back to the daily: `--wipe-back`, the daily's `#050a1b` |
 | Clue card, not yet judged | `rgba(143,99,220,.3)`, border `1px rgba(255,255,255,.1)`, radius 12 |
 | Result colours | correct `#407763`, partial `#f6d656` (dark text), incorrect `#9e4a4a` (same as daily) |
 | Progress path | track `rgba(255,255,255,.12)` 2 px; fill `linear-gradient(90deg, #3f8a74, #5fc2a2)`; open dot `#5fc2a2`; current dot `#fbbf24` with `0 0 0 3px rgba(251,191,36,.35)`; desktop stubs `rgba(95,194,162,.6)`, current stub `#fbbf24` |
@@ -991,7 +991,7 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 
 | Token | Daily | Featured |
 |---|---|---|
-| `--ground` page | `#0b1328` | `#140b28` |
+| `--ground` page | `#050a1b` | `#140b28` |
 | `--bar` header, modals | `#111b38` | `#1d1238` |
 | `--bar-line` | `#22305a` | `#38265f` |
 | `--panel` buttons, menus, dropdown | `#18244a` | `#2a1b4d` |
@@ -1009,6 +1009,7 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 | Results | `#407763`, `#f6d656` (dark text), `#9e4a4a` | same |
 
 - **Softer Featured colours on desktop** (Kishan, Dec 24): from 1024 px wide, `--bar` `#1a1230`, `--bar-line` `#2c2148`, `--panel` and `--panel-2` `#251b3f`, `--line` `#3b2f5c`, `--hover` `#30254f`, `--muted` `#c3bad6`. The header buttons have no visible border, bubbles not reached yet have a fainter one (`#2f2549`) and no circle around the number, and the open picture's box has a `#8f63dc` border. The ground, the purple bar and the scan layer stay as they are, so the bar and the open picture are the bright purple on the page. Phones keep the table's values.
+- **Darker navy** (Kishan, Dec 24): the daily's `--ground` was `#0b1328`. Kishan picked `#050a1b` from five darker shades. Every navy page shares it, so the colour doesn't jump between them. The bar, panels and lines keep their colours, and the Featured theme its own ground.
 - **Background:** the flat `--ground` colour. The grain, vignette and glow go everywhere. **The desktop daily and desktop Featured pages keep a light scan layer**, so their sides don't look empty. On the daily it is a thin ruler down each side, small R and L letters, one short label in each corner, and one faint curve under the picture. It is a single still layer behind the game, `aria-hidden`, and hidden when the page is under 1330 px wide. On the **Featured page** (Kishan, Dec 23) it is the sides only, in lavender: the rulers (lines `rgba(185,150,245,.24)`), R and L, and the corner labels (text `rgba(205,185,255,.38)`), starting below the purple sub bar. No curve, because the study row is there. Its labels are the case number ("Case 1"), "2.0 mm", "WL 40 / WW 400" and "kVp 120 / mA 200", the bottom ones on two lines so they stay clear of the picture. They are decoration, and apart from the number they are the same for every case, so they never name a picture type or a plane. Both pages use one shared part, `PageBackground`. The daily on phones has its own version (§11.5). The other phone pages and the archive have none.
 - **Shape:** radius 12 buttons, 16 bubbles and guess bar, 18 picture, 22 modals; 2 px borders. A soft shadow only on things that float (menu, dropdown, toast).
 - **Spacing:** steps of 4; 8 between buttons, 10 between bubbles, 16 between blocks, 40 between columns.
