@@ -11,7 +11,7 @@
  */
 export const IS_REHEARSAL = process.env.NEXT_PUBLIC_REHEARSAL === '1';
 
-/** The real date, in New York, that is played as the launch Sunday. */
+/** The real date, in New York, that is played as the launch Sunday: the day testing began. */
 const FIRST_DAY = '2026-12-24';
 const LAUNCH_SUNDAY = '2027-01-17';
 
