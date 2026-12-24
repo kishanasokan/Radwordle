@@ -19,6 +19,8 @@ interface ModalShellProps {
   maxWidthClass?: string;
   /** Show the close (X) button in the top-right corner. */
   showClose?: boolean;
+  /** No space around the contents, for a picture that reaches the edges. The contents bring their own. */
+  flush?: boolean;
   /** Accessible label for the dialog when there's no visible labelled heading. */
   ariaLabel?: string;
   /** Optional test id applied to the backdrop element. */
@@ -30,6 +32,7 @@ export default function ModalShell({
   children,
   maxWidthClass = 'max-w-[460px]',
   showClose = false,
+  flush = false,
   ariaLabel,
   testId,
 }: ModalShellProps) {
@@ -62,7 +65,7 @@ export default function ModalShell({
             <X size={22} />
           </IconButton>
         )}
-        <div className="flex-1 min-w-0 px-5 py-7 sm:px-10 sm:py-9 sm:low:py-6 overflow-y-auto overscroll-contain">{children}</div>
+        <div className={`flex-1 min-w-0 overflow-y-auto overscroll-contain ${flush ? '' : 'px-5 py-7 sm:px-10 sm:py-9 sm:low:py-6'}`}>{children}</div>
       </div>
     </div>
   );

@@ -12,11 +12,13 @@ import SoundButton from './ui/SoundButton';
 import StatsModal from './StatsModal';
 import FeedbackModal from './FeedbackModal';
 import ImageZoomModal from './ImageZoomModal';
+import FeaturedPopup from './featured/FeaturedPopup';
 import { useFeaturedLink } from '@/hooks/useFeaturedLink';
+import { useFeaturedPrompts } from '@/hooks/useFeaturedPrompts';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { useSound } from '@/hooks/useSound';
 import { GameState, getStatistics, Statistics } from '@/lib/localStorage';
-import type { NewestCase } from '@/types/featured';
+import type { CaseIntro, NewestCase } from '@/types/featured';
 
 interface GamePageProps {
   puzzle: Puzzle;
@@ -26,9 +28,11 @@ interface GamePageProps {
   isArchive: boolean;
   /** The Featured Case to link to. Without one, nothing on the page mentions it. */
   newestCase?: NewestCase | null;
+  /** This week's case, for the popups that tell daily players about it. */
+  caseIntro?: CaseIntro | null;
 }
 
-export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive, newestCase }: GamePageProps) {
+export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive, newestCase, caseIntro }: GamePageProps) {
   const featured = useFeaturedLink(newestCase);
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [showStats, setShowStats] = useState(false);
@@ -37,6 +41,10 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
   const [zoomKey, setZoomKey] = useState(0);
   const zoomClosedAt = useRef(0);
   const { play } = useSound();
+  const [resultsClosed, setResultsClosed] = useState(false);
+  const handleResultsClose = useCallback(() => setResultsClosed(true), []);
+  const isUncovered = !showStats && !showFeedback && !showZoom && !featured.wipe;
+  const prompts = useFeaturedPrompts(caseIntro, !isArchive && resultsClosed && isUncovered);
   const closeStats = () => {
     play('tap');
     setShowStats(false);
@@ -247,6 +255,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
               description={puzzle.condition_description}
               isArchive={isArchive}
               featuredLink={featured.link}
+              onResultsClose={handleResultsClose}
               onGameStateChange={handleGameStateChange}
             />
           </div>
@@ -274,6 +283,18 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
           onClose={handleZoomClose}
           imageUrl={activeImageUrl}
           altText={`Puzzle ${puzzle.puzzle_number}${showAnnotated ? ' annotated' : ''}`}
+        />
+      )}
+
+      {prompts.prompt && caseIntro && featured.link && (
+        <FeaturedPopup
+          variant={prompts.prompt}
+          intro={caseIntro}
+          link={featured.link}
+          weeklyStreak={prompts.weeklyStreak}
+          remindersOff={prompts.remindersOff}
+          onToggleReminders={prompts.toggleReminders}
+          onClose={prompts.close}
         />
       )}
 

@@ -151,6 +151,15 @@ for (const { device, viewport } of [
         return player;
       });
 
+      await test.step('the popup about the Featured Case, after the results, changes nothing the daily has', async () => {
+        await page.getByRole('dialog', { name: 'Game results' }).getByRole('button', { name: 'Close' }).click();
+        const popup = page.getByRole('dialog', { name: 'Radiopaedia Featured Case' });
+        await popup.getByRole('button', { name: 'Not now' }).click();
+        await expect(popup).toBeHidden();
+        await expectUnchanged(page, afterDaily);
+        expect(writes).toHaveLength(1);
+      });
+
       const afterArchive = await test.step('winning an archive day changes only that day, the archive stats and the guess time', async () => {
         const day = 9;
         await page.goto(`/archive/${day}`);
@@ -186,7 +195,7 @@ for (const { device, viewport } of [
 
         await expectUnchanged(page, afterArchive);
         const ownKeys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('radiordle_featured_')));
-        expect(ownKeys.sort()).toEqual(['radiordle_featured_case_3', 'radiordle_featured_statistics']);
+        expect(ownKeys.sort()).toEqual(['radiordle_featured_case_3', 'radiordle_featured_prompts', 'radiordle_featured_statistics']);
         expect(new URL(writes[2].url).pathname).toBe('/rest/v1/featured_results');
         expect(writes[2].body).toMatchObject({ case_number: 3, won: true, guess_count: 2, player_hash: PLAYER_HASH });
       });

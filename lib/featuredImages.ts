@@ -24,3 +24,41 @@ export function previewPicture<Picture extends Pick<FeaturedSeries, 'kind' | 'st
   const open = series.filter((picture) => picture.stage_order === 0);
   return open.find((picture) => picture.kind === 'stack') ?? open[0];
 }
+
+// How a picture's label starts, and what the popups call it
+const MODALITIES: [RegExp, string][] = [
+  [/^x-?r/i, 'X-ray'],
+  [/^ct\b/i, 'CT'],
+  [/^mr/i, 'MRI'],
+  [/^ultrasound/i, 'ultrasound'],
+  [/^fluoroscopy/i, 'fluoroscopy'],
+];
+const NUMBERS = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
+function describeKind({ label, kind }: Pick<FeaturedSeries, 'label' | 'kind'>): string {
+  if (kind === 'pathology') return 'pathology slide';
+  if (kind === 'gross') return 'specimen photo';
+  // Any other label is left out, because it can name what the picture shows ("Ulcer on the duodenal wall")
+  const modality = MODALITIES.find(([start]) => start.test(label))?.[1];
+  if (kind === 'stack') return `${modality ?? 'image'} series`;
+  if (!modality) return 'image';
+  return modality === 'X-ray' ? modality : `${modality} image`;
+}
+
+/**
+ * The pictures open from the start, in words: "an X-ray and two CT series". Those that are still
+ * locked aren't mentioned, because on the page they have no name either (plan §6.3).
+ */
+export function describePictures(series: Pick<FeaturedSeries, 'label' | 'kind' | 'stage_order'>[]): string {
+  const counts = new Map<string, number>();
+  for (const picture of series) {
+    if (picture.stage_order !== 0) continue;
+    const kind = describeKind(picture);
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+  const parts = [...counts].map(([kind, count]) => {
+    if (count === 1) return `${/^([aeiou]|X-ray|MRI)/.test(kind) ? 'an' : 'a'} ${kind}`;
+    return `${NUMBERS[count] ?? count} ${kind.endsWith('series') ? kind : `${kind}s`}`;
+  });
+  return new Intl.ListFormat('en').format(parts);
+}

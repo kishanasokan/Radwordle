@@ -21,7 +21,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C12 Featured results card
 - [x] C13 Daily page changes
 - [x] C14 Archive
-- [ ] C15 Popups
+- [x] C15 Popups
 - [ ] C16 Stats modal and recovery
 - [x] S01 Combining rules
 - [ ] S02 Sync database and server routes
@@ -464,6 +464,14 @@ Built on the existing `ModalShell`. At most one per visit, never over the cookie
 - **Feature popup** (once per device): looping preview strip at the top (CSS `steps()` animation, paused under reduced motion) with the series label and "Im 42/120" overlay; kicker "NEW ON RADIORDLE"; title "Radiopaedia Featured Case"; body "Each week we feature a full, real-world case from Radiopaedia. Scroll through the imaging, read the clinical clues, and make your diagnosis in six guesses."; small text "It runs alongside the daily puzzle with its own stats, so your daily streak isn’t affected."; button "Play Featured Case #12"; link "Not now". Shown right after the player closes today's daily results, or on landing if they already finished today.
 - **Sunday reminder** (each new case, if not turned off, skipped in the week the feature popup shows): title "This week’s Featured Case is here"; body "Case #12 includes a chest X-ray and two CT series." plus " You’re on a 3-week weekly streak." only when the streak is 1 or more; button "Play Case #12"; "Not now"; link "Turn off weekly reminders" (toggles to "Weekly reminders off · Undo"). The imaging sentence is built from the series kinds and labels.
 - All rules live in one tested hook `useFeaturedPrompts()`.
+- **In code (C15):** `GamePage` calls the hook and shows `components/featured/FeaturedPopup.tsx`. `getCaseIntro()` in `lib/featured.ts` reads what they say on the server. `ModalShell` has a `flush` option for a picture that reaches its edges. Kishan reviews the first four choices below.
+  - Both popups come half a second after the player closes today's results. A finished daily opens on its results, so that is also the moment for someone who comes back later that day.
+  - The imaging sentence names only the pictures open from the start, because the locked ones have no name on the page either (§6.3). It says "an X-ray", not "a chest X-ray", because the labels have no body part. A label it doesn't know becomes "an image", since some name the finding.
+  - "Never on a first-ever visit" means that the player has finished at least two dailies.
+  - There is no popup once this week's case has been opened, or in a week without a new case. A player who finished a case before ever seeing the feature popup gets reminders only.
+  - A popup counts as seen when it appears. When that can't be saved, none is shown.
+  - The button is purple, as everything that leads to the Featured Case (§11.2), and runs the purple wipe.
+  - The strip's image number moves with it. A single picture stands still and has no number. Under reduced motion the strip is paused halfway.
 
 ## 7. Chunks
 
