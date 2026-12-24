@@ -59,7 +59,7 @@ test.describe('First-Time User Journey', () => {
     await submitGuess(page, correctAnswer);
 
     // Verify win modal appears
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
     await expect(page.getByText('The correct answer was').first()).toBeVisible();
     await expect(page.getByText(correctAnswer).first()).toBeVisible();
 
@@ -84,15 +84,13 @@ test.describe('First-Time User Journey', () => {
 
     // Win the game
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // Refresh the page
     await page.reload();
 
     // Game state should be restored - should show completed state
-    await expect(page.getByText('Congratulations! The answer was:').first()).toBeVisible({
-      timeout: 5000,
-    });
+    await expect(page.getByText('Solved in 2.')).toBeVisible({ timeout: 5000 });
     await expect(page.getByRole('button', { name: 'View Results' }).first()).toBeVisible();
   });
 
@@ -105,7 +103,7 @@ test.describe('First-Time User Journey', () => {
 
     // Win in 1 guess
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // The results modal (inline in GameClient) should show stats.
     // The redesigned modal has no "Statistics" heading — verify the

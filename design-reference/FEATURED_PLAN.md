@@ -35,7 +35,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] D02 Tokens and shared parts
 - [x] D03 Sound
 - [x] D04 Header
-- [ ] D05 Daily game, desktop
+- [x] D05 Daily game, desktop
 - [ ] D06 Daily game, phone
 - [ ] D07 Results, stats and the other pages
 - [ ] D08 Speed and smoothness check (with C18)
@@ -842,10 +842,11 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 - `TopBar` shows a button only when its page exists. S04 passes `saveProgressHref`, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. The archive list, About and Install keep their own top rows until C14 and D07.
 
 ### 11.4 Daily game, desktop (D05)
-From 1024 px wide, two columns, vertically centred, 40 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.
-- **Left:** a square picture frame, `min(51vw, 660px, available height − 136px)`. The picture keeps its shape inside (`object-contain`). 3 px border: `--line` before the first guess, then the first guess's ring colour, as today. Zoom button bottom right. The toast sits at the top of the picture.
-- **Right (max 540 px):** "What's the Diagnosis?", **five bubbles**, then the guess bar. The column is as tall as the picture, and the bubbles share the space equally.
-- The page fits without scrolling at 1280 × 720 and larger.
+From 1024 px wide, two columns, vertically centred, 44 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.
+- **Left:** a square picture frame, `min(49vw, 640px, 100vh − 136px)`. The picture keeps its shape inside (`object-contain`). 3 px border: `--line` before the first guess, then the first guess's ring colour, as today. Zoom button bottom right. The toast sits at the top of the picture.
+- **Right (max 520 px):** "What's the Diagnosis?", **five bubbles**, then the guess bar. The column is as tall as the picture, and the bubbles share the space equally.
+- The page fits without scrolling at 1280 × 720 and larger. In a window under 840 px high (`low:` in Tailwind), the hints are 15 px instead of 16 px and the scan layer's labels move out of the way. If long hints still don't fit, the list of bubbles scrolls and keeps the newest one in view. Under 640 px high the page scrolls instead of shrinking the picture further.
+- The sizes above are the approved prototype's (`Main.dc.html`), except that the picture may be 40 px taller in a low window, which leaves more room for the hints.
 - These are final on-screen sizes. The site scales itself with `html { zoom }` (0.7 / 0.8 / 0.9), so put `actual-size` (§11.2) on the page, or divide by that factor, and use `--full-vh`, not `100vh`. Don't remove the zoom rules in this release; every page depends on them.
 
 **The five bubbles** are the five guesses, all on the page from the start:
