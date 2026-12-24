@@ -27,7 +27,7 @@ export const lastOpenDay = (today: number) => (IS_REHEARSAL ? NO_LIMIT : today);
 /**
  * Makes every Supabase client use the rehearsal's own schema. It has the live site's names, reads the live
  * puzzles and results, and keeps what is saved to itself. It answers only with the key, which is in the
- * browser code and so behind the password too.
+ * browser code and so behind the password too. The schema has to be under Exposed schemas in Supabase.
  */
 export const DATABASE_OPTIONS = IS_REHEARSAL
   ? { db: { schema: 'rehearsal' as 'public' }, global: { headers: { 'x-rehearsal-key': process.env.NEXT_PUBLIC_REHEARSAL_KEY ?? '' } } }
