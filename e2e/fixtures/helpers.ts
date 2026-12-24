@@ -239,3 +239,12 @@ export async function countAsOwnVisitor(page: Page): Promise<void> {
     route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': visitor } })
   );
 }
+
+/** The field that opens the list of organ systems, in the archive under 1024px. */
+export const systemField = (page: Page) => page.locator('button[aria-expanded]:visible', { hasText: 'Organ system' });
+
+/** Chooses an organ system in the archive: from the list on phones, from the ten buttons on desktop. */
+export async function chooseSystem(page: Page, name: string) {
+  if (page.viewportSize()!.width < 1024) await systemField(page).click();
+  await page.locator(`button[aria-label^="${name}, "]:visible`).click();
+}

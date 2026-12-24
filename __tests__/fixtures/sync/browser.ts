@@ -28,6 +28,8 @@ export class Browser {
   cookie: string | null = null
   /** When each cookie ends. */
   private ends: Record<string, number> = {}
+  /** The one that pages can read, as document.cookie gives it. */
+  readableCookie = ''
   /** The one for signing in with Google. */
   googleCookie: string | null = null
   userAgent = IPHONE
@@ -38,7 +40,7 @@ export class Browser {
 
   async request(method: string, name: string, body?: object, headers: Record<string, string | undefined> = {}): Promise<Response> {
     const url = new URL(`/api/sync/${name}`, SITE)
-    if (Date.now() >= this.ends.radiordle_sync) this.cookie = null
+    if (Date.now() >= this.ends.radiordle_sync) [this.cookie, this.readableCookie] = [null, '']
     if (Date.now() >= this.ends.radiordle_google) this.googleCookie = null
     const cookies = [this.cookie && `radiordle_sync=${this.cookie}`, this.googleCookie && `radiordle_google=${this.googleCookie}`].filter(Boolean)
     const sent = {
@@ -64,6 +66,7 @@ export class Browser {
       const [, name, value] = cookie.match(/^(\w+)=([^;]*)/)!
       this.ends[name] = Date.now() + Number(cookie.match(/Max-Age=(\d+)/)![1]) * 1000
       if (name === 'radiordle_sync') this.cookie = value || null
+      if (name === 'radiordle_connected') this.readableCookie = value && `${name}=${value}`
       if (name === 'radiordle_google') this.googleCookie = value || null
     }
     return response

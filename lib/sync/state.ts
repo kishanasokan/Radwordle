@@ -1,4 +1,4 @@
-import type { SavedProgress } from './saved';
+import { CONNECTED_COOKIE, type SavedProgress } from './saved';
 
 /**
  * What this device knows about its connection (FEATURED_PLAN.md §9.6 and §9.9), and the copy of the
@@ -17,7 +17,10 @@ export interface Connection {
   id: string;
   /** The label under which this device's games are saved. */
   playerHash: string;
-  /** The guess time that "Use only my saved progress" left out, in seconds. */
+  /**
+   * The guess time that "Use only my saved progress" left out, in seconds. Below 0 it is what this device had
+   * counted before its browser was cleared.
+   */
   guessTimeLeftOut: { seconds: number; guesses: number };
   /** Games that were in the play log when the device connected, by logKey(). They came along then, or were left out. */
   settled: string[];
@@ -78,6 +81,20 @@ function writeState(state: State): boolean {
 export function getConnection(): Connection | null {
   const state = isSyncOn() ? readState() : NONE;
   return state.connected ? state : null;
+}
+
+/**
+ * Whether this browser is connected but has lost what the site saved in it. Safari clears that after a week
+ * without a visit, and keeps the cookies. A device that was disconnected, or that was stopped while it
+ * connected, still has a state.
+ */
+export function isCleared(): boolean {
+  if (!isSyncOn() || getConnection()) return false;
+  try {
+    return localStorage.getItem(STATE_KEY) === null && document.cookie.split('; ').includes(`${CONNECTED_COOKIE}=1`);
+  } catch {
+    return false;
+  }
 }
 
 export const saveConnection = (connection: Connection): boolean => writeState(connection);

@@ -89,11 +89,11 @@ describe('organ systems', () => {
     expect(days(desktop())).toEqual([0, 3, 9])
     expect(desktop().getByText('Daily 1/2')).toBeInTheDocument()
     expect(sidebar().getByRole('button', { name: 'Daily' })).toHaveAttribute('aria-pressed', 'true')
-    expect(desktop().getByText('Knowing the organ system is a small hint.')).toBeInTheDocument()
+    expect(desktop().getByText(/Knowing the organ system is a small hint/)).toBeInTheDocument()
 
     await userEvent.click(chip('GI'))
     expect(days()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-    expect(screen.queryByText('Knowing the organ system is a small hint.')).toBeNull()
+    expect(screen.queryByText(/small hint/)).toBeNull()
   })
 
   it.each(['All', 'Featured Case'])('going to %s lets go of the system', async (tab) => {
@@ -105,27 +105,20 @@ describe('organ systems', () => {
     expect(sidebar().getByRole('button', { name: 'Random puzzle' })).toBeInTheDocument()
   })
 
-  it('names all the systems of a finished day, and none of the others', async () => {
+  it('names no system on the calendar, finished or not, chosen or not', async () => {
     await show()
     await loaded()
-    for (const layout of [phone(), desktop()]) {
-      expect(layout.getByRole('link', { name: 'Day 3, December 31, 2025, won, Cardiovascular, Chest' })).toHaveTextContent(/CVChest$/)
-      expect(layout.getByRole('link', { name: 'Day 4, January 1, 2026, lost, GI' })).toHaveTextContent(/GI$/)
-      const unfinished = layout.getAllByRole('link', { name: /not played/ })
-      expect(unfinished).toHaveLength(9)
-      for (const link of unfinished) {
-        expect(link).toHaveAccessibleName(/^Day \d+, (today|\w+ \d+, \d+), not played$/)
-        expect(link.outerHTML).not.toMatch(/GI|Chest|CV|H&amp;N|Neuro|Endo/)
+    for (const chosen of [null, 'GI']) {
+      if (chosen) await userEvent.click(chip(chosen))
+      for (const layout of [phone(), desktop()]) {
+        const tiles = layout.getAllByRole('link', { name: /^Day / })
+        expect(tiles).toHaveLength(chosen ? 3 : 11)
+        for (const tile of tiles) {
+          expect(tile).toHaveAccessibleName(/^Day \d+, (today|\w+ \d+, \d+), (won|lost|not played)$/)
+          expect(tile.outerHTML).not.toMatch(/GI|Chest|Cardio|Head|Neuro|Endo/)
+        }
       }
     }
-  })
-
-  it('with a system chosen, still keeps the other system of an unfinished puzzle hidden', async () => {
-    await show()
-    await loaded()
-    await userEvent.click(chip('GI'))
-    const link = phone().getByRole('link', { name: 'Day 10, January 7, 2026, not played' })
-    expect(link.outerHTML).not.toContain('Endo')
   })
 
   it("isn't in the page that the server sends", async () => {
@@ -156,6 +149,56 @@ describe('organ systems', () => {
     expect(await screen.findAllByText('The organ systems didn’t load. Please try again in a minute.')).toHaveLength(2)
     expect(screen.queryByRole('group', { name: 'Organ system' })).toBeNull()
     expect(sidebar().getByRole('button', { name: 'Random puzzle' })).toBeEnabled()
+  })
+})
+
+describe('the list on phones', () => {
+  const field = () => screen.getByRole('button', { name: /^Organ system / })
+  const list = () => within(document.getElementById(field().getAttribute('aria-controls')!)!)
+  const open = async () => {
+    await show()
+    await loaded()
+    await userEvent.click(field())
+  }
+
+  it('opens on a tap, and choosing one closes it and shows only its days', async () => {
+    await show()
+    await loaded()
+    expect(field()).toHaveAccessibleName('Organ system All')
+    expect(field()).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(field())
+    expect(field()).toHaveAttribute('aria-expanded', 'true')
+    expect(list().getAllByRole('button')).toHaveLength(11)
+    expect(list().getByRole('button', { name: 'All systems' })).toHaveAttribute('aria-pressed', 'true')
+    expect(list().getByRole('button', { name: 'GU' })).toBeDisabled() // no puzzles yet
+
+    await userEvent.click(list().getByRole('button', { name: 'GI, 1 of 3 finished' }))
+    expect(field()).toHaveAccessibleName('Organ system GI')
+    expect(field()).toHaveAttribute('aria-expanded', 'false')
+    expect(field()).toHaveFocus()
+    expect(days()).toEqual([0, 3, 9])
+
+    await userEvent.click(field())
+    expect(list().getByRole('button', { name: /^GI/ })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(list().getByRole('button', { name: 'All systems' }))
+    expect(days()).toHaveLength(11)
+  })
+
+  it('closes without choosing on Escape, on a tap beside it and when the focus leaves', async () => {
+    await open()
+    await userEvent.tab()
+    await userEvent.keyboard('{Escape}')
+    expect(field()).toHaveAttribute('aria-expanded', 'false')
+    expect(field()).toHaveFocus()
+
+    await userEvent.click(field())
+    await userEvent.click(field().previousElementSibling!)
+    expect(field()).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(field())
+    await userEvent.tab({ shift: true })
+    expect(field()).toHaveAttribute('aria-expanded', 'false')
+    expect(field()).toHaveAccessibleName('Organ system All')
   })
 })
 

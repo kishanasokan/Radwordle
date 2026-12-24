@@ -22,6 +22,14 @@ async function open(page: Page, saved: Record<string, unknown> = {}) {
   await page.goto('/');
 }
 
+/** A player on a streak, whom last week's popup told about case 2. */
+const REMINDED = {
+  radiordle_featured_prompts: { featureSeen: true, lastReminderCase: 2, remindersOff: false },
+  radiordle_featured_statistics: {
+    played: 3, won: 3, distribution: [3, 0, 0, 0, 0, 0], weeklyStreak: 3, bestWeeklyStreak: 3, lastLiveSolvedRelease: weekStart(getDayNumber()) - 7,
+  },
+};
+
 async function winToday(page: Page) {
   await waitForGameLoad(page);
   await submitGuess(page, await extractCorrectAnswer(page));
@@ -79,23 +87,48 @@ for (const { device, viewport } of [
       await expect(page.getByRole('dialog')).toHaveCount(0);
     });
 
-    test('the reminder names the case, the streak, and can be turned off', async ({ page }) => {
-      const today = getDayNumber();
-      await open(page, {
-        radiordle_featured_prompts: { featureSeen: true, lastReminderCase: 2, remindersOff: false },
-        radiordle_featured_statistics: { played: 3, won: 3, distribution: [3, 0, 0, 0, 0, 0], weeklyStreak: 3, bestWeeklyStreak: 3, lastLiveSolvedRelease: weekStart(today) - 7 },
-      });
-      await winToday(page);
-      await expect(reminder(page)).toContainText('Case #3 includes a CT series. You’re on a 3-week weekly streak.');
+    test('the reminder comes on arrival, before the daily, and can be turned off', async ({ page }) => {
+      await open(page, REMINDED);
+      await expect(reminder(page)).toContainText('Case #3 is a new, challenging case from Radiopaedia, with scrollable imaging and clinical clues. You’re on a 3-week streak.');
       await expectFits(page, reminder(page));
       await reminder(page).getByRole('button', { name: 'Turn off weekly reminders' }).click();
       await expect(reminder(page).getByRole('button', { name: 'Weekly reminders off · Undo' })).toBeVisible();
       await expectFits(page, reminder(page));
       await reminder(page).getByRole('button', { name: 'Not now' }).click();
       await expect(reminder(page)).toBeHidden();
-      expect(await page.evaluate(() => localStorage.getItem('radiordle_featured_prompts'))).toBe(
-        '{"featureSeen":true,"lastReminderCase":3,"remindersOff":true}'
-      );
+      const saved = () => page.evaluate(() => localStorage.getItem('radiordle_featured_prompts'));
+      expect(await saved()).toBe('{"featureSeen":true,"lastReminderCase":3,"remindersOff":true}');
+
+      // The daily goes on as always, and the popup doesn't come back after it
+      await winToday(page);
+      await page.waitForTimeout(900);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+
+      // The Stats popup turns the reminders back on
+      if (device === 'phone') await page.getByRole('button', { name: 'Menu' }).click();
+      await page.locator('button:has-text("Stats"):visible, button[aria-label="Stats"]:visible').first().click();
+      const stats = page.getByRole('dialog', { name: 'Your statistics' });
+      await stats.getByRole('button', { name: 'Featured Case' }).click();
+      await stats.getByRole('switch', { name: 'Weekly reminders' }).click();
+      await expect(stats.getByRole('switch', { name: 'Weekly reminders' })).toBeChecked();
+      expect(await saved()).toBe('{"featureSeen":true,"lastReminderCase":3,"remindersOff":false}');
+    });
+
+    test('a player who starts typing right away gets the reminder after the daily', async ({ page }) => {
+      // In the page itself, because a slow test could get to the guess box after the popup
+      await page.addInitScript(() => {
+        const timer = setInterval(() => {
+          const guessBox = document.querySelector<HTMLInputElement>('input[placeholder="Diagnosis..."]');
+          guessBox?.focus();
+          if (guessBox) clearInterval(timer);
+        }, 10);
+      });
+      await open(page, REMINDED);
+      await waitForGameLoad(page);
+      await page.waitForTimeout(900);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await winToday(page);
+      await expect(reminder(page)).toBeVisible();
     });
 
     test('a double click beside the results, which closes them, doesn’t close the popup too', async ({ page }) => {

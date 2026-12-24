@@ -5,6 +5,7 @@
  * Every player has a twin: the same browser, on which the same games are played, but which never signs in.
  * At every moment the two must show the same numbers and have the same data, byte for byte. Meanwhile
  * pages close and the server stops halfway through signing in, and the months after that have long breaks.
+ * In the end Safari clears the browser, and the account is opened on a new device.
  *
  * Here it is a few players. SYNC_PLAYERS=200 plays that many, and SYNC_FIRST_PLAYER starts further on.
  */
@@ -25,7 +26,7 @@ vi.mock('@/lib/playerIdentity', () => ({
 }))
 Object.assign(mocks, { supabase: fakeSupabase, ...fakePlayerIdentity })
 
-const PLAYERS = Number(process.env.SYNC_PLAYERS ?? 12)
+const PLAYERS = Number(process.env.SYNC_PLAYERS ?? 20)
 const FIRST_PLAYER = Number(process.env.SYNC_FIRST_PLAYER ?? 0)
 /** The day on which sync comes out. */
 const LAUNCH = 400
@@ -137,6 +138,7 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
   const random = makeRandom(seed)
   const account = `first-time-${seed}@example.com`
   site.results = []
+  site.cases = []
   site.isDown = false
   const device = new SiteDevice(`first-time-${seed}`)
   if (random.chance(0.2)) device.clockIsAhead = (random.below(60) - 30) * 60_000
@@ -193,7 +195,7 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
 
   // "Continue with Google", until it works
   let hasCopy = false
-  let stops = random.below(4)
+  let stops = 1 + random.below(4)
   for (let attempt = 1; ; attempt++) {
     const moment = `attempt ${attempt} to sign in`
     const leaving = await device.open(stops > 0 && random.chance(0.3) ? getStop(5) : {})
@@ -274,16 +276,27 @@ it.each(Array.from({ length: PLAYERS }, (_, i) => FIRST_PLAYER + i))('player %i 
     return code.syncNow()
   })
 
+  async function expectAll(page: Page, moment: string) {
+    expectSame(page, shownOn(await twin.open()), moment)
+    page.use()
+    for (const { dayNumber, guesses, isComplete, isWon } of daysOf(twin)) {
+      expect(page.code.getGameState(dayNumber), `day ${dayNumber} ${moment}`).toMatchObject({ guesses, isComplete, isWon })
+    }
+  }
+
+  // Safari clears what a site saved after a week without a visit. The player doesn't have to do anything
+  device.clear({ keepsBackup: true, keepsCookies: true })
+  await wait(DAY_MINUTES * (8 + random.below(300)))
+  const cleared = await device.open()
+  await cleared.start()
+  await expectAll(cleared, 'after Safari cleared the browser')
+
   // A new device has all of it after signing in
-  const expected = shownOn(await twin.open())
   const second = new SiteDevice(`second-${seed}`)
   await (await second.open()).signIn(account)
   const page = await second.open()
   expect(await page.run((code) => code.connectWithGoogle({ onlySaved: false }))).toEqual({ ok: true })
-  expectSame(page, expected, 'on a new device')
-  for (const { dayNumber, guesses, isComplete, isWon } of daysOf(twin)) {
-    expect(page.code.getGameState(dayNumber), `day ${dayNumber}`).toMatchObject({ guesses, isComplete, isWon })
-  }
+  await expectAll(page, 'on a new device')
 }, 30_000)
 
 it('had all of it happen', () => {

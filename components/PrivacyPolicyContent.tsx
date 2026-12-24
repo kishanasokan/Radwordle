@@ -57,7 +57,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           The player ID is saved in three places in your browser, so your stats can be restored if some of its storage is cleared. One of them is a cookie that lasts one year. Like any cookie, it is sent to our website when you visit.
         </p>
         <p>
-          If you use Save progress, a second cookie keeps this browser connected. It holds a random key, lasts one year from your last visit, and is removed when you disconnect. If you sign in with Google, a third cookie remembers that sign-in for up to 15 minutes. Our site sets no other cookies.
+          If you use Save progress, two more cookies keep this browser synced. One holds a random key. The other only says that there is one, so this browser can sync again by itself after its other storage is cleared. Both last one year from your last visit, and are removed when you stop syncing this device. If you sign in with Google, another cookie remembers that sign-in for up to 15 minutes. Our site sets no other cookies.
         </p>
       </>)}
 

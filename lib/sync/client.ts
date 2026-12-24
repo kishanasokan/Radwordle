@@ -3,9 +3,10 @@ import { MAX_GUESSES } from '@/lib/gameLogic';
 import type { GameState } from '@/lib/localStorage';
 import { caseToSend, dayToSend, loggedToSend, placeGames } from './deviceGames';
 import { getGuessTime } from './display';
+import { findLostGames } from './lostGames';
 import { addToPlayLog, logKey, type LoggedGame } from './playLog';
 import type { SavedGame, SavedProgress, SentAnswer, SentGame } from './saved';
-import { forgetConnection, getConnection, isSyncOn, notify, saveConnection, type Connection } from './state';
+import { forgetConnection, getConnection, hasBackup, isCleared, isSyncOn, notify, saveConnection, type Connection } from './state';
 import { getUnsentGames, numberOf } from './unsent';
 
 /**
@@ -40,10 +41,14 @@ function noteGame(game: SentGame, isNews: boolean) {
   if (getConnection()) syncSoon(isNews ? SEND_AFTER_MS : 0);
 }
 
+const toLogged = (game: SentGame) => {
+  const { mode, won, guessCount, seconds } = game;
+  return { mode, day: numberOf(game), won, guessCount, finishedAt: game.finishedAt!, seconds } as LoggedGame;
+};
+
 function noteFinish(game: SentGame) {
   open.delete(openKey(game));
-  const { mode, won, guessCount, seconds } = game;
-  const logged = { mode, day: numberOf(game), won, guessCount, finishedAt: game.finishedAt!, seconds } as LoggedGame;
+  const logged = toLogged(game);
   addToPlayLog(logged);
   finishedHere.set(logKey(logged), game);
   if (!getConnection()) return;
@@ -192,7 +197,7 @@ export const hasSyncFailed = () => failedAt > (getConnection()?.syncedAt ?? Infi
 /** One request, or none when there is nothing to send and the last answer is from less than a minute ago. */
 async function exchange(): Promise<boolean> {
   const connection = getConnection();
-  if (!connection) return true;
+  if (!connection) return isCleared() ? reconnect() : true;
   const toSend = getGamesToSend(connection);
   const age = Date.now() - Math.max(connection.syncedAt, lastTry);
   if (toSend.length === 0 && age >= 0 && age < FETCH_AGAIN_MS && !isAskedFor) return true;
@@ -224,6 +229,57 @@ async function exchange(): Promise<boolean> {
   placeGames(saved.games, current.playerHash);
   saveConnection({ ...current, saved, syncedAt: Date.now() });
   return true;
+}
+
+/**
+ * Picks up the connection of a browser that was cleared (see isCleared). For the server it has been
+ * connected all along, so it brings no starting point, and only fetches what is saved. Then it sends what
+ * was played here in the meantime, and what the browser lost before it could send it.
+ */
+async function reconnect(): Promise<boolean> {
+  const age = Date.now() - lastTry;
+  if (age >= 0 && age < FETCH_AGAIN_MS && !isAskedFor) return false;
+  isAskedFor = false;
+  lastTry = Date.now();
+  if (!hasBackup()) return false;
+
+  const reply = await askServer('GET', 'progress?after=0');
+  const received = await complete(reply, 0, null);
+  if (received === 'disconnected') {
+    if (!getConnection()) forgetConnection({ isNews: true });
+    return true;
+  }
+  if (!received) return false;
+
+  const { copy } = received;
+  const { createdAt } = copy.devices.find((device) => device.isThis) ?? {};
+  // The database gives a device and its starting point the same time, because it saves them in one step
+  const start = copy.startingPoints.find(({ connectedAt }) => connectedAt === createdAt);
+  if (!start) return false;
+  let lost: SavedGame[];
+  try {
+    lost = await findLostGames(copy, start, reply!.clockIsAhead);
+  } catch (error) {
+    console.error('Error looking for lost games:', error);
+    return false;
+  }
+  if (!isCleared()) return true; // another tab was faster
+
+  const { playerHash, guessTime } = start;
+  placeGames([...copy.games, ...lost], playerHash);
+  // Now they are games that still have to be sent, like any other
+  lost.forEach((game) => addToPlayLog(toLogged(game)));
+  saveConnection({
+    connected: true,
+    id: `${Date.now()} ${Math.random()}`,
+    playerHash,
+    // This device counts from 0 again, on top of what it had counted before
+    guessTimeLeftOut: { seconds: -guessTime.seconds, guesses: -guessTime.guesses },
+    settled: [],
+    syncedAt: Date.now(),
+    saved: copy,
+  });
+  return exchange();
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -267,7 +323,7 @@ function syncSoon(delay: number) {
   timer = setTimeout(() => void syncNow(), delay);
 }
 
-/** Keeps this page in step while it is open. Without a connection it does nothing. Returns a function that stops it. */
+/** Keeps this page in step while it is open. Without a connection it sends nothing. Returns a function that stops it. */
 export function startSync(): () => void {
   if (!isSyncOn()) return () => {};
   const onVisibility = () => {
@@ -286,8 +342,8 @@ export function startSync(): () => void {
   if (connection) {
     placeGames(connection.saved.games, connection.playerHash);
     notify();
-    void syncNow();
   }
+  void syncNow();
   return () => {
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('online', onOnline);

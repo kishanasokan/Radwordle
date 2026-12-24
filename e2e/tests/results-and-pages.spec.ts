@@ -162,9 +162,9 @@ for (const { device, viewport, cardWidth } of [
         ...(isPhone ? [] : [countdown]),
         card.getByText('The correct answer was'),
         card.getByText(/^Case courtesy of/),
+        card.getByText(/^You beat/),
         card.getByText('Weekly streak'),
         card.getByText('Guess Distribution'),
-        card.getByText(/^You beat/),
         card.getByRole('button', { name: 'Share' }),
         card.getByRole('link', { name: 'Full case' }),
         card.getByRole('link', { name: 'Daily puzzle' }),
@@ -174,6 +174,12 @@ for (const { device, viewport, cardWidth } of [
       }
       expect(tops).toEqual([...tops].sort((a, b) => a - b));
       expect((await box(card.getByRole('link', { name: 'Archive' }))).height).toBeGreaterThanOrEqual(44);
+      // White, and the stats dark on a light box
+      await expect(card.getByText(FEATURED_ANSWER, { exact: true })).toHaveCSS('color', 'rgb(255, 255, 255)');
+      const stats = card.locator('.on-white');
+      await expect(stats).toHaveCSS('background-color', 'rgb(243, 246, 252)');
+      await expect(stats.getByText('Weekly streak')).toHaveCSS('color', 'rgb(90, 84, 112)');
+      await expect(stats.getByText('Guess Distribution')).toBeVisible();
       // The names under the path don't run into each other
       const names = await path.locator('span:not(:has(*))', { hasText: /./ }).evaluateAll((all) => all.map((e) => e.getBoundingClientRect()));
       expect(names).toHaveLength(4);

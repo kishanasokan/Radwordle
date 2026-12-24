@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
-import { caseStatus, formatWeek, getWeeks, type ArchiveProgress, type Outcome } from '@/lib/archive';
-import type { DaySystems } from '@/lib/archiveSystems';
+import { caseFill, caseStatus, formatWeek, getWeeks, type ArchiveProgress, type Outcome } from '@/lib/archive';
 import type { FeaturedArchiveCase } from '@/types/featured';
 import type { Filter } from './ArchiveFilter';
 import DayTile from './DayTile';
@@ -13,8 +12,6 @@ export interface ArchiveViewProps {
   /** Newest first. */
   cases: FeaturedArchiveCase[];
   filter: Filter;
-  /** The organ systems of past days, once they are loaded. */
-  systems: DaySystems | undefined;
   /** Whether a day belongs to the chosen organ system. True for every day when none is chosen. */
   isInSystem: (day: number) => boolean;
 }
@@ -27,8 +24,9 @@ function CaseBanner({ caseNumber, outcome }: { caseNumber: number; outcome: Outc
       href={`/featured/${caseNumber}`}
       prefetch={false}
       className={
-        'flex items-center justify-between gap-1.5 h-11 px-2.5 rounded-xl border-2 border-purple bg-case-bar text-white ' +
-        'touch-manipulation hover:brightness-115 active:translate-y-px motion-reduce:active:translate-y-0'
+        'flex items-center justify-between gap-1.5 h-11 px-2.5 rounded-xl border-2 border-purple text-white ' +
+        'touch-manipulation hover:brightness-115 active:translate-y-px motion-reduce:active:translate-y-0 ' +
+        caseFill(outcome)
       }
     >
       <span className="font-baloo-2 font-bold text-[14px] whitespace-nowrap">Radiopaedia Featured Case · #{caseNumber}</span>
@@ -41,7 +39,7 @@ function CaseBanner({ caseNumber, outcome }: { caseNumber: number; outcome: Outc
 }
 
 /** The archive under 1024px: one section per week, newest first. */
-export default function ArchiveWeeks({ today, progress, cases, filter, systems, isInSystem }: ArchiveViewProps) {
+export default function ArchiveWeeks({ today, progress, cases, filter, isInSystem }: ArchiveViewProps) {
   return (
     // The space at the end keeps the cookie banner from covering the last lines
     <main data-testid="archive-weeks" className="lg:hidden flex flex-col gap-4 w-full max-w-[640px] mx-auto px-5 pt-3 pb-28">
@@ -70,7 +68,7 @@ export default function ArchiveWeeks({ today, progress, cases, filter, systems, 
                   const outcome = progress.days.get(day);
                   const mark = outcome ? (outcome.won ? 'Won' : 'Lost') : day === today && 'Today';
                   return (
-                    <DayTile key={day} day={day} today={today} outcome={outcome} systems={systems?.get(day)} className="h-14 rounded-[10px] text-[14px]">
+                    <DayTile key={day} day={day} today={today} outcome={outcome} className="h-12 rounded-[10px] text-[14px]">
                       {day + 1}
                       {mark && <span className="font-sans font-semibold text-[11px]">{mark}</span>}
                     </DayTile>

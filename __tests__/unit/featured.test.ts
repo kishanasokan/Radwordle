@@ -6,7 +6,6 @@ vi.hoisted(() => {
 })
 
 import { getArchiveCases, getCaseByNumber, getCaseIntro, getCaseStats, getLatestCase, getLiveCase, getNewestCase, submitFeaturedResult } from '@/lib/featured'
-import { describePictures } from '@/lib/featuredImages'
 import type { FeaturedResultInput, FeaturedSeries } from '@/types/featured'
 
 const SUNDAY = 342 // December 6, 2026
@@ -158,7 +157,6 @@ describe('the introduction for the popups', () => {
     expect(await getCaseIntro(SUNDAY + 6)).toEqual({
       case_number: 2,
       release_day: SUNDAY,
-      pictures: 'an X-ray and a CT series',
       strip: { url: 'https://images.radiordle.org/featured/c002-abc123/preview-v1.webp', label: 'CT Axial C+', sliceCount: 120 },
     })
     expect(requests[0].url.searchParams.get('select')).not.toMatch(/answer|vignette|citation|author|\*/)
@@ -175,31 +173,6 @@ describe('the introduction for the popups', () => {
     expect(await getCaseIntro(SUNDAY)).toBeNull()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
     expect(await getCaseIntro(SUNDAY)).toBeNull()
-  })
-})
-
-describe('describePictures', () => {
-  it('counts the pictures of each kind', () => {
-    const xray = picture('X-ray Frontal', 'single')
-    const ct = picture('CT Axial C+ portal venous phase', 'stack')
-    const mri = picture('MRI Axial T2', 'stack')
-    expect(describePictures([xray])).toBe('an X-ray')
-    expect(describePictures([xray, xray])).toBe('two X-rays')
-    expect(describePictures([ct])).toBe('a CT series')
-    expect(describePictures([xray, ct, ct])).toBe('an X-ray and two CT series')
-    expect(describePictures([ct, mri, xray])).toBe('a CT series, an MRI series, and an X-ray')
-    expect(describePictures([mri, mri, mri])).toBe('three MRI series')
-    expect(describePictures([picture('Ultrasound Transverse', 'single'), picture('Fluoroscopy Frontal', 'single')])).toBe(
-      'an ultrasound image and a fluoroscopy image'
-    )
-    expect(describePictures([picture('10x H&E', 'pathology'), picture('Laparotomy', 'gross')])).toBe('a pathology slide and a specimen photo')
-  })
-
-  it('gives nothing away: no locked picture, and no label that says what is in it', () => {
-    expect(describePictures([picture('X-ray Frontal', 'single'), picture('CT Axial', 'stack', 1)])).toBe('an X-ray')
-    expect(describePictures([picture('Ulcer on the duodenal wall', 'single'), picture('Something moving', 'stack')])).toBe(
-      'an image and an image series'
-    )
   })
 })
 

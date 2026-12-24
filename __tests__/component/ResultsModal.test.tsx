@@ -266,6 +266,26 @@ describe('StatsModal', () => {
       expect(screen.getByText('Finish a Featured Case to see your distribution!')).toBeInTheDocument()
     })
 
+    it('turns the weekly reminders off and back on, and changes nothing else', async () => {
+      const prompts = (remindersOff: boolean) => JSON.stringify({ featureSeen: true, lastReminderCase: 11, remindersOff })
+      localStorage.setItem('radiordle_featured_prompts', prompts(false))
+      const { unmount } = render(popup())
+      expect(screen.queryByRole('switch')).toBeNull()
+      await userEvent.click(view('Featured Case'))
+      const reminders = () => screen.getByRole('switch', { name: 'Weekly reminders' })
+      expect(reminders()).toBeChecked()
+      await userEvent.click(reminders())
+      expect(reminders()).not.toBeChecked()
+      expect(localStorage.getItem('radiordle_featured_prompts')).toBe(prompts(true))
+
+      unmount()
+      render(popup())
+      await userEvent.click(view('Featured Case'))
+      expect(reminders()).not.toBeChecked()
+      await userEvent.click(reminders())
+      expect(localStorage.getItem('radiordle_featured_prompts')).toBe(prompts(false))
+    })
+
     it('opens on the daily again the next time', async () => {
       const onClose = vi.fn()
       const { rerender } = render(popup(onClose))
