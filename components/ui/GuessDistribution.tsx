@@ -8,14 +8,18 @@ interface GuessDistributionProps {
   distribution: Record<number, number>;
   /** The row to show in green, such as the game just won. */
   highlight?: number | null;
+  /** One row for each. The daily's number unless given. */
+  maxGuesses?: number;
+  /** When the first bar starts to grow, in milliseconds. */
+  delay?: number;
 }
 
-export default function GuessDistribution({ distribution, highlight }: GuessDistributionProps) {
+export default function GuessDistribution({ distribution, highlight, maxGuesses = MAX_GUESSES, delay = 350 }: GuessDistributionProps) {
   const maxCount = Math.max(...Object.values(distribution), 1);
 
   return (
     <div className="flex flex-col gap-2 sm:gap-[9px] font-sans font-semibold text-[14px] leading-none">
-      {Array.from({ length: MAX_GUESSES }, (_, i) => i + 1).map((guesses) => {
+      {Array.from({ length: maxGuesses }, (_, i) => i + 1).map((guesses) => {
         const count = distribution[guesses] || 0;
         return (
           <div key={guesses} className="flex items-center gap-3">
@@ -24,7 +28,7 @@ export default function GuessDistribution({ distribution, highlight }: GuessDist
               {count > 0 && (
                 <div
                   className={`h-full min-w-3.5 rounded-full origin-left animate-grow ${highlight === guesses ? 'bg-graph-won' : 'bg-graph'}`}
-                  style={{ width: `${(count / maxCount) * 100}%`, animationDelay: `${350 + (guesses - 1) * 50}ms` }}
+                  style={{ width: `${(count / maxCount) * 100}%`, animationDelay: `${delay + (guesses - 1) * 50}ms` }}
                 />
               )}
             </div>

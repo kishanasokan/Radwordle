@@ -18,7 +18,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C09 Featured page, mobile
 - [x] C10 Featured page, desktop
 - [x] C11 Saving progress and results
-- [ ] C12 Featured results card
+- [x] C12 Featured results card
 - [x] C13 Daily page changes
 - [x] C14 Archive
 - [x] C15 Popups
@@ -366,7 +366,7 @@ Top to bottom, 20 px side padding, 350 px content width on a 390 px phone (fluid
   - A stage with nothing in it gets no bubble until a guess is made on it. The page scrolls to the last guess when the case ends.
   - `/featured` shows the newest case that is out. When no case is live this week, that is the last one, with the line "New case on Sunday". Before the first case it is a 404.
   - From 640 to 1023 px the same parts sit in one column and the page scrolls. From 1024 px it is §6.4.
-  - `FeaturedResultsModal` is a placeholder that says how it went and names the answer. C12 replaces it. Saving is in §3.5.
+  - `FeaturedResultsModal` is §6.5. Saving is in §3.5.
   - In development, `/featured?day=N` shows the page as of that day. The invented cases use pictures drawn by `/dev/featured/images`.
   - `FeaturedShell` uses `usePhoneKeyboard` (§11.5), so the page fits what the keyboard leaves. The header, the purple bar, the path and the title line then make way.
 
@@ -393,6 +393,13 @@ Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 
 10. Credits for every picture with `source_*` fields: its `source_credit` line, linked to `source_url`, with the license linked to `source_license_url`. Open licenses require this; never hide it.
 
 **Reveal animation:** squares flip in one by one (70 ms apart); the path draws left to right (0.5 s), starting 120 ms after the last square; the rest rises in, in order (0.36 s, 80–90 ms apart); stat numbers show at once and the distribution bars grow, using the times in §11.6. Reduced motion: everything appears at once with final numbers.
+
+**In code (C12):** `components/featured/FeaturedResultsModal.tsx`, with `StagePath`, `NextCaseCountdown` and the shared `StatRow` and `GuessDistribution`.
+- The path has room for one short word per stage, so "CT Axial C+ arterial phase" becomes "CT", a pathology slide "Slide" and a photo "Photo". A stage with several pictures is named after the first.
+- The rest of the card starts to rise together with the path, not after it, so the whole reveal stays near the 1 second of §11.6. A case finished on an earlier visit opens without it.
+- The "You beat N%" line is in a box of the `--panel-2` shade, like How You Compare on the daily card. It says "Not enough data yet" until at least two players have finished the case, because the player's own game is counted too.
+- "Couldn’t copy" shows on the Copy button when the browser refuses. `lib/share.ts` has the share text and the copying.
+- A credit that names its license links those words to the license, and the words before them to the source.
 
 ### 6.6 Viewer (file: `Viewer.dc.html`)
 - `StackViewer` (kind `stack`): wheel, vertical drag, slider rail on the right (mobile) or scrub bar along the bottom (desktop), arrow keys / PageUp / PageDown, cine play button (~12 fps), slice position remembered per series. Starts on `start_slice` or the middle slice. Throttle to animation frames and use relative pointer movement (the site sets `html { zoom }` on desktop).
