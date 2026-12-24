@@ -12,6 +12,8 @@ const DAY = 12;
 const BARE_DAY = 22;
 const ANSWERS = ['Invented diagnosis alpha', 'Invented diagnosis beta ', 'Invented diagnosis gamma'];
 
+const FEATURED_ANSWER = 'Invented diagnosis alpha';
+
 const wonIn2 = (day: number) => ({
   dayNumber: day,
   guesses: ['Femoral fracture', ANSWERS[day % 3]],
@@ -134,6 +136,74 @@ for (const { device, viewport, cardWidth } of [
       await expect(card).toBeHidden();
     });
 
+    test('the Featured Case card: its size, its order, and every picture credited', async ({ page }) => {
+      await page.goto('/featured');
+      const card = page.getByRole('dialog', { name: 'Featured Case results' });
+      for (const name of ['Femoral fracture', 'Invented diagnosis gamma', 'Renal tumor', FEATURED_ANSWER]) {
+        await page.getByPlaceholder('Diagnosis...').fill(name);
+        await page.getByRole('button', { name: 'Submit' }).click();
+      }
+      await expect(card.getByText('You beat 35% of players on this case')).toBeVisible();
+      expect(await problems(card)).toEqual([]);
+      expect((await box(card)).width).toBeCloseTo(cardWidth, 0);
+
+      const path = card.getByRole('img', { name: 'Stages you saw: CT, Clue, XR, Slide' });
+      const countdown = card.getByRole('timer');
+      const credits = card.getByRole('list', { name: 'Picture credits' });
+      await expect(countdown).toBeVisible({ visible: !isPhone });
+      const tops: number[] = [];
+      for (const part of [
+        card.getByText('Radiopaedia Featured Case · #3'),
+        card.getByRole('heading', { name: 'Congratulations!' }),
+        card.getByRole('img', { name: 'Your guesses: incorrect, close, incorrect, correct' }),
+        path,
+        ...(isPhone ? [] : [countdown]),
+        card.getByText('The correct answer was'),
+        card.getByText(/^Case courtesy of/),
+        card.getByText('Weekly streak'),
+        card.getByText('Guess Distribution'),
+        card.getByText(/^You beat/),
+        card.getByRole('button', { name: 'Share' }),
+        card.getByRole('link', { name: 'Full case' }),
+        card.getByRole('link', { name: 'Daily puzzle' }),
+        credits,
+      ]) {
+        tops.push((await box(part)).y);
+      }
+      expect(tops).toEqual([...tops].sort((a, b) => a - b));
+      expect((await box(card.getByRole('link', { name: 'Archive' }))).height).toBeGreaterThanOrEqual(44);
+      // The names under the path don't run into each other
+      const names = await path.locator('span:not(:has(*))', { hasText: /./ }).evaluateAll((all) => all.map((e) => e.getBoundingClientRect()));
+      expect(names).toHaveLength(4);
+      for (const [i, { left }] of names.entries()) if (i > 0) expect(left).toBeGreaterThan(names[i - 1].right + 2);
+
+      const share = await box(card.getByRole('button', { name: 'Share' }));
+      const copy = await box(card.getByRole('button', { name: 'Copy' }));
+      const fullCase = await box(card.getByRole('link', { name: 'Full case' }));
+      expect(isPhone ? copy.y : fullCase.y).toBeCloseTo(isPhone ? share.y : copy.y, 0);
+      expect((isPhone ? fullCase : share).width).toBeGreaterThan(copy.width * 2);
+
+      const license = credits.getByRole('link', { name: 'CC BY-SA 4.0' });
+      await license.scrollIntoViewIfNeeded();
+      await expect(license).toBeInViewport({ ratio: 0.95 }); // the page zoom rounds
+      await card.getByRole('link', { name: 'Archive' }).click();
+      await expect(page).toHaveURL(/\/archive$/);
+    });
+
+    test('a Featured Case finished earlier opens on a card that is simply there', async ({ page }) => {
+      await page.goto('/featured/1');
+      await page.getByPlaceholder('Diagnosis...').fill(FEATURED_ANSWER);
+      await page.getByRole('button', { name: 'Submit' }).click();
+      const card = page.getByRole('dialog', { name: 'Featured Case results' });
+      await expect(card.locator('.animate-reveal').last()).toHaveCSS('animation-name', 'reveal');
+      await page.reload();
+      await expect(card.getByRole('img', { name: 'Stages you saw: XR' })).toBeVisible();
+      expect(await card.locator('.animate-reveal, .animate-flip, .animate-node, .animate-draw, .animate-grow').evaluateAll(
+        (all) => all.filter((e) => getComputedStyle(e).animationName !== 'none').length
+      )).toBe(0);
+      await expect(card.getByRole('list', { name: 'Picture credits' })).toHaveCount(0);
+    });
+
     test('stats, feedback and the zoom view', async ({ page }) => {
       const openFromBar = async (name: string) => {
         if (isPhone) await page.getByRole('button', { name: 'Menu' }).click();
@@ -211,14 +281,30 @@ for (const { device, viewport, cardWidth } of [
   });
 }
 
-test('the results card is still when the player asked for less motion', async ({ page }) => {
+/** Opens a results card for a player who asked for less motion, and checks that nothing in it moves. */
+async function expectStillCard(page: Page, open: () => Promise<Locator>) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await signIn(page);
-  await page.goto(`/archive/${DAY}`);
-  const card = page.getByRole('dialog', { name: 'Game results' });
+  const card = await open();
   await expect(card).toBeVisible();
   const moving = await card.evaluate((element) =>
     element.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName).filter((name) => name !== 'backdrop-fade-in')
   );
   expect(moving).toEqual([]);
+}
+
+test('the results card is still when the player asked for less motion', async ({ page }) => {
+  await expectStillCard(page, async () => {
+    await page.goto(`/archive/${DAY}`);
+    return page.getByRole('dialog', { name: 'Game results' });
+  });
+});
+
+test('so is the Featured Case card, right after the game', async ({ page }) => {
+  await expectStillCard(page, async () => {
+    await page.goto('/featured');
+    await page.getByPlaceholder('Diagnosis...').fill(FEATURED_ANSWER);
+    await page.getByRole('button', { name: 'Submit' }).click();
+    return page.getByRole('dialog', { name: 'Featured Case results' });
+  });
 });
