@@ -5,7 +5,6 @@
  * hints need that space the table is gone, so a bubble never cuts it off. A few still elements in
  * `PageBackground`'s colours.
  */
-const LABEL = 'font-mono text-[10px] font-medium leading-[1.5] text-[var(--scan-text)] whitespace-nowrap';
 const SIDE =
   'absolute top-1/2 -translate-y-1/2 w-3.5 py-1.5 bg-ground font-mono text-[13px] font-bold leading-none ' +
   'text-center text-[var(--scan-text)] group-data-typing/page:hidden';
@@ -19,6 +18,19 @@ const rulerTicks = (side: 'left' | 'right') => ({
 const SCALE_TICKS = {
   background: `${ticks('90deg', 40)} bottom / 100% 9px no-repeat, ${ticks('90deg', 8)} bottom / 100% 5px no-repeat`,
 };
+
+/** Three short lines. Part of the drawing, like the curve: decoration, so fainter than text that is there to be read. */
+function Label({ lines, atEnd = false }: { lines: string[]; atEnd?: boolean }) {
+  return (
+    <svg className="w-[42px] h-[45px] overflow-visible fill-[var(--scan-text)] font-mono text-[10px] font-medium">
+      {lines.map((line, i) => (
+        <text key={line} x={atEnd ? '100%' : 0} y={10 + 15 * i} textAnchor={atEnd ? 'end' : 'start'}>
+          {line}
+        </text>
+      ))}
+    </svg>
+  );
+}
 
 /** Down both margins, from the picture to the guess bar. Goes in the game's column. */
 export function PhoneScanRulers() {
@@ -47,7 +59,7 @@ export function PhoneScanSpace({ label }: { label: string }) {
           data-testid="phone-scan"
           className="visible hidden [@container(min-height:64px)]:flex absolute inset-x-0 bottom-0 items-end justify-between"
         >
-          <p className={LABEL}>{label}<br />WL 40<br />WW 400</p>
+          <Label lines={[label, 'WL 40', 'WW 400']} />
           {/* A whole number of steps wide, so the scale ends on a tick */}
           <div className="w-[201px] max-[359px]:w-[161px]">
             <svg viewBox="0 0 800 60" preserveAspectRatio="none" className="block w-full h-[18px]">
@@ -55,7 +67,7 @@ export function PhoneScanSpace({ label }: { label: string }) {
             </svg>
             <div className="mt-2.5 h-2.5 border-b border-[var(--scan-line)]" style={SCALE_TICKS} />
           </div>
-          <p className={`${LABEL} text-right`}>2.0 mm<br />kVp 120<br />mA 200</p>
+          <Label lines={['2.0 mm', 'kVp 120', 'mA 200']} atEnd />
         </div>
       </div>
     </div>
