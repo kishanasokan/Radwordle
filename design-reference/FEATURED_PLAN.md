@@ -33,7 +33,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] A02 Random puzzle and organ systems in the archive
 - [x] D01 Quick speed fixes
 - [x] D02 Tokens and shared parts
-- [ ] D03 Sound
+- [x] D03 Sound
 - [ ] D04 Header
 - [ ] D05 Daily game, desktop
 - [ ] D06 Daily game, phone
@@ -874,6 +874,9 @@ Changes to §3.2 and §6.9: the Featured page uses this table for press, wrong, 
 - **On by default, quiet** (Kishan's decision), muted with one tap. Nothing sounds before the player's first tap or key press, and nothing plays on page load, when a saved game is restored, or when synced progress arrives.
 - The choice is saved on the device in one new key, `radiordle_sound` (`on` or `off`). It isn't player data: stats, recovery and sync ignore it.
 - If audio is missing or blocked, the game carries on silently. A sound never delays a guess.
+- Components use `useSound()` (`play`, `soundOn`, `toggleSound`) and place `SoundButton`, which D04 and D06 put in the header and on the phone's title line. Call `play` where the player acts, such as in the guess handler. Never call it from an effect that also runs for a restored or synced game: `play` can't tell the difference.
+- **When:** the guess's sound with the guess, then the new hint 200 ms later, or the results sound as the card opens at 900 ms. Tap is for picking a diagnosis and opening or closing things.
+- On an iPhone, silent mode also silences the game, and the player's own music keeps playing. That is the iPhone's default for sounds like these.
 
 ### 11.8 What stays the same
 The changes this redesign makes to §2.3, §3.2, §6 and the C chunks are already written into those sections.
