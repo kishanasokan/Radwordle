@@ -1,13 +1,16 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Archive, BarChart3, Copy, ImageIcon, Info, Menu, MessageCircle, Share2, X } from 'lucide-react';
+import { Archive, BarChart3, BookOpen, Copy, ImageIcon, Info, Menu, MessageCircle, Share2, X } from 'lucide-react';
 import Bubble from '@/components/ui/Bubble';
 import Button from '@/components/ui/Button';
+import GuessDistribution from '@/components/ui/GuessDistribution';
 import IconButton from '@/components/ui/IconButton';
 import ModalShell from '@/components/ui/ModalShell';
 import Panel from '@/components/ui/Panel';
 import SoundButton from '@/components/ui/SoundButton';
+import StatRow from '@/components/ui/StatRow';
+import Toast from '@/components/ui/Toast';
 import { useSound } from '@/hooks/useSound';
 import { SOUNDS, type SoundName } from '@/lib/sound';
 
@@ -141,6 +144,9 @@ function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
             <Button variant="quiet" icon={<Copy size={16} />}>
               Copy
             </Button>
+            <Button variant="pale" icon={<BookOpen size={17} />}>
+              Learn More
+            </Button>
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <Button size="sm">Small</Button>
@@ -196,6 +202,29 @@ function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
           <LiveBubbles />
         </Section>
 
+        <Section title="Statistics">
+          <Panel card className="p-5 space-y-6">
+            <StatRow
+              stats={[
+                { label: 'Played', value: 40 },
+                { label: 'Win %', value: 98 },
+                { label: 'Streak', value: 17 },
+                { label: 'Max Streak', value: 22 },
+              ]}
+            />
+            <GuessDistribution distribution={{ 1: 6, 2: 14, 3: 11, 4: 6, 5: 2 }} highlight={3} />
+          </Panel>
+        </Section>
+
+        <Section title="Messages">
+          <div className="flex flex-wrap gap-3">
+            <Toast tone="correct">Correct!</Toast>
+            <Toast tone="partial">Close!</Toast>
+            <Toast tone="incorrect">Not quite - try again</Toast>
+            <Toast tone="neutral">Results copied to clipboard!</Toast>
+          </div>
+        </Section>
+
         <Section title="Menu">
           <Panel floating className="w-[230px] py-2 font-baloo-2 font-bold text-[16px]">
             {[
@@ -219,7 +248,7 @@ function Theme({ mode, title }: { mode?: 'featured'; title: string }) {
             <ModalShell showClose ariaLabel="Example pop-up" onClose={() => setModalOpen(false)}>
               <h2 className="text-[28px] font-extrabold text-center mb-3">Congratulations!</h2>
               <p className="font-sans text-[15px] leading-relaxed text-center text-muted mb-5">
-                Results, stats and feedback all open in this frame. Their contents get the new look in a later step.
+                Results, stats and feedback all open in this frame.
               </p>
               <Button size="lg" className="w-full" onClick={() => setModalOpen(false)}>
                 Done

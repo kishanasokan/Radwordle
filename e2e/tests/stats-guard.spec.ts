@@ -112,7 +112,7 @@ for (const { device, viewport } of [
         await page.goto('/about');
         for (const name of ['Privacy Policy', 'Terms of Service']) {
           await page.getByRole('button', { name }).click();
-          await page.getByRole('button', { name: '×' }).click();
+          await page.getByRole('button', { name: 'Close' }).click();
         }
         await expectUnchanged(page, seeded);
         expect(writes).toEqual([]);

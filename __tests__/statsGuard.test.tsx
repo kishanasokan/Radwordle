@@ -177,7 +177,7 @@ describe('stats guard', () => {
     await openAndClose(screen.getByRole('button', { name: 'Send Feedback' }), 'Send feedback', 'Cancel')
     for (const name of [/Privacy Policy/, /Terms of Service/]) {
       await user.click(screen.getByRole('button', { name }))
-      await user.click(screen.getByRole('button', { name: '×' }))
+      await user.click(screen.getByRole('button', { name: 'Close' }))
     }
     await visit(<PrivacyPage />)
     await visit(<InstallPage />)

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Button from './ui/Button';
 import ModalShell from './ui/ModalShell';
 
 interface FeedbackModalProps {
@@ -20,12 +21,11 @@ const CATEGORIES = [
 const COOLDOWN_KEY = 'radiordle_feedback_cooldown';
 const COOLDOWN_MS = 60000; // 1 minute between submissions
 
-// Dark-glass field styling shared by the select + textarea. Native <option>
-// list items get explicit dark text so they stay readable in the OS dropdown.
+// Shared by the select and the textarea. 16px text, because an iPhone zooms in on anything smaller.
+// The select's options get dark text, so they stay readable in the system's own list.
 const FIELD_CLASS =
-  'w-full px-4 py-3 rounded-xl font-medium outline-none transition-colors ' +
-  'bg-white/[0.05] text-white border border-white/[0.14] focus:border-white/35';
-const LABEL_CLASS = 'block text-white/60 mb-2 text-[11px] tracking-[0.1em] uppercase font-semibold';
+  'w-full px-3.5 rounded-xl border-2 border-line bg-ground text-white text-[16px] outline-none focus:border-amber';
+const LABEL_CLASS = 'block mb-2 text-[14px] font-semibold leading-none text-muted';
 
 export default function FeedbackModal({ isOpen, onClose, pageContext }: FeedbackModalProps) {
   const [category, setCategory] = useState('');
@@ -99,93 +99,80 @@ export default function FeedbackModal({ isOpen, onClose, pageContext }: Feedback
 
   return (
     <ModalShell onClose={handleClose} maxWidthClass="max-w-[460px]" ariaLabel="Send feedback">
-      <h2 className="text-2xl sm:text-3xl font-bold text-white text-center mb-5">Send Feedback</h2>
+      <div className="flex flex-col gap-5 font-sans">
+        <h2 className="text-center font-baloo-2 font-extrabold text-[27px] sm:text-[32px] leading-[1.05]">Send Feedback</h2>
 
-      {status === 'success' ? (
-        <div className="text-center">
-          <div className="rounded-xl p-6 mb-5 bg-success">
-            <p className="text-xl font-bold text-white mb-1">Thank you!</p>
-            <p className="text-white/85">Your feedback has been submitted.</p>
-          </div>
-          <button
-            onClick={handleClose}
-            className="w-full px-6 py-3 font-bold text-white rounded-xl transition-colors bg-white/10 hover:bg-white/[0.16]"
-          >
-            Close
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit}>
-          {/* Category Select */}
-          <label className={LABEL_CLASS}>Category</label>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className={`${FIELD_CLASS} mb-4`}
-            disabled={status === 'submitting'}
-          >
-            <option value="" className="text-gray-800">Select a category...</option>
-            {CATEGORIES.map((cat) => (
-              <option key={cat.value} value={cat.value} className="text-gray-800">
-                {cat.label}
-              </option>
-            ))}
-          </select>
-
-          {/* Message Textarea */}
-          <label className={LABEL_CLASS}>Message</label>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 1000))}
-            placeholder="Describe your feedback..."
-            rows={5}
-            className={`${FIELD_CLASS} resize-none placeholder:text-white/35`}
-            disabled={status === 'submitting'}
-          />
-          <p className="text-white/40 text-xs mt-1 text-right mb-3">{message.length}/1000</p>
-
-          {/* Error Message */}
-          {status === 'error' && errorMessage && (
-            <div
-              className="rounded-lg p-3 mb-4"
-              style={{ background: 'rgba(196,115,107,0.18)', border: '1px solid rgba(196,115,107,0.5)' }}
-            >
-              <p className="text-sm" style={{ color: '#ffd9d4' }}>{errorMessage}</p>
+        {status === 'success' ? (
+          <>
+            <div role="status" className="rounded-2xl p-6 bg-success text-center">
+              <p className="mb-1 font-baloo-2 font-bold text-[20px] leading-tight">Thank you!</p>
+              <p className="text-[15px]">Your feedback has been submitted.</p>
             </div>
-          )}
+            <Button size="lg" variant="quiet" onClick={handleClose}>
+              Close
+            </Button>
+          </>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div>
+              <label htmlFor="feedback-category" className={LABEL_CLASS}>Category</label>
+              <select
+                id="feedback-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={`${FIELD_CLASS} h-12`}
+                disabled={status === 'submitting'}
+              >
+                <option value="" className="text-ink">Select a category...</option>
+                {CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value} className="text-ink">
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          {/* Buttons */}
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="flex-1 px-6 py-3 font-bold text-white/80 rounded-xl transition-colors bg-white/[0.07] hover:bg-white/[0.13] border border-white/10"
-              disabled={status === 'submitting'}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-6 py-3 font-bold text-black rounded-xl shadow-lg transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: 'linear-gradient(to right, var(--color-accent), var(--color-accent-light))' }}
-              disabled={status === 'submitting'}
-            >
-              {status === 'submitting' ? 'Sending...' : 'Submit'}
-            </button>
-          </div>
+            <div>
+              <label htmlFor="feedback-message" className={LABEL_CLASS}>Message</label>
+              <textarea
+                id="feedback-message"
+                value={message}
+                onChange={(e) => setMessage(e.target.value.slice(0, 1000))}
+                placeholder="Describe your feedback..."
+                rows={5}
+                className={`${FIELD_CLASS} block py-3 leading-[1.4] resize-none placeholder:text-dim`}
+                disabled={status === 'submitting'}
+              />
+              <p className="mt-1.5 text-right text-[12px] text-dim">{message.length}/1000</p>
+            </div>
 
-          {/* About Link */}
-          <div className="mt-6 pt-4 border-t border-white/20 text-center">
-            <Link
-              href="/about"
-              className="text-white/60 hover:text-white/90 text-sm transition-colors"
-              onClick={handleClose}
-            >
-              Learn more about Radiordle
-            </Link>
-          </div>
-        </form>
-      )}
+            {status === 'error' && errorMessage && (
+              <p role="alert" className="rounded-xl border-2 border-ring-error bg-error/30 px-4 py-3 text-[14px]">
+                {errorMessage}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <Button size="lg" variant="quiet" onClick={handleClose} disabled={status === 'submitting'}>
+                Cancel
+              </Button>
+              <Button size="lg" type="submit" disabled={status === 'submitting'}>
+                {status === 'submitting' ? 'Sending...' : 'Submit'}
+              </Button>
+            </div>
+
+            <div className="flex justify-center pt-1.5 border-t-2 border-bar-line">
+              <Link
+                href="/about"
+                className="flex items-center min-h-11 px-2 rounded-xl text-[14px] text-muted hover:text-white"
+                onClick={handleClose}
+              >
+                Learn more about Radiordle
+              </Link>
+            </div>
+          </form>
+        )}
+      </div>
     </ModalShell>
   );
 }
