@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
+import FeaturedGame from '@/components/featured/FeaturedGame';
+import { getAllConditions } from '@/lib/supabase';
 
 /**
- * Shows an uploaded case before it is out: /featured/preview/1, or /featured/preview/c037. It works only
- * on a development server, and reads the local database unless ?live=1 is added. C09 makes it playable.
+ * Plays an uploaded case before it is out: /featured/preview/1, or /featured/preview/c037. It works only
+ * on a development server, and reads the local database unless ?live=1 is added.
  */
 export default async function FeaturedPreviewPage({
   params,
@@ -18,5 +20,12 @@ export default async function FeaturedPreviewPage({
   const { week } = await params;
   const previewCase = await getPreviewCase(week, (await searchParams).live === '1');
   if (!previewCase) return <p className="p-6 text-white">This case isn&apos;t uploaded yet. Run pnpm featured:upload first.</p>;
-  return <pre className="h-full overflow-auto whitespace-pre-wrap p-6 text-sm text-white">{JSON.stringify(previewCase, null, 2)}</pre>;
+
+  // The site's own guess list may not have this answer yet
+  const conditions = await getAllConditions();
+  const { answer } = previewCase;
+  if (!conditions.some(({ name }) => name.trim().toLowerCase() === answer.trim().toLowerCase())) {
+    conditions.push({ id: 'preview-answer', name: answer, category: '', aliases: null });
+  }
+  return <FeaturedGame featuredCase={previewCase} conditions={conditions} notice="Preview, not out yet" />;
 }

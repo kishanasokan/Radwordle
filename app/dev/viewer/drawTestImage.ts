@@ -59,18 +59,32 @@ function radiograph(): string {
   );
 }
 
-const DRAWINGS: Record<string, (at: number) => string> = { ct: chest, mri: brain, xr: radiograph };
+function slide(): string {
+  const cells = Array.from({ length: 90 }, (_, i) => {
+    const angle = i * 2.4;
+    const away = 20 * Math.sqrt(i);
+    return ellipse(200 + Math.cos(angle) * away, 200 + Math.sin(angle) * away, 4 + (i % 3), 4 + (i % 2), '#5c3a83');
+  }).join('');
+  return '<rect x="-200" y="-200" width="800" height="800" fill="#e7b9cf"/>' + ellipse(215, 200, 130, 130, '#d79bbb') + ellipse(215, 200, 70, 70, '#eec9da') + cells;
+}
+
+function pickDrawing({ kind, label }: FeaturedSeries): (at: number) => string {
+  if (kind === 'single') return radiograph;
+  if (kind !== 'stack') return slide;
+  return label.startsWith('MRI') ? brain : chest;
+}
 
 /**
  * One image as SVG. It carries film grain, so it downloads and decodes like a real scan, and its own
  * number, so the counter can be checked against the picture.
  */
-export function drawTestImage({ storage_prefix, slice_count, width, height }: FeaturedSeries, slice: number): string {
+export function drawTestImage(series: FeaturedSeries, slice: number): string {
+  const { slice_count, width, height } = series;
   const at = slice_count > 1 ? slice / (slice_count - 1) : 0.5;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 400 400">
 <filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${slice}"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .7 0 0 0 -.25"/></filter>
 <rect x="-200" y="-200" width="800" height="800" fill="#000"/>
-${DRAWINGS[storage_prefix](at)}
+${pickDrawing(series)(at)}
 <rect x="0" y="0" width="400" height="400" filter="url(#grain)" opacity=".35"/>
 <text x="200" y="392" text-anchor="middle" fill="#ddd" font-family="monospace" font-size="17">${slice_count > 1 ? slice + 1 : 'TEST'}</text>
 </svg>`;

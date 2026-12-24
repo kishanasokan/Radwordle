@@ -67,6 +67,11 @@ async function loadFixtures() {
   return import('@/__tests__/fixtures/featured/cases');
 }
 
+/** Where the pictures are, when not at their real address: the development server draws those of the invented cases. */
+export function getImageBase(): string | undefined {
+  return process.env.NODE_ENV !== 'production' && process.env.FEATURED_FIXTURES === '1' ? '/dev/featured/images' : undefined;
+}
+
 async function findCase(column: 'case_number' | 'release_day', value: number, today: number): Promise<FeaturedCase | null> {
   const fixtures = await loadFixtures();
   if (fixtures) return fixtures.releasedCases(today).find((c) => c[column] === value) ?? null;
@@ -87,6 +92,25 @@ async function findCase(column: 'case_number' | 'release_day', value: number, to
 /** This week's case, or null when no case was released on the latest Sunday. */
 export function getLiveCase(today: number): Promise<FeaturedCase | null> {
   return findCase('release_day', weekStart(today), today);
+}
+
+/** The newest released case: this week's, or the last one when no case came out on the latest Sunday. */
+export async function getLatestCase(today: number): Promise<FeaturedCase | null> {
+  const fixtures = await loadFixtures();
+  if (fixtures) return fixtures.releasedCases(today)[0] ?? null;
+
+  const { data, error } = await selectCases(supabase)
+    .in('status', RELEASED)
+    .lte('release_day', today)
+    .order('release_day', { ascending: false })
+    .limit(1)
+    .maybeSingle<CaseRow>();
+
+  if (error) {
+    console.error('Error getting latest featured case:', error);
+    throw error;
+  }
+  return data && toFeaturedCase(data);
 }
 
 /** A released case by its number, or null when there is none or its Sunday hasn't come yet. */
