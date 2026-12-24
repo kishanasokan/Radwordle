@@ -47,7 +47,11 @@ async function watchWipes(page: Page) {
 
 /** Clicks the link and checks that one circle grew from its middle until it covered the window. */
 async function followWipe(page: Page, link: Locator, url: string) {
-  await link.hover(); // brings it into view, and waits until it stands still
+  await link.hover(); // brings it into view
+  // The results card rises in after a delay, and a link that is still waiting for it looks as if it stands still
+  await link.evaluate((element) =>
+    Promise.all(document.getAnimations().filter(({ effect }) => (effect as KeyframeEffect).target?.contains(element)).map(({ finished }) => finished))
+  );
   const seen = await watchWipes(page);
   const box = (await link.boundingBox())!;
   await link.click();

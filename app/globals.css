@@ -297,16 +297,7 @@ body {
   animation: grow 450ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
-/* The Featured Case's results card: the path of stages draws itself, and the rest rises in after it */
-.animate-draw {
-  animation: grow 500ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
-}
-@keyframes node {
-  from { opacity: 0; transform: scale(0.6); }
-}
-.animate-node {
-  animation: node 260ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
-}
+/* The Featured Case's results card: the parts below the squares rise in after them */
 @keyframes reveal {
   from { opacity: 0; transform: translateY(10px); }
 }
@@ -407,8 +398,6 @@ body {
   .animate-dot,
   .animate-flip,
   .animate-grow,
-  .animate-draw,
-  .animate-node,
   .animate-reveal,
   .animate-zoom-hint {
     animation: none;

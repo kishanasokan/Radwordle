@@ -89,7 +89,7 @@ for (const { device, viewport } of [
       await (await request).response();
 
       await page.reload();
-      await expect(results(page)).toContainText('Congratulations!');
+      await expect(results(page)).toContainText(/Solved in \d of 6/);
       await results(page).getByRole('button', { name: 'Close' }).click();
       await expect(page.getByText('Solved in 2.')).toBeVisible();
       await expect(input(page)).toHaveCount(0);

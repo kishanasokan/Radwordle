@@ -149,25 +149,23 @@ for (const { device, viewport, cardWidth } of [
       expect(await problems(card)).toEqual([]);
       expect((await box(card)).width).toBeCloseTo(cardWidth, 0);
 
-      const path = card.getByRole('img', { name: 'Stages you saw: CT, Clue, XR, Slide' });
+      const path = card.getByRole('img', { name: 'Your guesses: CT incorrect, Clue close, XR incorrect, Slide correct' });
       const countdown = card.getByRole('timer');
       const credits = card.getByRole('list', { name: 'Picture credits' });
-      await expect(countdown).toBeVisible({ visible: !isPhone });
       const tops: number[] = [];
       for (const part of [
         card.getByText('Radiopaedia Featured Case · #3'),
-        card.getByRole('heading', { name: 'Congratulations!' }),
-        card.getByRole('img', { name: 'Your guesses: incorrect, close, incorrect, correct' }),
-        path,
-        ...(isPhone ? [] : [countdown]),
-        card.getByText('The correct answer was'),
+        card.getByText('Solved in 4 of 6'),
+        card.getByRole('heading', { name: FEATURED_ANSWER }),
         card.getByText(/^Case courtesy of/),
+        path,
         card.getByText(/^You beat/),
         card.getByText('Weekly streak'),
         card.getByText('Guess Distribution'),
         card.getByRole('button', { name: 'Share' }),
         card.getByRole('link', { name: 'Full case' }),
         card.getByRole('link', { name: 'Daily puzzle' }),
+        countdown,
         credits,
       ]) {
         tops.push((await box(part)).y);
@@ -180,7 +178,7 @@ for (const { device, viewport, cardWidth } of [
       await expect(stats).toHaveCSS('background-color', 'rgb(243, 246, 252)');
       await expect(stats.getByText('Weekly streak')).toHaveCSS('color', 'rgb(90, 84, 112)');
       await expect(stats.getByText('Guess Distribution')).toBeVisible();
-      // The names under the path don't run into each other
+      // The names under the squares don't run into each other
       const names = await path.locator('span:not(:has(*))', { hasText: /./ }).evaluateAll((all) => all.map((e) => e.getBoundingClientRect()));
       expect(names).toHaveLength(4);
       for (const [i, { left }] of names.entries()) if (i > 0) expect(left).toBeGreaterThan(names[i - 1].right + 2);
@@ -205,8 +203,8 @@ for (const { device, viewport, cardWidth } of [
       const card = page.getByRole('dialog', { name: 'Featured Case results' });
       await expect(card.locator('.animate-reveal').last()).toHaveCSS('animation-name', 'reveal');
       await page.reload();
-      await expect(card.getByRole('img', { name: 'Stages you saw: XR' })).toBeVisible();
-      expect(await card.locator('.animate-reveal, .animate-flip, .animate-node, .animate-draw, .animate-grow').evaluateAll(
+      await expect(card.getByRole('img', { name: 'Your guesses: XR correct' })).toBeVisible();
+      expect(await card.locator('.animate-reveal, .animate-flip, .animate-grow').evaluateAll(
         (all) => all.filter((e) => getComputedStyle(e).animationName !== 'none').length
       )).toBe(0);
       await expect(card.getByRole('list', { name: 'Picture credits' })).toHaveCount(0);
