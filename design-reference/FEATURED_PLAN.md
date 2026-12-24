@@ -29,7 +29,7 @@ Status checklist (each chunk PR ticks its own box):
 - [ ] S04 Save progress page and sync codes
 - [ ] S05 Google sign-in
 - [x] S06 Privacy page
-- [ ] A01 Organ system data
+- [x] A01 Organ system data (loaded in C17)
 - [ ] A02 Random puzzle and organ systems in the archive
 - [x] D01 Quick speed fixes
 - [x] D02 Tokens and shared parts
@@ -600,7 +600,7 @@ See §11.10.
 1. Kishan takes a fresh backup of the live database. Check that the featured, sync and archive migrations are all in it (§4.4).
 2. `featured:check all`, then `featured:upload all --live`. The cases are saved as drafts, which players can't see. Any of the 38 new guess-list names still missing are added now, and the live daily shows those at once. Play at least the first 8 weeks at `/featured/preview/<week>`.
 3. `featured:schedule --start <Sunday> --live`. If the start isn't January 17, first run the clash check in §8, item 2.
-4. `pnpm archive:systems load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on.
+4. Put `organ_systems.csv` in `FEATURED_DATA_DIR`, then `pnpm archive:systems check --live` and `load --live`. Kishan adds the sync settings (§9.5) to the live website, with `NEXT_PUBLIC_SYNC_ENABLED` on.
 - **Done when:** `featured:status --live` shows at least 8 filled Sundays. The other puzzles can be uploaded later in batches.
 
 ### C18 Device and regression pass
@@ -795,8 +795,9 @@ These build on the archive from C14 (§6.11) and cover **daily puzzles only**. F
 - A row of chips, each with progress ("GI 24/77"), filters the archive. A puzzle with two systems appears under both and counts in both, but only once in the overall progress and in an unfiltered random pick. It works together with the All / Daily / Featured Case tabs: choosing a system switches to Daily.
 - **Spoilers:** a system is a hint. The normal archive never shows the system of an unsolved puzzle, and neither does the puzzle page or an unfiltered random puzzle. Solved days show all of the puzzle's systems. When a system is chosen, an unsolved puzzle's other systems stay hidden. Under the chips, once one is chosen: "Knowing the organ system is a small hint."
 - **Data:** new table `puzzle_systems` (one row per puzzle and system: `puzzle_number` and `system` together are the primary key, with a check on the ten names), no foreign key, so `puzzles` is untouched. Players can't read the table. The function `archive_systems()` returns one row per day and system, with the day, puzzle number and system, for past days only. Progress counts days, not puzzles.
-- **Draft:** `organ_systems_draft.csv` in the project files covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. The `organ_systems` column lists the main system first, separated by `; `. 49 puzzles have two systems. A second system is listed only when that organ is part of the diagnosis itself (pulmonary embolism is Chest and Cardiovascular), not when it is only a cause, a neighbour or a possible complication.
+- **The list:** `organ_systems.csv`, kept outside the repo in `FEATURED_DATA_DIR`, covers 518 puzzles, sorted from their answers alone. It includes every past daily. Puzzles 1 to 16 were each the daily on two days, so they have two dates. The `organ_systems` column lists the main system first, separated by `; `. 49 puzzles have two systems. A second system is listed only when that organ is part of the diagnosis itself (pulmonary embolism is Chest and Cardiovascular), not when it is only a cause, a neighbour or a possible complication.
 - A puzzle with no system still appears in the normal archive and in unfiltered random play. `pnpm archive:systems check` lists any that are missing.
+- **In code (A01):** the ten names are in `lib/organSystems.ts`. `load` makes the table the same as the file: it shows what it will add and remove, asks, and stops if the file has a mistake. Anyone can call `archive_systems()`, so A02 must not send its answer to a page before a system is chosen. Supabase returns at most 1,000 rows at a time, so A02 reads it in pages, as `getAllConditions()` does.
 
 ## 11. Site redesign (chunks D01–D08)
 
