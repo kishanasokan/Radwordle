@@ -18,6 +18,7 @@ import FeaturedGame from '@/components/featured/FeaturedGame'
 import ArchiveBrowser from '@/components/ArchiveBrowser'
 import CookieConsent from '@/components/CookieConsent'
 import StatsRecoveryProvider from '@/components/StatsRecoveryProvider'
+import SyncProvider from '@/components/SyncProvider'
 import AboutPage from '@/app/about/page'
 import InstallPage from '@/app/install/page'
 import PrivacyPage from '@/app/privacy/page'
@@ -41,6 +42,8 @@ import {
 const { mockSubmitGameResult } = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co'
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
+  // On, but this player hasn't connected their devices. Then sync changes and sends nothing
+  process.env.NEXT_PUBLIC_SYNC_ENABLED = 'true'
   return { mockSubmitGameResult: vi.fn() }
 })
 
@@ -131,6 +134,7 @@ async function visit(page: ReactElement) {
     <>
       {page}
       <StatsRecoveryProvider />
+      <SyncProvider />
       <CookieConsent />
     </>
   )
@@ -165,7 +169,8 @@ function changes(before: PlayerData, after: PlayerData) {
   return Object.fromEntries(Object.entries(newValues).filter(([key, value]) => oldValues[key] !== value))
 }
 
-describe('stats guard', () => {
+// The first test opens every page. That takes 3 to 6 seconds, depending on what else the computer does
+describe('stats guard', { timeout: 20_000 }, () => {
   it('opening every page and popup changes nothing', async () => {
     const user = userEvent.setup()
     const openAndClose = async (open: HTMLElement, title: RegExp | string, close: string | RegExp) => {

@@ -34,6 +34,11 @@ describe('Privacy policy', () => {
     expect(screen.queryByText(/never leaves your device/)).not.toBeInTheDocument()
   })
 
+  it('mentions the list of finished games, which every browser keeps', () => {
+    render(<PrivacyPage />)
+    expect(screen.getByText(/This list stays in your browser/)).toBeInTheDocument()
+  })
+
   it('opens the feedback form for contact', async () => {
     render(<PrivacyPage />)
     await userEvent.click(screen.getByRole('button', { name: 'Send Feedback' }))

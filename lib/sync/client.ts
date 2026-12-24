@@ -16,6 +16,8 @@ import { getUnsentGames, numberOf } from './unsent';
  */
 const SEND_AFTER_MS = 1000;
 const FETCH_AGAIN_MS = 60 * 1000;
+/** Long enough for ten years of games on a slow connection. Without an end, one lost request would hold up all the others. */
+const TIMEOUT_MS = 60 * 1000;
 /** Browsers let a request outlive its page only up to 64 KB. */
 const KEEPALIVE_LENGTH = 60_000;
 
@@ -90,6 +92,7 @@ export async function askServer(method: string, path: string, body?: object): Pr
     const text = body && JSON.stringify(body);
     const response = await fetch(`/api/sync/${path}`, {
       method,
+      signal: AbortSignal.timeout?.(TIMEOUT_MS), // not in browsers from before 2022
       ...(text && { body: text, headers: { 'Content-Type': 'application/json' }, keepalive: text.length < KEEPALIVE_LENGTH }),
     });
     const time = Date.parse(response.headers.get('date') ?? '');
