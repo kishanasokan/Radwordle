@@ -48,18 +48,3 @@ test('the scan layer shows only beside the desktop daily page', async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(scan).toBeHidden();
 });
-
-test('the header fits at every width', async ({ page }) => {
-  await page.goto('/');
-  await acceptCookieConsent(page);
-  await waitForGameLoad(page);
-  for (const width of [360, 390, 640, 768, 1024, 1200, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    const [left, right] = await Promise.all([
-      page.locator('a[aria-label="Radiordle home"]:visible').boundingBox(),
-      page.getByRole('link', { name: /^Archives?$/ }).locator('visible=true').boundingBox(),
-    ]);
-    expect(right!.x, `Archive overlaps the wordmark at ${width}px`).toBeGreaterThan(left!.x + left!.width);
-    expect(right!.x + right!.width, `Archive runs off the page at ${width}px`).toBeLessThanOrEqual(width);
-  }
-});

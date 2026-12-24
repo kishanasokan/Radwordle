@@ -1,153 +1,209 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { BarChart3, Info, MessageCircle, Archive, Menu, Download } from 'lucide-react';
+import { Archive, BarChart3, CloudUpload, Download, Info, Menu, MessageCircle } from 'lucide-react';
+import { useSound } from '@/hooks/useSound';
 import Button from './ui/Button';
 import IconButton from './ui/IconButton';
 import Panel from './ui/Panel';
+import SoundButton from './ui/SoundButton';
 
 /**
- * Top navigation bar.
+ * The header of every game page (FEATURED_PLAN.md §11.3).
  *
- * Renders two layouts side by side and lets CSS pick one — matching the app's
- * existing dual-layout convention so SSR and the `:visible` e2e selectors keep
- * working:
- *   - Desktop (>= sm): Stats / About / Feedback on the left, centered wordmark,
- *     amber Archives button on the right.
- *   - Mobile (< sm): hamburger menu (Install / About / Feedback / Stats),
- *     centered wordmark, amber Archive button.
+ * - From 640px: 72px tall. Archive, Stats and Save progress on the left, as icons only up to 1180px
+ *   wide. Sound, About, Feedback and the action on the right.
+ * - Phones: 64px tall. A menu on the left and the action on the right. The sound button isn't here:
+ *   it sits beside "What's the Diagnosis?".
+ *
+ * Its colours follow `data-mode`, so the Featured Case uses the same header.
  */
 interface TopBarProps {
   onStats: () => void;
   onFeedback: () => void;
+  /** Where Save progress leads. Left out until that page exists (S04), and then there is no button. */
+  saveProgressHref?: string;
+  /** The button on the far right: Featured Case on the daily (C13), Daily puzzle on the Featured Case (C06). */
+  action?: {
+    href: string;
+    variant: ComponentProps<typeof Button>['variant'];
+    label: string;
+    /** Used where the full label doesn't fit. */
+    shortLabel: string;
+  };
 }
 
-function Wordmark({ iconSize, textClass }: { iconSize: number; textClass: string }) {
+/** A link when it has an address, otherwise a button. */
+function Control({ href, ...rest }: { href?: string; onClick?: () => void; className: string; title?: string; children: ReactNode }) {
+  return href ? <Link href={href} {...rest} /> : <button type="button" {...rest} />;
+}
+
+interface ItemProps {
+  icon: ReactNode;
+  label: string;
+  href?: string;
+  onClick?: () => void;
+  /** Amber text, for the items that stand out. */
+  highlight?: boolean;
+}
+
+/** A button on the left of the desktop bar. */
+function BarItem({ icon, label, highlight, ...rest }: ItemProps) {
   return (
-    <Link
-      href="/"
-      // Without this, the home page downloads its own data a second time.
-      prefetch={false}
-      aria-label="Radiordle home"
-      className="flex items-center gap-1"
+    <Control
+      {...rest}
+      title={label}
+      className={
+        'flex items-center justify-center gap-2 h-11 min-w-11 lg:px-3.5 rounded-xl border-2 border-line bg-panel ' +
+        'hover:bg-hover font-baloo-2 font-bold text-[15px] cursor-pointer touch-manipulation ' +
+        `active:translate-y-px motion-reduce:active:translate-y-0 ${highlight ? 'text-amber' : 'text-white'}`
+      }
     >
-      <span className="relative block flex-shrink-0" style={{ width: iconSize, height: iconSize }}>
-        <Image src="/logo.webp" alt="Radiordle" fill className="object-contain" />
-      </span>
-      <span className={`font-baloo-2 font-extrabold text-white tracking-tight leading-none ${textClass}`}>
-        Radiordle
-      </span>
-    </Link>
+      {icon}
+      <span className="sr-only min-[1181px]:not-sr-only">{label}</span>
+    </Control>
   );
 }
 
-export default function TopBar({ onStats, onFeedback }: TopBarProps) {
+/** A row of the phone menu. */
+function MenuItem({ icon, label, highlight, ...rest }: ItemProps) {
+  return (
+    <Control
+      {...rest}
+      className={
+        'flex items-center gap-3 w-full h-[50px] px-[18px] font-baloo-2 font-bold text-[16px] cursor-pointer ' +
+        `touch-manipulation hover:bg-hover focus-visible:-outline-offset-2 ${highlight ? 'text-amber' : 'text-white'}`
+      }
+    >
+      {icon}
+      {label}
+    </Control>
+  );
+}
+
+export default function TopBar({ onStats, onFeedback, saveProgressHref, action }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const { play } = useSound();
+
+  const openStats = () => {
+    play('tap');
+    onStats();
+  };
+  const openFeedback = () => {
+    play('tap');
+    onFeedback();
+  };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    // The item that had the focus is about to disappear
+    if (menuButton.current?.parentElement?.contains(document.activeElement)) menuButton.current.focus();
+  };
+  const dismissMenu = () => {
+    play('tap');
+    closeMenu();
+  };
 
   return (
-    <>
-      {/* ---- Desktop bar ---- */}
-      <div className="hidden sm:flex items-center px-8 h-[84px] flex-shrink-0 z-[60] bg-bar border-b-2 border-bar-line">
-        <div className="flex-1 flex items-center justify-start gap-2">
-          <button
-            type="button"
-            onClick={onStats}
-            title="Stats"
-            aria-label="Stats"
-            className="actual-size flex items-center gap-2 h-11 px-3.5 rounded-xl text-[15px] font-baloo-2 font-bold
-                       text-white bg-panel hover:bg-hover border-2 border-line cursor-pointer"
+    <header className="actual-size relative z-[60] flex-shrink-0 pt-[env(safe-area-inset-top)] bg-bar sm:border-b-2 border-bar-line">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 h-16 px-5 sm:h-[70px] sm:gap-4 sm:px-4 lg:px-7">
+        <div className="flex gap-2">
+          <div
+            className="sm:hidden -ml-2.5"
+            onKeyDown={(e) => {
+              if (menuOpen && e.key === 'Escape') dismissMenu();
+            }}
+            // Tabbing past the menu closes it
+            onBlur={(e) => {
+              if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenuOpen(false);
+            }}
           >
-            <BarChart3 size={20} />
-            <span>Stats</span>
-          </button>
-          <IconButton label="About" href="/about">
-            <Info size={22} />
-          </IconButton>
-          <IconButton label="Feedback" onClick={onFeedback}>
-            <MessageCircle size={21} />
-          </IconButton>
+            <button
+              ref={menuButton}
+              type="button"
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              onClick={() => {
+                play('tap');
+                setMenuOpen(!menuOpen);
+              }}
+              className="flex items-center justify-center w-11 h-11 rounded-xl text-white cursor-pointer touch-manipulation"
+            >
+              <Menu size={24} />
+            </button>
+            {menuOpen && (
+              <>
+                {/* A tap anywhere else closes the menu */}
+                <div className="fixed inset-0" onClick={dismissMenu} aria-hidden="true" />
+                <Panel floating className="absolute left-4 top-full mt-1 w-[234px] py-2 overflow-hidden animate-rise">
+                  <MenuItem highlight icon={<Archive size={20} />} label="Archive" href="/archive" onClick={dismissMenu} />
+                  {saveProgressHref && (
+                    <MenuItem icon={<CloudUpload size={20} />} label="Save progress" href={saveProgressHref} onClick={dismissMenu} />
+                  )}
+                  <MenuItem highlight icon={<Download size={20} />} label="Install" href="/install" onClick={dismissMenu} />
+                  <MenuItem icon={<BarChart3 size={20} />} label="Stats" onClick={() => { closeMenu(); openStats(); }} />
+                  <MenuItem icon={<Info size={20} />} label="About" href="/about" onClick={dismissMenu} />
+                  <MenuItem icon={<MessageCircle size={20} />} label="Feedback" onClick={() => { closeMenu(); openFeedback(); }} />
+                </Panel>
+              </>
+            )}
+          </div>
+          <div className="hidden sm:flex gap-2">
+            <BarItem highlight icon={<Archive size={20} />} label="Archive" href="/archive" />
+            <BarItem icon={<BarChart3 size={20} />} label="Stats" onClick={openStats} />
+            {saveProgressHref && (
+              <BarItem icon={<CloudUpload size={20} />} label="Save progress" href={saveProgressHref} />
+            )}
+          </div>
         </div>
 
-        <Wordmark iconSize={46} textClass="text-[1.9rem]" />
+        <Link
+          href="/"
+          // Without this, the home page downloads its own data a second time.
+          prefetch={false}
+          aria-label="Radiordle home"
+          className="flex items-center gap-1.5 h-11 rounded-xl font-baloo-2 font-extrabold text-white text-[22px] sm:text-[28px] leading-none tracking-[-0.4px]"
+        >
+          <Image
+            src="/logo.webp"
+            alt=""
+            width={40}
+            height={36}
+            className="w-[30px] h-[27px] sm:w-10 sm:h-9 object-contain"
+          />
+          Radiordle
+        </Link>
 
-        <div className="flex-1 flex items-center justify-end">
-          <Button href="/archive" icon={<Archive size={20} />}>
-            Archives
-          </Button>
+        <div className="flex items-center justify-end gap-2">
+          <div className="hidden sm:flex gap-2">
+            <SoundButton />
+            <IconButton label="About" href="/about">
+              <Info size={20} />
+            </IconButton>
+            <IconButton label="Feedback" onClick={openFeedback}>
+              <MessageCircle size={20} />
+            </IconButton>
+          </div>
+          {action && (
+            <>
+              {/* The padding lines the button's face up with its neighbours, not its pressed edge */}
+              <span className="pt-1 sm:hidden">
+                <Button size="sm" variant={action.variant} href={action.href} aria-label={action.label}>
+                  {action.shortLabel}
+                </Button>
+              </span>
+              <span className="hidden pt-1 sm:block">
+                <Button variant={action.variant} href={action.href} aria-label={action.label}>
+                  <span className="md:hidden">{action.shortLabel}</span>
+                  <span className="hidden md:inline">{action.label}</span>
+                </Button>
+              </span>
+            </>
+          )}
         </div>
       </div>
-
-      {/* ---- Mobile bar ---- */}
-      <div className="relative flex sm:hidden flex-col flex-shrink-0 z-[60]">
-        <div className="flex items-center justify-between px-3 h-14 bg-bar border-b-2 border-bar-line">
-          <IconButton label="Menu" onClick={() => setMenuOpen((m) => !m)}>
-            <Menu size={22} />
-          </IconButton>
-          <Wordmark iconSize={34} textClass="text-[1.45rem]" />
-          <Button href="/archive" size="sm" icon={<Archive size={17} />}>
-            Archive
-          </Button>
-        </div>
-
-        {menuOpen && (
-          <>
-            {/* Click-away layer */}
-            <div className="fixed inset-0 z-[55]" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-            <Panel floating className="absolute left-3 top-[60px] z-[61] min-w-[190px] overflow-hidden animate-rise">
-              <Link
-                href="/install"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 w-full px-4 py-3 text-left text-accent-light font-baloo-2 font-bold
-                           border-b-2 border-line hover:bg-hover"
-              >
-                <Download size={18} />
-                Install
-              </Link>
-              <Link
-                href="/about"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 w-full px-4 py-3 text-left text-white font-baloo-2 font-semibold
-                           border-b-2 border-line hover:bg-hover"
-              >
-                <span className="text-white/80">
-                  <Info size={18} />
-                </span>
-                About
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onFeedback();
-                }}
-                className="flex items-center gap-3 w-full px-4 py-3 text-left text-white font-baloo-2 font-semibold
-                           border-b-2 border-line hover:bg-hover"
-              >
-                <span className="text-white/80">
-                  <MessageCircle size={18} />
-                </span>
-                Feedback
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onStats();
-                }}
-                className="flex items-center gap-3 w-full px-4 py-3 text-left text-white font-baloo-2 font-semibold
-                           hover:bg-hover"
-              >
-                <span className="text-white/80">
-                  <BarChart3 size={18} />
-                </span>
-                Stats
-              </button>
-            </Panel>
-          </>
-        )}
-      </div>
-    </>
+    </header>
   );
 }

@@ -34,7 +34,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] D01 Quick speed fixes
 - [x] D02 Tokens and shared parts
 - [x] D03 Sound
-- [ ] D04 Header
+- [x] D04 Header
 - [ ] D05 Daily game, desktop
 - [ ] D06 Daily game, phone
 - [ ] D07 Results, stats and the other pages
@@ -833,9 +833,10 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 - Every control is at least 44 px, has a visible amber focus outline, and text contrast is at least 4.5:1. Results never rely on colour alone: each bubble also has a check, wave or cross.
 
 ### 11.3 Header (D04)
-- **Desktop, 72 px:** left Archive (amber text), Stats, **Save progress** (built by §9); centre wordmark; right sound button, About, Feedback, Featured Case (purple, C13). Under 1180 px wide the left buttons show icons only.
+- **Desktop, 72 px:** left Archive (amber text), Stats, **Save progress** (built by §9); centre wordmark; right sound button, About, Feedback, Featured Case (purple, C13). Up to 1180 px wide the left buttons show icons only.
 - **Phone, 64 px:** left menu, centre wordmark, right Featured. The **sound button** sits at the right of the "What's the Diagnosis?" line. Menu order: Archive, Save progress, Install, Stats, About, Feedback. The prototype leaves out Install; keep it.
 - The sound button is always visible, so muting is one tap on every game screen. The Featured header has the same buttons with "Daily puzzle" on the right.
+- `TopBar` shows a button only when its page exists. S04 passes `saveProgressHref`, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. The archive list, About and Install keep their own top rows until C14 and D07.
 
 ### 11.4 Daily game, desktop (D05)
 From 1024 px wide, two columns, vertically centred, 40 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.
