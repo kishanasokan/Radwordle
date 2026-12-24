@@ -5,16 +5,16 @@ import { PuzzleFileError } from './loadPuzzles';
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DAY_ZERO = Date.UTC(2025, 11, 29);
 
-/** `Sun, Jan 17, 2027` */
+/** `Sun, Jan 3, 2027` */
 export const formatDay = (day: number) =>
   dayNumberToDate(day).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-/** The day number of a Sunday written as `2027-01-17`. */
+/** The day number of a Sunday written as `2027-01-03`. */
 export function parseSunday(text: string): number {
   const time = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(`${text}T00:00:00Z`) : NaN;
   // The second check catches dates such as 2027-02-30, which would move on to March.
   if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== text) {
-    throw new PuzzleFileError(`"${text}" isn't a date. Write it as 2027-01-17.`);
+    throw new PuzzleFileError(`"${text}" isn't a date. Write it as 2027-01-03.`);
   }
   const day = (time - DAY_ZERO) / MS_PER_DAY;
   if (weekStart(day) !== day) throw new PuzzleFileError(`${formatDay(day)} isn't a Sunday. The Sunday before it is ${formatDay(weekStart(day))}.`);

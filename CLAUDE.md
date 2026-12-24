@@ -23,7 +23,7 @@ pnpm test:coverage        # Run tests with coverage report
 pnpm speed                # Compare the daily game's speed with main, about ten minutes
 pnpm featured:check all   # Check the local Featured Case files (W01 or c037 for one case). Reads only
 pnpm featured:upload W01     # Upload images to R2 and save the case as a draft (W01, c037 or all)
-pnpm featured:schedule --start 2027-01-17   # Give uploaded cases their Sundays
+pnpm featured:schedule --start 2027-01-03   # Give uploaded cases their Sundays
 pnpm featured:unschedule W05 # Back to draft, before its Sunday only
 pnpm featured:status         # The next 8 Sundays
 pnpm archive:systems check   # Compare organ_systems.csv with the database (load saves it)
