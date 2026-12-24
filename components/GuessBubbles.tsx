@@ -15,7 +15,9 @@ import type { Hint } from '@/lib/supabase';
  *
  * From 1024px all five show from the start and share the height of the column, so filling one doesn't
  * move the page. Narrower screens leave out the ones that aren't reached yet. Phones have no blank
- * bubbles at all (§11.5): only guesses made and the current hint, scrolling above the guess bar.
+ * bubbles at all (§11.5): only the hints reached so far, scrolling above the guess bar. To leave room
+ * for them, the guesses and the first bubble are for screen readers only. The picture's border shows
+ * how the first guess went.
  */
 interface GuessBubblesProps {
   /** Null until the saved game has been read. */
@@ -102,8 +104,9 @@ export default function GuessBubbles({ game, hints, answer, restoredGuesses }: G
             marker={i === 0 ? <ImageIcon size={20} /> : i}
             label={i === 0 ? 'First guess' : `Hint ${i}`}
             guess={guess}
+            hideGuessOnPhones
             animate={isPlayed && i >= restoredGuesses}
-            className={`max-sm:shrink-0 lg:py-1 ${state === 'empty' ? 'max-lg:hidden' : ''} ${isBlank ? 'max-sm:hidden' : ''}`}
+            className={`max-sm:shrink-0 lg:py-1 ${state === 'empty' ? 'max-lg:hidden' : ''} ${isBlank ? 'max-sm:hidden' : i === 0 ? 'max-sm:sr-only max-sm:min-h-0' : ''}`}
           >
             {text}
           </Bubble>

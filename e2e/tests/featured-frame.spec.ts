@@ -18,8 +18,8 @@ test('the header has the daily’s buttons, a way back and the purple bar, at ev
     const at = `at ${width}px`;
     const header = (await page.locator('header').boundingBox())!;
     const { x, y, width: barWidth, height } = (await bar.boundingBox())!;
-    expect(Math.abs(header.height - (phone ? 64 : 72)), `header ${at}`).toBeLessThan(1.1);
-    expect(Math.abs(height - (phone ? 32 : 36)), `bar ${at}`).toBeLessThan(1.1);
+    expect(Math.abs(header.height - (phone ? 52 : 72)), `header ${at}`).toBeLessThan(1.1);
+    expect(Math.abs(height - (phone ? 26 : 36)), `bar ${at}`).toBeLessThan(1.1);
     expect(Math.abs(y - header.height), `gap ${at}`).toBeLessThan(1.1);
     expect([x, Math.round(barWidth)], `bar ${at}`).toEqual([0, width]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `sideways scroll ${at}`).toBe(true);

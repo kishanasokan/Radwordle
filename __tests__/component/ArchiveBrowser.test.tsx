@@ -123,15 +123,16 @@ describe('the list of weeks', () => {
     ])
   })
 
-  it('gives a missed case the dark middle of an unplayed daily', () => {
+  it('gives an unplayed case the dark middle of an unplayed daily, and fills a finished one', () => {
     show()
-    const links = screen.getAllByRole('link', { name: /Radiopaedia Featured Case (· )?#10/ })
-    expect(links.length).toBeGreaterThanOrEqual(2)
-    for (const link of links) {
-      expect(link).toHaveClass('border-purple', 'bg-panel')
-      expect(link).not.toHaveClass('bg-case-bar')
+    const links = (caseNumber: number) => {
+      const found = screen.getAllByRole('link', { name: new RegExp(`Radiopaedia Featured Case (· )?#${caseNumber}`) })
+      expect(found.length).toBeGreaterThanOrEqual(2) // the list of weeks and the calendar
+      return found
     }
-    expect(phone().getByRole('link', { name: /Featured Case · #9/ })).toHaveClass('bg-case-bar')
+    const [unplayed, won, missed] = [12, 11, 10]
+    for (const link of links(unplayed)) expect(link).toHaveClass('border-purple', 'bg-panel')
+    for (const link of [...links(won), ...links(missed)]) expect(link).toHaveClass('border-purple', 'bg-case-bar')
   })
 })
 

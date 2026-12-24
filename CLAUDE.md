@@ -27,7 +27,7 @@ pnpm test:coverage        # Run tests with coverage report
 pnpm speed                # Compare the daily game's speed with main, about ten minutes
 pnpm featured:check all   # Check the local Featured Case files (W01 or c037 for one case). Reads only
 pnpm featured:upload W01     # Upload images to R2 and save the case as a draft (W01, c037 or all)
-pnpm featured:schedule --start 2027-01-17   # Give uploaded cases their Sundays
+pnpm featured:schedule --start 2027-01-03   # Give uploaded cases their Sundays
 pnpm featured:unschedule W05 # Back to draft, before its Sunday only
 pnpm featured:status         # The next 8 Sundays
 pnpm archive:systems check   # Compare organ_systems.csv with the database (load saves it)
@@ -58,7 +58,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `hooks/useWipeLink.tsx` - The circle that covers the page on the way, purple to the Featured Case and navy back. Its cover is outside React, so it starts at the tap and stays while one page replaces the other. Only its scale and opacity may change, or phones lag
 - `hooks/useFeaturedPrompts.ts`, `components/featured/FeaturedPopup.tsx`, `PreviewStrip.tsx` - The popups that tell daily players about the Featured Case: the weekly reminder on arrival, and the one about the Featured Case itself after they close today's results. The Stats popup can turn the reminders off and on. The hook has every rule about who sees one and when. `getCaseIntro()` in `lib/featured.ts` gives them only what is open from the start
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
-- `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
+- `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all. Phones also leave out the guesses and the first bubble, to give the hints room. Screen readers still get them
 - `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
 - `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
 - `components/DiagnosisAutocomplete.tsx` - Searchable dropdown for condition selection with keyboard navigation
@@ -410,7 +410,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (257 tests across 32 files):
+**Test Structure** (259 tests across 32 files):
 ```
 e2e/
   fixtures/

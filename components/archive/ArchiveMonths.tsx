@@ -80,7 +80,7 @@ function Month({ month, today, lastDaily, progress, cases, filter, isInSystem }:
     if (caseNumber === undefined) return <span key={`case-${sunday}`} className={TILE} />;
     const outcome = progress.cases.get(caseNumber);
     const status = caseStatus(outcome);
-    const colour = !outcome ? 'text-warning' : outcome.won ? 'text-[#a8e6cf]' : 'text-[#ff8f85]';
+    const colour = !outcome ? 'text-warning' : outcome.won ? 'text-[#a8e6cf]' : 'text-[#ffb4a8]';
     return (
       <Link
         key={`case-${sunday}`}

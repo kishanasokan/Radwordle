@@ -61,6 +61,12 @@ afterEach(() => {
 })
 
 describe('ResultsModal', () => {
+  it('keeps the saved results of a game whose answer was renamed later', () => {
+    const renamed = { ...props, guesses: ['Bone lesion', 'Invented answer on bone scan'], correctAnswer: 'Invented answer' }
+    render(<ResultsModal {...renamed} guessResults={['partial', 'correct']} />)
+    expect(screen.getByRole('img', { name: 'Your guesses: close, correct' })).toBeInTheDocument()
+  })
+
   it("shows the player's numbers exactly as they are saved", async () => {
     render(<ResultsModal {...props} />)
     expect(number('Played')).toBe('40')
