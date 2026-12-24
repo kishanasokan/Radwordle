@@ -107,6 +107,19 @@ export async function createWithCode(device: NewDevice, code: { key: string; nam
   return toProgress(answer);
 }
 
+/** A Google account, as readGoogleAccount() in google.ts gives it. */
+export interface GoogleAccount {
+  key: string;
+  /** 'k•••@gmail.com' */
+  hint: string;
+}
+
+/** 'taken' or 'deleted' when the account already opens another profile. With `startOver` a deleted one is left behind. */
+export async function createWithGoogle(device: NewDevice, { key, hint }: GoogleAccount, startOver: boolean): Promise<SavedProgress | 'taken' | 'deleted'> {
+  const answer = await call('create', { ...deviceArgs(device), p_kind: 'google', p_key: key, p_label: hint, p_start_over: startOver });
+  return answer.status === 'ok' ? toProgress(answer) : (answer.status as 'taken' | 'deleted');
+}
+
 /** Null when the key opens nothing, and 'deleted' when the player has to say first that they want it back. */
 export async function connect(device: NewDevice, key: string, restore: boolean): Promise<SavedProgress | 'deleted' | null> {
   const answer = await call('connect', { ...deviceArgs(device), p_key: key, p_restore: restore });
@@ -127,6 +140,10 @@ export const setCode = async (token: string, name: string, key?: string) =>
 export const removeDevice = (token: string, id?: string) => call('remove_device', { p_token: token, p_device: id ?? null });
 
 export const deleteProfile = (token: string) => call('delete', { p_token: token });
+
+/** Lets a Google account open this device's profile too. False when it opens another one, also a deleted one unless `startOver`. */
+export const addGoogle = async (token: string, { key, hint }: GoogleAccount, startOver: boolean) =>
+  (await call('add_google', { p_token: token, p_key: key, p_label: hint, p_start_over: startOver })).status === 'ok';
 
 export const combine = async (token: string, key: string, revs: { own: number; other: number }, streaks: { streak: number; best: number; last_day: number | null }[]) =>
   (await call('combine', { p_token: token, p_key: key, p_rev: revs.own, p_other_rev: revs.other, p_streaks: streaks })).status;

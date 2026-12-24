@@ -8,6 +8,8 @@
  *
  * - A finished game may be sent to `game_results` or `featured_results`: it is accepted and thrown away.
  * - Sync works: its functions run in a real Postgres inside this process, which is gone when it stops.
+ * - "Continue with Google" leads to a page of this server with two invented players (fakeGoogle.mjs). With
+ *   `pnpm dev:google` it leads to the real Google instead, with the setup in .env.local.
  * - Every other write is refused.
  * - In the browser tests it is also the browser's proxy, so a request to any address outside this
  *   machine ends here.
@@ -19,6 +21,7 @@ import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { createFakeGoogle, GOOGLE_SETUP } from './fakeGoogle.mjs';
 
 /** This computer's address on its Wi-Fi or cable network. Skips VPNs, which a phone can't reach. */
 export function findNetworkAddress(interfaces) {
@@ -31,6 +34,7 @@ export function findNetworkAddress(interfaces) {
 
 const isMain = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
 const forPhone = isMain && process.argv[2] === '--phone';
+const withRealGoogle = isMain && process.argv[2] === '--real-google';
 const host = forPhone ? findNetworkAddress(networkInterfaces()) : '127.0.0.1';
 if (!host) {
   console.error('This computer has no Wi-Fi address. Connect it to the same Wi-Fi as the phone, then try again.');
@@ -217,6 +221,7 @@ async function callSync(name, req) {
 
 export function createFakeSupabase() {
   const violations = [];
+  const answerAsGoogle = createFakeGoogle();
 
   const server = http.createServer((req, res) => {
     const reply = (status, body, headers = {}) => {
@@ -241,6 +246,7 @@ export function createFakeSupabase() {
     const url = new URL(req.url, 'http://fake');
     if (url.pathname === '/__violations') return reply(200, violations);
     if (req.method === 'OPTIONS') return reply(204);
+    if (url.pathname.startsWith('/google/')) return void answerAsGoogle(req, res);
 
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
     const isRead = req.method === 'GET' || req.method === 'HEAD';
@@ -291,7 +297,9 @@ if (isMain) {
     console.log(`Made-up database on http://${host}:${port}. No real data is read or written.`);
     const [command, ...args] = forPhone
       ? ['next', 'dev', '-H', host, '-p', String(PHONE_SITE_PORT)]
-      : process.argv.slice(2);
+      : withRealGoogle
+        ? ['next', 'dev']
+        : process.argv.slice(2);
     if (!command) return;
     if (forPhone) console.log(`\nOn a phone on the same Wi-Fi, open ${SITE_URL}\nPress Control-C here to stop.\n`);
     const site = spawn(command, args, {
@@ -305,6 +313,7 @@ if (isMain) {
         FEATURED_FIXTURES: '1',
         NEXT_PUBLIC_SYNC_ENABLED: 'true',
         SYNC_PEPPER: 'an invented pepper for made-up data only',
+        ...(!withRealGoogle && { ...GOOGLE_SETUP, FAKE_GOOGLE_URL: `http://${host}:${port}/google` }),
         ...(forPhone && { NEXT_PUBLIC_HIDE_DEV_BADGE: '1' }),
       },
     });

@@ -5,28 +5,41 @@ import * as code from '@/app/api/sync/code/route'
 import * as connection from '@/app/api/sync/connection/route'
 import * as device from '@/app/api/sync/devices/[id]/route'
 import * as download from '@/app/api/sync/download/route'
+import * as google from '@/app/api/sync/google/route'
+import * as googleAdd from '@/app/api/sync/google/add/route'
+import * as googleCallback from '@/app/api/sync/google/callback/route'
+import * as googleCheck from '@/app/api/sync/google/check/route'
+import * as googleCombine from '@/app/api/sync/google/combine/route'
 import * as profile from '@/app/api/sync/profile/route'
 import * as progress from '@/app/api/sync/progress/route'
 
+import type { FakeGoogle } from '../../../e2e/fixtures/fakeGoogle.mjs'
+
 type Route = (request: NextRequest, context: { params: Promise<Record<string, string>> }) => Promise<NextResponse>
-const ROUTES: Record<string, Partial<Record<string, Route>>> = { check, code, connection, download, profile, progress }
+const ROUTES: Record<string, Partial<Record<string, Route>>> = {
+  check, code, connection, download, profile, progress,
+  google, 'google/add': googleAdd, 'google/callback': googleCallback, 'google/check': googleCheck, 'google/combine': googleCombine,
+}
 
 export const SITE = 'https://radiordle.org'
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1'
 
-/** A browser that uses the sync routes and keeps their cookie. */
+/** A browser that uses the sync routes and keeps their cookies. */
 export class Browser {
   cookie: string | null = null
+  /** The one for signing in with Google. */
+  googleCookie: string | null = null
   address = '10.0.0.1'
   userAgent = IPHONE
 
   async request(method: string, name: string, body?: object, headers: Record<string, string | undefined> = {}): Promise<Response> {
     const url = new URL(`/api/sync/${name}`, SITE)
+    const cookies = [this.cookie && `radiordle_sync=${this.cookie}`, this.googleCookie && `radiordle_google=${this.googleCookie}`].filter(Boolean)
     const sent = {
       host: 'radiordle.org',
       'user-agent': this.userAgent,
       'x-forwarded-for': this.address,
-      ...(this.cookie && { cookie: `radiordle_sync=${this.cookie}` }),
+      ...(cookies.length > 0 && { cookie: cookies.join('; ') }),
       ...(method !== 'GET' && { origin: SITE, 'content-type': 'application/json' }),
       ...headers,
     }
@@ -36,15 +49,29 @@ export class Browser {
       body: body && JSON.stringify(body),
     })
     const id = url.pathname.match(/devices\/(.+)$/)?.[1]
-    const route = id ? device.DELETE : ROUTES[url.pathname.split('/')[3]][method]
+    const route = id ? device.DELETE : ROUTES[url.pathname.replace('/api/sync/', '')][method]
     return route!(request, { params: Promise.resolve<Record<string, string>>(id ? { id } : {}) })
   }
 
   /** The answer has arrived. When it gets lost on the way, call only request(). */
   receive(response: Response) {
-    const cookie = response.headers.get('set-cookie')?.match(/^radiordle_sync=([^;]*)/)
-    if (cookie) this.cookie = cookie[1] || null
+    for (const cookie of response.headers.getSetCookie()) {
+      const [, name, value] = cookie.match(/^(\w+)=([^;]*)/)!
+      if (name === 'radiordle_sync') this.cookie = value || null
+      if (name === 'radiordle_google') this.googleCookie = value || null
+    }
     return response
+  }
+
+  /** Google sends the browser back to the site. Gives the page it ends on. */
+  async follow(url: string): Promise<string | null> {
+    return this.receive(await this.request('GET', url.replace(`${SITE}/api/sync/`, ''))).headers.get('location')
+  }
+
+  /** "Continue with Google", up to the site's own page. Null cancels at Google. */
+  async signIn(google: FakeGoogle, email: string | null): Promise<string | null> {
+    const { body } = await this.call<{ url: string }>('POST', 'google', {})
+    return this.follow(google.signIn(body.url, email))
   }
 
   async call<T = Record<string, unknown>>(method: string, name: string, body?: object): Promise<{ status: number; body: T }> {

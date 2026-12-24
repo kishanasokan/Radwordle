@@ -11,6 +11,8 @@ import { syncAgain, syncNow } from '@/lib/sync/client';
 import type { SyncDevice } from '@/lib/sync/saved';
 import type { Connection } from '@/lib/sync/state';
 import { HiddenCode } from './CodeName';
+import GoogleButton from './GoogleButton';
+import { Problem } from './Step';
 import { timeAgo } from './words';
 
 const CLOCK_MS = 10 * 1000;
@@ -48,11 +50,20 @@ function SyncStatus({ syncedAt, now }: { syncedAt: number; now: number }) {
   );
 }
 
-export type ConnectedAction = 'rename' | 'replace' | 'disconnect' | 'delete' | { remove: SyncDevice };
+export type ConnectedAction = 'rename' | 'replace' | 'add-code' | 'disconnect' | 'delete' | { remove: SyncDevice };
 
-export default function Connected({ connection, onAction }: { connection: Connection; onAction: (action: ConnectedAction) => void }) {
+interface ConnectedProps {
+  connection: Connection;
+  hasGoogle: boolean;
+  isBusy: boolean;
+  problem: string | null;
+  onAction: (action: ConnectedAction) => void;
+  onGoogle: () => void;
+}
+
+export default function Connected({ connection, hasGoogle, isBusy, problem, onAction, onGoogle }: ConnectedProps) {
   const stats = useDisplayStatistics();
-  const { codeName, devices } = connection.saved;
+  const { codeName, googleHint, devices } = connection.saved;
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -77,11 +88,30 @@ export default function Connected({ connection, onAction }: { connection: Connec
         />
       </Panel>
 
-      {codeName && (
+      {googleHint && (
+        <Section title="Your Google account">
+          <p className="font-semibold text-[16px] leading-[1.35] break-words">{googleHint}</p>
+          <p className="text-[14px] leading-[1.5] text-muted">To connect another device, continue with Google there.</p>
+        </Section>
+      )}
+      {hasGoogle && !googleHint && (
+        <Section title="Add Google">
+          <p id="google-help" className="text-[14px] leading-[1.5] text-muted">
+            Then you can still open your progress if you lose your code. We keep only a shortened address, such as k•••@gmail.com.
+          </p>
+          <div>
+            <GoogleButton className="w-full" isBusy={isBusy} aria-describedby="google-help" onClick={onGoogle} />
+            <Problem>{problem}</Problem>
+          </div>
+        </Section>
+      )}
+
+      {codeName ? (
         <Section title="Your sync code">
           <HiddenCode name={codeName} />
           <p className="text-[14px] leading-[1.5] text-muted">
-            Type it on another device to connect that one. If you’ve lost it, make a new one here. Without the code or a connected device, nobody can open your progress, not even us.
+            Type it on another device to connect that one. If you’ve lost it, make a new one here.
+            {!googleHint && ' Without the code or a connected device, nobody can open your progress, not even us.'}
           </p>
           {/* Halves where both texts fit. On a very narrow phone each is as wide as its text needs */}
           <div className="flex flex-wrap gap-3">
@@ -92,6 +122,13 @@ export default function Connected({ connection, onAction }: { connection: Connec
               Make a new code
             </Button>
           </div>
+        </Section>
+      ) : (
+        <Section title="Add a sync code">
+          <p className="text-[14px] leading-[1.5] text-muted">It connects a device without signing in to Google there, such as a shared computer.</p>
+          <Button variant="quiet" onClick={() => onAction('add-code')}>
+            Create a code
+          </Button>
         </Section>
       )}
 

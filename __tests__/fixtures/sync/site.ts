@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { MAX_GUESSES } from '@/lib/gameLogic'
 import type { GameState } from '@/lib/localStorage'
+import { FakeGoogle } from '../../../e2e/fixtures/fakeGoogle.mjs'
 import { Browser } from './browser'
 import type { TestDatabase } from './database'
 
@@ -32,6 +33,7 @@ export const site = {
   /** game_results: what the site has always sent at the end of a game. */
   results: [] as ResultRow[],
   isDown: false,
+  google: new FakeGoogle(),
   page: null as Page | null,
 }
 
@@ -44,6 +46,8 @@ export const wait = (minutes: number) => setTime(site.now + minutes * MINUTE)
 const moveClock = (page: Page | null) => vi.setSystemTime(site.now + (page?.device.clockIsAhead ?? 0))
 
 const never = new Promise<never>(() => {})
+
+let devices = 0
 
 /** One browser. It keeps what a browser keeps when a page is closed. */
 export class SiteDevice {
@@ -58,7 +62,8 @@ export class SiteDevice {
   constructor(readonly name: string) {
     this.backupHash = name
     this.storage.set('radiordle_player_hash', name)
-    this.browser.address = name
+    // Of its own, or tests with the same names would share the limit on wrong codes
+    this.browser.address = `${name} ${++devices}`
   }
 
   /** Loads a page: its code starts from nothing but what the browser kept. */
@@ -104,7 +109,10 @@ export class Page {
   steps = 0
   requests: string[] = []
   isClosed = false
-  window = new EventTarget()
+  window = Object.assign(new EventTarget(), { location: { assign: (url: string) => this.leave(url) } })
+  /** The address of another site that this page went to. */
+  whenLeft: Promise<string>
+  private leave!: (url: string) => void
   document = Object.assign(new EventTarget(), { visibilityState: 'visible' })
   private isSafe = false
   private whenClosed: Promise<void>
@@ -112,6 +120,7 @@ export class Page {
 
   constructor(readonly device: SiteDevice, readonly stopAt: number, readonly what: 'page' | 'server') {
     this.whenClosed = new Promise((resolve) => (this.close = resolve))
+    this.whenLeft = new Promise((resolve) => (this.leave = resolve))
   }
 
   /** One step. Returns true when the page is no longer there. */
@@ -167,6 +176,10 @@ export class Page {
   }
 
   private async fetch(url: string, { method = 'GET', body }: RequestInit = {}): Promise<Response> {
+    if (url === 'https://oauth2.googleapis.com/token') { // the site's server asks this, not the page
+      const answer = site.google.token(String(body))
+      return Response.json(answer.body, { status: answer.status })
+    }
     const offline = () => new TypeError('Failed to fetch')
     if (this.step()) return never // before it leaves
     if (site.isDown) throw offline()
@@ -186,6 +199,14 @@ export class Page {
   async readTable(rows: object[]): Promise<{ data: object[] | null; error: object | null }> {
     if (this.step()) return never
     return site.isDown ? { data: null, error: { message: 'TypeError: Failed to fetch' } } : { data: rows, error: null }
+  }
+
+  /** "Continue with Google", up to the site's own page again. That is a new one, so open it next. */
+  async signIn(email: string) {
+    const url = await this.run((code) => Promise.race([this.whenLeft, code.startGoogle()]))
+    if (typeof url !== 'string') throw new Error('The page didn’t go to Google')
+    const end = await this.device.browser.follow(site.google.signIn(url, email))
+    if (end !== '/sync?google=done') throw new Error(`Signing in ended at ${end}`)
   }
 
   /** The page has loaded. */

@@ -36,10 +36,11 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
       <p className="text-[14px] text-muted">Last updated: {PRIVACY_LAST_UPDATED}</p>
 
       {section('The short version', list(
-        'There are no accounts, and you don’t need to give a name or email address to play.',
+        'You don’t need an account, a name or an email address to play.',
         'Your progress and stats are saved in your browser.',
         'When you finish a game, the result is sent to our database with a random player ID.',
         'If you choose to use Save progress, we also keep your games and stats, so your other devices can show them. You can delete that copy on the same page.',
+        'If you sign in with Google for that, we don’t keep your email address, only a shortened form of it.',
         'We don’t show ads, sell your data, or follow you on other websites.',
       ))}
 
@@ -56,7 +57,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           The player ID is saved in three places in your browser, so your stats can be restored if some of its storage is cleared. One of them is a cookie that lasts one year. Like any cookie, it is sent to our website when you visit.
         </p>
         <p>
-          If you use Save progress, a second cookie keeps this browser connected. It holds a random key, lasts one year from your last visit, and is removed when you disconnect. Our site sets no other cookies.
+          If you use Save progress, a second cookie keeps this browser connected. It holds a random key, lasts one year from your last visit, and is removed when you disconnect. If you sign in with Google, a third cookie remembers that sign-in for up to 15 minutes. Our site sets no other cookies.
         </p>
       </>)}
 
@@ -78,9 +79,13 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           'the stats each device had when you connected it, and its total time spent guessing',
           'for each device, its player ID, its type (such as “iPhone, Safari”), when you connected it, and when it was last used',
           'the first part of your code, which you choose, and scrambled versions of the full code and of each device’s key, which can’t be turned back',
+          'if you sign in with Google, a scrambled version of your Google account’s ID, which can’t be turned back, and a shortened form of its email address, such as k•••@gmail.com',
         )}
         <p>
-          We use this only to show your progress on your devices. When you connect a device, the site also looks up the results that were already saved with its player ID, to tell daily games from archive games. If someone types a wrong code, the website’s server briefly remembers a scrambled code made from their IP address, to stop guessing.
+          <strong>If you sign in with Google,</strong> which is optional too, you do that on Google’s own page. Google then tells us your account’s ID and email address, and we save them only in the two forms above. We don’t see your password, and we don’t ask Google for your name, your photo or anything else. We use the ID to find your saved progress, and the shortened address to show you which account you used.
+        </p>
+        <p>
+          We use what Save progress keeps only to show your progress on your devices. When you connect a device, the site also looks up the results that were already saved with its player ID, to tell daily games from archive games. If someone types a wrong code, the website’s server briefly remembers a scrambled code made from their IP address, to stop guessing.
         </p>
         <p>
           <strong>When you send feedback,</strong> we save your message, its category, the page or puzzle you sent it from, the date and time, and a scrambled code made from your IP address. The code limits how many messages can be sent in a day. Please don’t include patient information.
@@ -92,28 +97,31 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           Vercel runs our website, Supabase holds our database, and Cloudflare delivers puzzle images. As with any website, these services receive your IP address and basic browser details when your browser connects to them.
         </p>
         <p>
+          If you sign in with Google, Google knows that you used your account for Radiordle, and its own privacy policy covers that. We don’t send Google your games or stats.
+        </p>
+        <p>
           We don’t sell your data or give it to anyone else, and we don’t use advertising or third-party analytics services. We do show totals from all players, such as the win rate. Links to other websites lead to pages with their own privacy policies.
         </p>
       </>)}
 
       {section('4. How long it is kept', <>
-        <p>What is saved in your browser stays there until you clear it, except the cookie, which expires after one year.</p>
+        <p>What is saved in your browser stays there until you clear it, except the cookies, which expire as described in section 1.</p>
         <p>Finished games and feedback in our database have no automatic end date. They stay until we delete them.</p>
-        <p>What you keep with Save progress stays until you delete it. We then hide it at once and keep it for 30 days, so you can bring it back with your code. After that it can’t be opened, and it is erased.</p>
+        <p>What you keep with Save progress stays until you delete it. We then hide it at once and keep it for 30 days, so you can bring it back with your code or Google account. After that it can’t be opened, and it is erased.</p>
       </>)}
 
       {section('5. Your choices', list(
         <><strong>Clear your browser’s data for this site</strong> to remove your progress, stats and player ID from that device. If only some of it is cleared, the site may restore your stats. Results already sent to us stay in our database.</>,
-        <><strong>Delete your saved progress</strong> on the Save progress page, from any connected device. You can download a copy there first. Disconnecting a device only stops it from sending and receiving, and games it already received stay in its browser. Neither one removes the results described under “When you finish a game”.</>,
+        <><strong>Delete your saved progress</strong> on the Save progress page, from any connected device. You can download a copy there first. Disconnecting a device only stops it from sending and receiving, and games it already received stay in its browser. Neither one removes the results described under “When you finish a game”. Removing Radiordle in the settings of your Google account doesn’t delete your saved progress either.</>,
         <><strong>Ask what we hold, or ask us to delete it.</strong> To find your games we need your player ID, which you can see <a href="/api/set-player-id" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>on this page</a> in the browser you play in. To find your feedback, tell us roughly when you sent it and what it said.</>,
       ))}
 
       {section('6. Security', <p>
-        Everything you send us travels over an encrypted connection (HTTPS). Your player ID isn’t a password. Anyone who has it could look up the stats saved with it, so don’t post it publicly. A Save progress code works like a password: anyone who has it can see your saved progress, change it or delete it. If someone else has yours, make a new code on the Save progress page.
+        Everything you send us travels over an encrypted connection (HTTPS). Your player ID isn’t a password. Anyone who has it could look up the stats saved with it, so don’t post it publicly. A Save progress code works like a password: anyone who has it can see your saved progress, change it or delete it. If someone else has yours, make a new code on the Save progress page. If you signed in with Google, anyone who can use that Google account can open your saved progress too.
       </p>)}
 
       {section('7. Children', <p>
-        Radiordle is an educational game for all ages. We don’t ask players for their name, age or contact details, and we don’t knowingly collect personal information from children under 13.
+        Radiordle is an educational game for all ages. You can play without giving us your name, age or contact details. Signing in with Google is optional, and we keep only a shortened form of the address. We don’t knowingly collect personal information from children under 13.
       </p>)}
 
       {section('8. Changes to this policy', <p>

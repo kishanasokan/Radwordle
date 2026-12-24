@@ -14,6 +14,7 @@ pnpm install              # Install dependencies
 pnpm dev                  # Start development server (http://localhost:3000)
 pnpm dev:fake             # The same, on made-up data: no database, no keys, nothing saved
 pnpm dev:phone            # The same, for a phone on the same Wi-Fi. Prints the address to open
+pnpm dev:google           # dev:fake with the real Google sign-in, set up in .env.local
 pnpm build                # Production build
 pnpm lint                 # Run ESLint
 pnpm test                 # Run all tests (vitest)
@@ -68,6 +69,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network
 - `components/SyncProvider.tsx`, `hooks/useSyncedGame.ts`, `lib/sync/client.ts`, `connect.ts`, `state.ts`, `playLog.ts`, `deviceGames.ts` - Sync on the device (plan §9.6). It sends finished games and guesses and adds what other devices played. `deviceGames.ts` is the only sync code that writes a game day
 - `app/sync/`, `components/sync/`, `lib/sync/manage.ts`, `hooks/useConnection.ts` - The Save progress page (plan §9.7): create a code, connect, combine, change the code, remove a device, disconnect, download, delete. It exists only while sync is on. A full code is shown once and never saved on the device. Try it with `pnpm dev:fake`, also with a phone (`pnpm dev:phone`)
+- `lib/sync/server/google.ts`, `app/api/sync/google/` - Google sign-in (plan §9.5). Without both `GOOGLE_*` settings nothing on the site mentions Google. Locally, `e2e/fixtures/fakeGoogle.mjs` stands in for it
 - `lib/sync/display.ts`, `hooks/useDisplayStatistics.ts` - The numbers to show: this device's own, or those of all the player's devices while it is connected. Anything that shows stats reads them here, and not from `getStatistics()`
 - `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). Every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes codes and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a code, token or request body
 - `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `StagePath` and `NextCaseCountdown`. `lib/share.ts` has its share text
@@ -120,6 +122,9 @@ For sync, which is off without them:
 ```
 NEXT_PUBLIC_SYNC_ENABLED=true
 SYNC_PEPPER=<at least 32 random characters; server only. Changing it breaks every code and connection>
+# Only for Google sign-in. Both server only
+GOOGLE_CLIENT_ID=<from Google Cloud>
+GOOGLE_CLIENT_SECRET=<from Google Cloud>
 ```
 
 Note: `NEXT_PUBLIC_GAME_EPOCH` is no longer used. The epoch is hardcoded in `lib/gameLogic.ts`.
@@ -313,6 +318,7 @@ __tests__/
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
     syncServer.test.ts                 # Sync: codes, attempt limit, device names, reading what a device sent
+    syncGoogle.test.ts                 # Google sign-in: what the site sends, which answers it refuses, shortened addresses
   integration/
     localStorage.test.ts              # All localStorage functions
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
@@ -326,6 +332,7 @@ __tests__/
       featured-stats.test.ts           # GET /api/featured-stats
       set-player-id.test.ts            # POST/GET /api/set-player-id
       sync.test.ts                     # Every route under /api/sync
+      syncGoogle.test.ts               # The Google routes: every way a sign-in can fail, adding, combining, nothing readable kept
   component/
     DiagnosisAutocomplete.test.tsx     # Filtering, keyboard nav, validation
     GameClient.test.tsx                # Guess flow, win/loss, persistence, sounds, results timing
@@ -373,7 +380,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1086 tests across 52 files)
+- **Tests** — `pnpm test` (1202 tests across 54 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -390,7 +397,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (238 tests across 31 files):
+**Test Structure** (246 tests across 32 files):
 ```
 e2e/
   fixtures/
@@ -426,6 +433,7 @@ e2e/
     featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, purple wipe, results card links
     featured-popup.spec.ts           # The popups after the daily: once, turned off, sizes, first visit, less motion
     featured-recovery.spec.ts        # Lost Featured Cases come back, alone or with the daily's stats
+    google-sign-in.spec.ts           # The same page with Google: save, connect, add, combine, cancel, delete and bring back
     save-progress.spec.ts            # The Save progress page with two browsers: create, combine, change the code, remove, disconnect, delete
     sync.spec.ts                     # Two browsers: win or start on one and see it on the other, offline, recovered, server down
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone

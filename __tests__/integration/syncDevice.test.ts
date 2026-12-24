@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { combineProfiles } from '@/lib/sync/server/combineProfiles'
 import { hashKey, readCode } from '@/lib/sync/server/keys'
+import { GOOGLE_SETUP } from '../../e2e/fixtures/fakeGoogle.mjs'
 import { openDatabase } from '../fixtures/sync/database'
 import { fakePlayerIdentity, fakeSupabase, noon, setTime, site, SiteDevice, wait, type Page } from '../fixtures/sync/site'
 
@@ -33,6 +34,7 @@ const BOTH = { played: 14, won: 13, streak: 5, best: 5 }
 beforeAll(async () => {
   vi.stubEnv('SYNC_PEPPER', 'an invented pepper for the tests only')
   vi.stubEnv('NEXT_PUBLIC_SYNC_ENABLED', 'true')
+  for (const [name, value] of Object.entries(GOOGLE_SETUP)) vi.stubEnv(name, value)
   site.db = await openDatabase()
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -474,6 +476,181 @@ describe('the page or the server stops at every step', () => {
       expect(await again.run((site) => site.lookUpCode(code))).toMatchObject({ ok: true, saved: { codeName: 'NEW-NAME' } })
     })
   }, 60_000)
+})
+
+describe('with Google, the page or the server stops at every step', () => {
+  type Stop = Parameters<SiteDevice['open']>[0]
+  let accounts = 0
+  let account = ''
+  /** Every try has a Google account of its own. */
+  const takeNewAccount = () => { account = `player-${++accounts}@example.com` }
+
+  /** Signs in, which leaves the page. The next one can stop. */
+  async function openAfterGoogle(device: SiteDevice, options?: Stop) {
+    await (await device.open()).signIn(account)
+    return device.open(options)
+  }
+  /** The phone's progress, saved with the account. */
+  async function savePhone() {
+    const phone = copy(phoneBefore)
+    const page = await openAfterGoogle(phone)
+    expect(await page.run((site) => site.createWithGoogle())).toEqual({ ok: true })
+    return { phone, page }
+  }
+  /** What the account opens on a device that has nothing. */
+  async function openTablet() {
+    const tablet = await openAfterGoogle(new SiteDevice('tablet'))
+    expect(await tablet.run((site) => site.connectWithGoogle({ onlySaved: false }))).toEqual({ ok: true })
+    return tablet
+  }
+  /** What the player does after a failure: opens the page again, and signs in again if that is needed. */
+  async function comeBack(device: SiteDevice) {
+    site.isDown = false
+    await wait(2)
+    const page = await device.open()
+    await page.start()
+    await page.sync()
+    return page
+  }
+
+  it('of saving the progress', async () => {
+    const save = async (options?: Stop) => {
+      takeNewAccount()
+      const phone = copy(phoneBefore)
+      const page = await openAfterGoogle(phone, options)
+      return { phone, page, result: await page.run((site) => site.createWithGoogle()) }
+    }
+    await stopAtEveryStep(async () => (await save()).page.steps, async (options) => {
+      const { phone, page } = await save(options)
+      expectKept(phone, phoneBefore.storage)
+      if (options.what === 'server') expect(page.numbers).toEqual(PHONE)
+
+      let again = await comeBack(phone)
+      expect(again.numbers).toEqual(PHONE)
+      if (!again.code.getConnection()) {
+        again = await openAfterGoogle(phone)
+        const found = await again.run((site) => site.lookUpGoogle())
+        if (!found?.ok) throw new Error(`Looking it up: ${found?.reason}`)
+        // Without the answer the page can't know that it is saved already
+        const result = await again.run((site) => (found.saved ? site.connectWithGoogle({ onlySaved: false }) : site.createWithGoogle()))
+        expect(result).toEqual({ ok: true })
+      }
+      expect(again.numbers).toEqual(PHONE)
+      expectKept(phone, phoneBefore.storage)
+      expect((await openTablet()).numbers).toEqual(PHONE)
+    })
+  }, 60_000)
+
+  it('of combining a device with the saved progress', async () => {
+    const connect = async (options?: Stop) => {
+      takeNewAccount()
+      const { phone } = await savePhone()
+      const laptop = copy(laptopBefore)
+      const page = await openAfterGoogle(laptop, options)
+      await page.run((site) => site.connectWithGoogle({ onlySaved: false }))
+      return { phone, laptop, page }
+    }
+    await stopAtEveryStep(async () => (await connect()).page.steps, async (options) => {
+      const { phone, laptop } = await connect(options)
+      expectKept(laptop, laptopBefore.storage)
+
+      let again = await comeBack(laptop)
+      if (!again.code.getConnection()) {
+        again = await openAfterGoogle(laptop)
+        expect(await again.run((site) => site.connectWithGoogle({ onlySaved: false }))).toEqual({ ok: true })
+      }
+      expect(again.numbers).toEqual(BOTH)
+      expect(finishedDays(laptop)).toEqual(ALL_DAYS)
+      expectKept(laptop, laptopBefore.storage)
+      expect((await comeBack(phone)).numbers).toEqual(BOTH)
+      expectKept(phone, phoneBefore.storage)
+    })
+  }, 60_000)
+
+  it('of adding Google to a code', async () => {
+    const add = async (options?: Stop) => {
+      takeNewAccount()
+      const both = await connectBoth()
+      const page = await openAfterGoogle(both.laptop, options)
+      await page.run((site) => site.addGoogle())
+      return { ...both, page }
+    }
+    await stopAtEveryStep(async () => (await add()).page.steps, async (options) => {
+      const { laptop, phone, code } = await add(options)
+      let again = await comeBack(laptop)
+      expect(again.numbers).toEqual(BOTH)
+      if (!again.code.getConnection()!.saved.googleHint) {
+        again = await openAfterGoogle(laptop)
+        expect(await again.run((site) => site.addGoogle())).toEqual({ ok: true })
+      }
+      expect(again.code.getConnection()!.saved).toMatchObject({ googleHint: 'p•••@example.com', codeName: 'TEST' })
+      expect(again.numbers).toEqual(BOTH)
+      expect((await comeBack(phone)).numbers).toEqual(BOTH)
+
+      // The account and the code open the same progress
+      const tablet = await openTablet()
+      expect(tablet.numbers).toEqual(BOTH)
+      expect(await tablet.run((site) => site.lookUpCode(code))).toMatchObject({ ok: true, saved: { createdAt: tablet.code.getConnection()!.saved.createdAt } })
+    })
+  }, 60_000)
+
+  it('of combining two saved progresses, with a game that wasn’t sent yet', async () => {
+    const combined = { played: 15, won: 14, streak: 6, best: 6 }
+    const combine = async (options?: Stop) => {
+      takeNewAccount()
+      const { phone } = await savePhone()
+      await wait(1) // the time a profile was made is what tells two apart
+      const laptop = copy(laptopBefore)
+      const created = await (await laptop.open()).run((site) => site.createCode('test'))
+      if (!created?.ok) throw new Error('not created')
+      const page = await openAfterGoogle(laptop, options)
+      page.play('daily', TODAY, 4)
+      const result = await page.run((site) => site.combineWithGoogle())
+      return { phone, laptop, page, result, code: created.code }
+    }
+    let halfway = 0
+    await stopAtEveryStep(async () => (await combine()).page.steps, async (options) => {
+      const { phone, laptop, code } = await combine(options)
+      expectKept(laptop, laptopBefore.storage, { played: [TODAY] })
+
+      let again = await comeBack(laptop)
+      const isCombined = again.numbers.played === combined.played
+      // Either both are still whole, or they are one
+      if (!isCombined) {
+        halfway++
+        expect(again.numbers).toEqual({ played: 6, won: 6, streak: 6, best: 6 })
+        expect((await comeBack(phone)).numbers).toEqual(PHONE)
+        again = await openAfterGoogle(laptop)
+        expect(await again.run((site) => site.combineWithGoogle())).toEqual({ ok: true })
+      }
+      expect(again.numbers).toEqual(combined)
+      expect(again.code.getConnection()!.saved.googleHint).toBe('p•••@example.com')
+      expect(finishedDays(laptop)).toEqual([...ALL_DAYS, TODAY])
+      expectKept(laptop, laptopBefore.storage, { played: [TODAY] })
+
+      // The other one's device follows by itself, and both keys open everything
+      const phonePage = await comeBack(phone)
+      expect(phonePage.numbers).toEqual(combined)
+      expectKept(phone, phoneBefore.storage)
+      const tablet = await openTablet()
+      expect(tablet.numbers).toEqual(combined)
+      expect(await tablet.run((site) => site.lookUpCode(code))).toMatchObject({ ok: true, saved: { createdAt: tablet.code.getConnection()!.saved.createdAt } })
+    })
+    expect(halfway).toBeGreaterThan(2)
+  }, 60_000)
+
+  it('of going to Google, and nothing on the device changes', async () => {
+    takeNewAccount()
+    const phone = copy(phoneBefore)
+    for (const what of ['page', 'server'] as const) {
+      for (let stopAt = 0; stopAt < 3; stopAt++) {
+        site.isDown = false
+        const page = await phone.open({ stopAt, what })
+        await expect(page.signIn(account)).rejects.toThrow('The page didn’t go to Google')
+        expect(phone.storage).toEqual(phoneBefore.storage)
+      }
+    }
+  })
 })
 
 describe('while connected', () => {

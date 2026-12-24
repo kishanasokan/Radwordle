@@ -1,4 +1,5 @@
 import type { Failure } from '@/lib/sync/connect';
+import type { SavedProgress } from '@/lib/sync/saved';
 
 /** What the Save progress page says about times, numbers and things that go wrong. */
 
@@ -10,8 +11,20 @@ export const FAILURES: Record<Failure, string> = {
   'too-many-tries': 'That was too many tries. Wait 15 minutes, then try again.',
   'wrong-name': 'Use 3 to 20 letters, numbers or hyphens. Start and end with a letter or number.',
   'already-connected': 'This device is already connected.',
-  disconnected: 'This device isn’t connected any more. To see your saved progress, type your code.',
+  'sign-in-again': 'That sign-in has run out. Continue with Google again.',
+  changed: 'Your saved progress has changed in the meantime. Try again.',
+  disconnected: 'This device isn’t connected any more. To see your saved progress, connect it again.',
 };
+
+/** What Google sent the player back with, when that isn't an account. */
+export const GOOGLE_FAILURES: Record<string, string> = {
+  cancelled: 'You didn’t sign in with Google. Nothing has changed.',
+  failed: 'Signing in with Google didn’t work. Nothing has changed. Try again.',
+};
+
+/** What opens the saved progress on another device, or after disconnecting or deleting. */
+export const describeKeys = ({ codeName, googleHint }: Pick<SavedProgress, 'codeName' | 'googleHint'>) =>
+  codeName && googleHint ? 'your code or Google account' : googleHint ? 'your Google account' : 'your code';
 
 const MINUTE = 60 * 1000;
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
