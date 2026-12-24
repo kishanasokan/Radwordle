@@ -47,6 +47,7 @@ pnpm featured:status         # The next 8 Sundays
 - `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, shows toast on success
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
+- `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
 ### Puzzle Scheduling System
@@ -268,6 +269,7 @@ __tests__/
     statsCalculation.test.ts           # calculateStatsFromResults (extracted from API route)
     checkMigrations.test.ts            # scripts/check-migrations.mjs
     featuredPuzzles.test.ts            # scripts/featured: reading and checking the puzzle files
+    viewer.test.ts                     # Image viewer: moving, zooming, download order
   integration/
     localStorage.test.ts              # All localStorage functions
     api/
@@ -350,6 +352,7 @@ e2e/
     network-failure.spec.ts          # Supabase down, graceful degradation
     multi-day-progression.spec.ts    # Per-day state, streaks, guess distribution
     guess-time-tracking.spec.ts      # Time tracking in localStorage
+    viewer.spec.ts                   # Image viewer with mouse, keyboard and touch
 ```
 
 **Key Patterns**:
@@ -421,6 +424,7 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 | `radiordle_cookie_consent` | Consent status |
 | `radiordle_feedback_cooldown` | Feedback rate limiting |
 | `radiordle_sound` | Sound `on` or `off` (a device setting, not player data) |
+| `radiordle_viewer_hint` | `seen` once the image viewer's zoom hint has shown (a device setting) |
 
 ### Known Limitations
 

@@ -11,7 +11,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C02 Database (the tables are in the live database, still empty)
 - [x] C03 Puzzle file reader and checker
 - [x] C04 Ingest, upload and scheduling
-- [ ] C05 Image viewer
+- [x] C05 Image viewer
 - [ ] C06 Featured theme and shell
 - [ ] C07 Lab card
 - [ ] C08 Featured guess logic (daily untouched)
@@ -202,6 +202,7 @@ New keys only:
 - `radiordle_featured_case_<caseNumber>`: `{ guesses: [{name, result}], startedAt, startedDay, finished, won, lastPictureNo, slices: {pictureNo: sliceIndex} }` (keyed by picture number, because re-uploading a case gives its series new ids)
 - `radiordle_featured_statistics`: `{ played, won, distribution: [6 numbers], weeklyStreak, bestWeeklyStreak, lastLiveSolvedRelease }`
 - `radiordle_featured_prompts`: `{ featureSeen: bool, lastReminderCase: number, remindersOff: bool }`
+- `radiordle_viewer_hint` (C05): `seen` once the zoom hint has shown. A device setting like the sound choice, not player data
 
 ### 4.3 The puzzle file (C03)
 The 69 finalized puzzles are in one file, `puzzles.json`, in Kishan's local folder (§2.2). It is the only source for puzzle content. There are no `case.yaml` files and nothing is typed in twice. To change a puzzle, edit this file and upload the case again.
@@ -374,8 +375,10 @@ Opens as a modal (backdrop `rgba(6,3,14,.86)` mobile, `.82` desktop). Width 358 
 - Slice counter "Im 34/120" **fades in while scrolling and fades out 1 s after**.
 - Series label top-left in a monospace 11 px font (e.g. "CT chest, lung window").
 - `SingleImage` (kinds `single`, `pathology`, `gross`): the same frame, no rail or counter, tap or expand to zoom.
-- Expanded view: pinch, double-tap and wheel zoom, two-finger pan, drag still scrolls slices.
+- Expanded view: pinch, double-tap and wheel zoom, two-finger pan, drag still scrolls slices. On a stack the wheel keeps scrolling, so zooming there is a double-click, a trackpad pinch or Ctrl + wheel. While zoomed in, dragging with a **mouse** moves the picture.
+- One click of a mouse wheel is one image. A drag needs 3 to 8 px per image, less in a longer stack.
 - Preloading: the starting slice first, then outward, 6 requests at a time, with a thin progress bar. Fetch a series only when its stage unlocks. Decode with `img.decode()` before swapping. No sprite sheets.
+- **In code (C05):** pages use `PictureViewer`, which picks the right viewer, and put it in `FullScreenView` for the full-screen view, with the buttons for the other pictures as its `footer`. The page keeps each picture's slice (`startIndex` at first). `/dev/viewer` shows it all with generated pictures.
 - `touch-action: none` on the image only. Screen-reader label: "<label>, image 34 of 120. Use arrow keys to change slice."
 
 ### 6.7 Guess bar (file: `GuessBar.dc.html`)
