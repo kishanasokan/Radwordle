@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Send } from 'lucide-react';
 import { Condition } from '@/lib/supabase';
+import Panel from './ui/Panel';
 
 interface DiagnosisAutocompleteProps {
   conditions: Condition[];
@@ -16,27 +17,17 @@ interface DiagnosisAutocompleteProps {
   total?: number;
 }
 
-// Amber Submit gradient — shares the AccentButton token wiring.
+// Amber Submit gradient.
 const ACCENT_STYLE = {
   background: 'linear-gradient(to bottom, var(--color-accent-light), var(--color-accent))',
   boxShadow: '0 4px 14px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4)',
 };
 
 // Input pill — a themed off-white field (cool white that sits in the navy
-// theme). Kept near-opaque with no backdrop-filter: it reads as a clean light
-// bar either way, and dropping the live blur makes the fixed mobile bar much
-// cheaper to scroll past. The border color is driven by the error state.
+// theme). The border color is driven by the error state.
 const PILL_STYLE = {
   background: 'linear-gradient(to bottom, rgba(255, 255, 255, 0.97), rgba(231, 237, 248, 0.95))',
   boxShadow: '0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7)',
-};
-
-// Dark glass dropdown panel.
-const DROPDOWN_STYLE = {
-  background: 'rgba(17, 27, 52, 0.92)',
-  backdropFilter: 'var(--glass-blur)',
-  WebkitBackdropFilter: 'var(--glass-blur)',
-  border: '1px solid rgba(255, 255, 255, 0.14)',
 };
 
 export default function DiagnosisAutocomplete({
@@ -249,11 +240,11 @@ export default function DiagnosisAutocomplete({
       <div className="relative">
         {/* Dropdown menu — appears above on mobile, below on desktop */}
         {isOpen && filteredConditions.length > 0 && (
-          <div
-            className={`absolute left-0 right-0 z-50 overflow-hidden rounded-2xl shadow-2xl ${
+          <Panel
+            floating
+            className={`absolute left-0 right-0 z-50 overflow-hidden ${
               isMobile ? 'bottom-full mb-2.5' : 'top-full mt-2.5'
             }`}
-            style={DROPDOWN_STYLE}
           >
             <div
               ref={dropdownRef}
@@ -291,10 +282,10 @@ export default function DiagnosisAutocomplete({
                 Showing first 40 results. Type more to narrow down.
               </div>
             )}
-          </div>
+          </Panel>
         )}
 
-        {/* Glass input pill: label · divider · input · Submit */}
+        {/* Input pill: label · divider · input · Submit */}
         <div
           className={`flex items-center w-full rounded-2xl border ${
             validationError ? 'border-[rgba(196,115,107,0.85)]' : 'border-[rgba(148,163,190,0.45)]'

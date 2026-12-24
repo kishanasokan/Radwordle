@@ -24,14 +24,42 @@
   --color-ring-warning: #e6c84f;
   --color-ring-error: #c4736b;
 
-  /* Glass surface tokens — shared by navbar, modals, and glass primitives */
-  --glass-bg: rgba(255, 255, 255, 0.06);
-  /* Blur radius kept modest: backdrop-filter re-samples every scroll frame, and
-     cost scales with radius. 14px still reads as glass but is much cheaper than
-     the original 22px, which noticeably smooths scrolling. */
-  --glass-blur: blur(14px) saturate(140%);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.14);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  /* New look (design-reference/FEATURED_PLAN.md §11.2). Featured values are below. */
+  --ground: #0b1328;
+  --bar: #111b38;
+  --bar-line: #22305a;
+  --panel: #18244a;
+  --panel-2: #1b2850;
+  --line: #2d3e6e;
+  --hover: #22315a;
+  --muted: #a9b8dc;
+  --dim: #8b9cc4;
+  --quiet: #2a3b69;
+  --quiet-edge: #18244a;
+  --scrim: rgba(5, 6, 16, 0.82);
+
+  /* The same in both themes */
+  --amber: #fbbf24;
+  --amber-edge: #b45309;
+  --purple: #7c4fd0;
+  --purple-edge: #4a2a85;
+  --ink: #1a1a1a;
+  --shadow-float: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+[data-mode='featured'] {
+  --ground: #140b28;
+  --bar: #1d1238;
+  --bar-line: #38265f;
+  --panel: #2a1b4d;
+  --panel-2: #2a1b4d;
+  --line: #46307a;
+  --hover: #38265f;
+  --muted: #c6b4ec;
+  --dim: #a48fd2;
+  --quiet: #3d2a6c;
+  --quiet-edge: #22153f;
+  --scrim: rgba(6, 3, 14, 0.82);
 }
 
 @theme inline {
@@ -53,6 +81,24 @@
   --color-ring-success: var(--color-ring-success);
   --color-ring-warning: var(--color-ring-warning);
   --color-ring-error: var(--color-ring-error);
+  --color-ground: var(--ground);
+  --color-bar: var(--bar);
+  --color-bar-line: var(--bar-line);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-quiet: var(--quiet);
+  --color-quiet-edge: var(--quiet-edge);
+  --color-scrim: var(--scrim);
+  --color-amber: var(--amber);
+  --color-amber-edge: var(--amber-edge);
+  --color-purple: var(--purple);
+  --color-purple-edge: var(--purple-edge);
+  --color-ink: var(--ink);
+  --shadow-float: var(--shadow-float);
   --font-sans: var(--font-inter);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-baloo-2: var(--font-baloo-2);
@@ -68,8 +114,10 @@
 /* Scale down for smaller laptop screens */
 /* Only applies below 1600px — larger screens are completely untouched */
 /* --full-vh compensates min-height so zoomed content fills the actual viewport */
+/* --unzoom is 1 / zoom, for .actual-size */
 :root {
   --full-vh: 100vh;
+  --unzoom: 1;
 }
 @supports (height: 100dvh) {
   :root {
@@ -82,6 +130,7 @@
   }
   :root {
     --full-vh: calc(100vh / 0.7);
+    --unzoom: 1.428571;
   }
 }
 @media (min-width: 1200px) and (max-width: 1599px) {
@@ -90,6 +139,7 @@
   }
   :root {
     --full-vh: calc(100vh / 0.8);
+    --unzoom: 1.25;
   }
 }
 @media (min-width: 1600px) {
@@ -98,24 +148,40 @@
   }
   :root {
     --full-vh: calc(100vh / 0.9);
+    --unzoom: 1.111111;
   }
 }
 
-/* Base paint behind everything. Matches the darkest floor of PageBackground's
-   RADBG gradient (#070c18) so any sliver the decorative background doesn't cover
-   — e.g. the mobile viewport reshuffling when the keyboard opens — blends in
-   instead of flashing the near-black default body color. */
-html {
-  background: #070c18;
+/* Cancels the page zoom above, so sizes inside are the ones seen on screen. The new parts are
+   designed in final sizes, and a 44px button must not shrink to 31px on a tablet. */
+.actual-size {
+  zoom: var(--unzoom);
+}
+.actual-size .actual-size {
+  zoom: 1;
+}
+
+/* The flat page colour. Nothing else is painted behind a page, except PageBackground's scan layer
+   on the desktop daily page. */
+html,
+body {
+  background: var(--ground);
 }
 
 body {
-  background: #070c18;
   color: var(--foreground);
   font-family: var(--font-inter), Arial, Helvetica, sans-serif;
 }
 
-/* Slim glass scrollbars (design foundation) */
+/* In the base layer, so a component can still replace it with its own focus style. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--amber);
+    outline-offset: 2px;
+  }
+}
+
+/* Slim scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -230,20 +296,41 @@ body {
   animation: image-pulse 0.3s ease-in-out;
 }
 
-/* Modal entrance — scale-up from 95% + fade-in */
-@keyframes modal-enter {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+/* ---- New look motion (FEATURED_PLAN.md §11.6). Only transform and opacity move. ---- */
+
+/* A wrong or close guess: its bubble nudges sideways */
+@keyframes nudge {
+  25% { transform: translateX(-7px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-3px); }
+}
+.animate-nudge {
+  animation: nudge 280ms ease;
 }
 
-.animate-modal-enter {
-  animation: modal-enter 0.2s ease-out forwards;
+/* The next hint: its bubble fades in */
+@keyframes fill {
+  from { opacity: 0; transform: scale(0.96); }
+}
+.animate-fill {
+  animation: fill 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* A correct guess: its bubble pops */
+@keyframes pop {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.025); }
+}
+.animate-pop {
+  animation: pop 320ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* Menus and modals rise into place */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+}
+.animate-rise {
+  animation: rise 260ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 
 /* Modal backdrop fade-in */
@@ -257,7 +344,7 @@ body {
 }
 
 .animate-backdrop-fade {
-  animation: backdrop-fade-in 0.2s ease-out forwards;
+  animation: backdrop-fade-in 140ms ease-out forwards;
 }
 
 /* Distribution bar fill — width animates from 0 via CSS transition on mount */
@@ -318,4 +405,17 @@ body {
 @keyframes hintReveal {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* The new look's reduced motion: nothing moves, and fades take 120ms at most. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-nudge,
+  .animate-pop {
+    animation: none;
+  }
+  .animate-fill,
+  .animate-rise,
+  .animate-backdrop-fade {
+    animation: backdrop-fade-in 120ms ease-out;
+  }
 }

@@ -372,7 +372,7 @@ export default function GameClient({
           /* Full-bleed gradient scrim (-mx-4 cancels the parent's px-4) fades the
              scrolling hints out behind the pill; the bottom padding lifts the bar
              off the edge and clears the safe-area inset. */
-          <div className="-mx-4 px-4 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-page-bg-dark via-page-bg-dark/80 to-transparent">
+          <div className="-mx-4 px-4 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-ground via-ground/80 to-transparent">
             <DiagnosisAutocomplete
               conditions={conditions}
               onSubmit={handleSubmit}

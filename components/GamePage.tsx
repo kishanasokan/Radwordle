@@ -129,15 +129,14 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
       className="relative overflow-x-hidden h-[100dvh] overflow-y-hidden sm:h-auto sm:min-h-screen-safe sm:overflow-y-auto"
       style={{ minHeight: 'var(--full-vh)' }}
     >
-      {/* Animated DICOM/PACS background (fixed on desktop so it doesn't scroll) */}
-      <PageBackground />
+      <PageBackground day={dayNumber + 1} />
 
       {/* Content. On mobile this is a locked viewport-height flex column (image
           pinned top, input in-flow at bottom, hints scroll between) so the
           keyboard can't push the image out of frame; desktop keeps its natural
           scrolling min-height layout. */}
       <div className="relative z-10 flex flex-col h-full sm:h-auto sm:min-h-screen-safe" style={{ minHeight: 'var(--full-vh)' }}>
-        {/* Glass top navigation bar */}
+        {/* Top navigation bar */}
         <TopBar
           onStats={() => setShowStats(true)}
           onFeedback={() => setShowFeedback(true)}
