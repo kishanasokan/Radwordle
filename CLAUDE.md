@@ -61,6 +61,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all. Phones also leave out the guesses and the first bubble, to give the hints room. Screen readers still get them
 - `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
 - `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
+- `components/PhoneScan.tsx` - The daily's scan layer on phones: rulers, R and L in the margins, and a CT table in the space the hints leave free
 - `components/DiagnosisAutocomplete.tsx` - Searchable dropdown for condition selection with keyboard navigation
 - `components/ArchiveBrowser.tsx`, `components/archive/`, `lib/archive.ts` - The archive: every past daily and Featured Case with how the player did. A list of weeks under 1024px, a sidebar and two months from there. It only reads what is saved
 - `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, for the daily and the Featured Case. Shows toast on success
