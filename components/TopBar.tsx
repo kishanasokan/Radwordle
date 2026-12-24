@@ -17,7 +17,7 @@ import SoundButton from './ui/SoundButton';
  *
  * - From 640px: 72px tall. Archive, Stats and Save progress on the left, as icons only up to 1180px
  *   wide. Sound, About, Feedback and the action on the right.
- * - Phones: 64px tall. A menu on the left and the action on the right. The sound button isn't here:
+ * - Phones: 64px tall, or 52px when `compact`. A menu on the left and the action on the right. The sound button isn't here:
  *   it sits beside "What's the Diagnosis?".
  * - Save progress is only there until this device is synced. After that, the stats popup leads to its page.
  *
@@ -29,6 +29,8 @@ interface TopBarProps {
   onFeedback: () => void;
   /** The button on the far right: Featured Case on the daily (useFeaturedLink), Daily puzzle on the Featured Case. */
   action?: ActionProps;
+  /** Lower on phones, for the Featured Case. */
+  compact?: boolean;
 }
 
 interface ActionProps extends Omit<ComponentProps<typeof Link>, 'children' | 'className' | 'href'> {
@@ -92,13 +94,13 @@ function MenuItem({ icon, label, highlight, ...rest }: ItemProps) {
 }
 
 /** The button on the far right, in the size and words that fit. */
-function Action({ label, shortLabel, dot, ...rest }: ActionProps) {
+function Action({ label, shortLabel, dot, compact, ...rest }: ActionProps & { compact?: boolean }) {
   const name = dot ? `${label}, ${dot}` : label;
   const yellowDot = dot && <span className="absolute -top-1 -right-1 size-3.5 rounded-full border-2 border-bar bg-warning" />;
   return (
     <>
-      {/* The padding lines the button's face up with its neighbours, not its pressed edge */}
-      <span className="pt-1 sm:hidden">
+      {/* The padding lines the button's face up with its neighbours, not its pressed edge. The compact bar has no room for it */}
+      <span className={`sm:hidden ${compact ? '' : 'pt-1'}`}>
         <Button size="sm" aria-label={name} {...rest}>
           {shortLabel}
           {yellowDot}
@@ -115,7 +117,7 @@ function Action({ label, shortLabel, dot, ...rest }: ActionProps) {
   );
 }
 
-export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
+export default function TopBar({ onStats, onFeedback, action, compact }: TopBarProps) {
   // The server can't know whether this device is synced, so the button comes a moment after the page
   const isNotSynced = useConnection() === null;
   // Without sync there is no such page
@@ -149,6 +151,7 @@ export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
 
   return (
     <HeaderBar
+      compact={compact}
       left={
         <>
           <div
@@ -207,7 +210,7 @@ export default function TopBar({ onStats, onFeedback, action }: TopBarProps) {
               <MessageCircle size={20} />
             </IconButton>
           </div>
-          {action && <Action {...action} />}
+          {action && <Action {...action} compact={compact} />}
         </>
       }
     />
