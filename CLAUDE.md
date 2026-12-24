@@ -42,6 +42,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/playerIdentity.ts` - Player hash management with 3-way redundant storage (localStorage/cookie/IndexedDB)
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
+- `app/fonts/` - Inter and Baloo 2, stored here with their licences. Don't use `next/font/google`: it makes builds fail at random
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection, results modal. A finished game is saved and sent at once; the results open 900 ms later
 - `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all
 - `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
@@ -53,8 +54,9 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
-- `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer. `/featured` shows it empty, in development only, until C09
+- `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
 - `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Shares only `checkAnswer` with the daily game
+- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `PicturePath`, `ClueList` and `GuessBar`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. Nothing is saved until C11, and `FeaturedResultsModal` is a placeholder until C12
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
@@ -294,6 +296,7 @@ __tests__/
     ArchiveBrowser.test.tsx            # Day list, status badges
     CookieConsent.test.tsx             # Consent flow
     LabPanel.test.tsx                  # Lab results card
+    ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
 ```
 
 ### Config
@@ -326,7 +329,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (494 tests across 28 files)
+- **Tests** — `pnpm test` (501 tests across 29 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -343,7 +346,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (121 tests across 20 files):
+**Test Structure** (134 tests across 21 files):
 ```
 e2e/
   fixtures/
@@ -369,6 +372,7 @@ e2e/
     viewer.spec.ts                   # Image viewer with mouse, keyboard and touch
     labs.spec.ts                     # Lab results card fits at every width
     featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
+    featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes
 ```
 
 **Key Patterns**:

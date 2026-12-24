@@ -3,6 +3,9 @@
 /* A window without the height for the full desktop layout, such as a small laptop's */
 @custom-variant low (@media (max-height: 840px));
 
+/* A phone whose on-screen keyboard has taken part of the page */
+@custom-variant keyboard (@media (max-width: 639px) and (max-height: 479px));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -49,6 +52,7 @@
   --purple-edge: #4a2a85;
   --case-bar: #5a369f; /* the bar that names the Featured Case */
   --wipe: #3a1f6b; /* covers the page between the daily and the Featured Case */
+  --teal: #5fc2a2; /* the path of pictures that are open */
   --ink: #1a1a1a;
   --shadow-float: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
@@ -109,6 +113,7 @@ html:has(> body > [data-mode='featured']) {
   --color-purple-edge: var(--purple-edge);
   --color-case-bar: var(--case-bar);
   --color-wipe: var(--wipe);
+  --color-teal: var(--teal);
   --color-ink: var(--ink);
   --shadow-float: var(--shadow-float);
   --font-sans: var(--font-inter);
@@ -304,6 +309,15 @@ body {
   animation: picture 340ms ease-out;
 }
 
+/* A picture unlocks: its lock turns into a dot */
+@keyframes dot {
+  from { transform: scale(0.6); }
+  55% { transform: scale(1.35); }
+}
+.animate-dot {
+  animation: dot 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* The Featured Case opens: the purple over the page fades out */
 @keyframes enter {
   from { opacity: 1; visibility: visible; }
@@ -390,7 +404,8 @@ body {
 /* The new look's reduced motion: nothing moves, and fades take 120ms at most. */
 @media (prefers-reduced-motion: reduce) {
   .animate-nudge,
-  .animate-pop {
+  .animate-pop,
+  .animate-dot {
     animation: none;
   }
   .animate-fill,
