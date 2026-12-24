@@ -88,7 +88,7 @@ export default function Bubble({ state, marker, label, children, guess, animate 
       <span className="sr-only">{state === 'empty' ? `${label}, not reached yet` : `${label}:`}</span>
       {state !== 'empty' && (
         <div className="flex-1 min-w-0 flex flex-col gap-[3px] break-words">
-          <div className="text-[15px] sm:text-[16px] leading-[1.38]">{children}</div>
+          <div className="text-[15px] sm:text-[16px] sm:low:text-[15px] leading-[1.38]">{children}</div>
           {result && guess && (
             <p className="font-baloo-2 font-bold text-[15px] leading-[1.3]">You guessed {guess}</p>
           )}

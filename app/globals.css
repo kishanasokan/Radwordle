@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A window without the height for the full desktop layout, such as a small laptop's */
+@custom-variant low (@media (max-height: 840px));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -37,6 +40,8 @@
   --quiet: #2a3b69;
   --quiet-edge: #18244a;
   --scrim: rgba(5, 6, 16, 0.82);
+  --scan-line: rgba(150, 185, 255, 0.2);
+  --scan-text: rgba(170, 200, 255, 0.34);
 
   /* The same in both themes */
   --amber: #fbbf24;
@@ -60,6 +65,8 @@
   --quiet: #3d2a6c;
   --quiet-edge: #22153f;
   --scrim: rgba(6, 3, 14, 0.82);
+  --scan-line: rgba(185, 150, 245, 0.24);
+  --scan-text: rgba(205, 185, 255, 0.38);
 }
 
 @theme inline {
@@ -162,7 +169,7 @@
 }
 
 /* The flat page colour. Nothing else is painted behind a page, except PageBackground's scan layer
-   on the desktop daily page. */
+   on the desktop game pages. */
 html,
 body {
   background: var(--ground);
@@ -215,22 +222,6 @@ body {
   }
 }
 
-/* Toast animation keyframes */
-@keyframes toast-slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-1rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-.animate-toast-in {
-  animation: toast-slide-in 0.3s ease-out forwards;
-}
-
 /* Cookie consent slide-up animation */
 @keyframes slide-up {
   from {
@@ -277,23 +268,6 @@ body {
 
 .animate-hint-reveal {
   animation: hint-reveal 0.3s ease-out forwards;
-}
-
-/* Image border pulse — brief scale bump when border first appears */
-@keyframes image-pulse {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.01);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.animate-image-pulse {
-  animation: image-pulse 0.3s ease-in-out;
 }
 
 /* ---- New look motion (FEATURED_PLAN.md §11.6). Only transform and opacity move. ---- */

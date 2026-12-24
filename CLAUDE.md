@@ -42,7 +42,9 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/playerIdentity.ts` - Player hash management with 3-way redundant storage (localStorage/cookie/IndexedDB)
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
-- `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection, results modal
+- `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection, results modal. A finished game is saved and sent at once; the results open 900 ms later
+- `components/GuessBubbles.tsx` - The five guesses from 640px up, each with the hint it was made from. Phones still have the older hint cards in `GamePage.tsx` until D06
+- `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
 - `components/DiagnosisAutocomplete.tsx` - Searchable dropdown for condition selection with keyboard navigation
 - `components/ArchiveBrowser.tsx` - Scrollable list of past puzzles with completion status
 - `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, shows toast on success
@@ -50,6 +52,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
+- `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Shares only `checkAnswer` with the daily game
 - `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
 - `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
@@ -225,24 +228,24 @@ Each guess is evaluated and returns one of three results:
    - Common medical terms filtered out: of, the, a, an, with, disease, syndrome, disorder, condition, injury
 3. **`incorrect`** - No match
 
-### Color Feedback System (`components/GamePage.tsx`)
+### Color Feedback System (`components/GuessBubbles.tsx`, `components/GamePage.tsx`)
 
 **Hint Colors** - Each hint is colored based on the *next* guess after it was revealed:
 - Green (`#407763`) - Next guess was correct
 - Yellow (`#f6d656`) - Next guess was partial match
 - Red (`#9e4a4a`) - Next guess was incorrect
-- Blue (`#6b89b8`) - No next guess yet (default)
+- Navy with an amber border from 640px up, blue (`#6b89b8`) on phones - No next guess yet (default)
 
-**Image Border** - The image gets a colored border/glow based on the *first* guess:
+**Image Border** - The image gets a colored border based on the *first* guess:
 - The first guess is made with only the image as context (no hints yet)
 - Border reflects how helpful the image alone was for diagnosis
 - Same color scheme: green (correct), yellow (partial), red (incorrect)
-- No border until first guess is made
+- A plain navy border until the first guess is made
 
 ### Game Flow
 
 1. Player sees image only, makes first guess
-2. If wrong, first hint reveals → hint stays blue until next guess
+2. If wrong, first hint reveals → hint keeps its default color until next guess
 3. Each subsequent wrong guess reveals another hint
 4. Previous hint gets colored based on the guess that followed it
 5. Maximum 5 guesses, 4 hints total
@@ -274,6 +277,7 @@ __tests__/
     featuredPuzzles.test.ts            # scripts/featured: reading and checking the puzzle files
     organSystems.test.ts               # scripts/archive: the organ system list
     viewer.test.ts                     # Image viewer: moving, zooming, download order
+    useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages
     labs.test.ts                       # Lab results: low, normal or high, ranges, units
   integration/
     localStorage.test.ts              # All localStorage functions
@@ -283,7 +287,8 @@ __tests__/
       set-player-id.test.ts            # POST/GET /api/set-player-id
   component/
     DiagnosisAutocomplete.test.tsx     # Filtering, keyboard nav, validation
-    GameClient.test.tsx                # Guess flow, win/loss, persistence
+    GameClient.test.tsx                # Guess flow, win/loss, persistence, sounds, results timing
+    GuessBubbles.test.tsx              # What each of the five bubbles shows
     ArchiveBrowser.test.tsx            # Day list, status badges
     CookieConsent.test.tsx             # Consent flow
     LabPanel.test.tsx                  # Lab results card
@@ -320,7 +325,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (457 tests across 25 files)
+- **Tests** — `pnpm test` (489 tests across 27 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -337,7 +342,7 @@ pnpm e2e:ui               # Open Playwright's interactive UI
 
 **Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (63 tests across 12 files):
+**Test Structure** (100 tests across 17 files):
 ```
 e2e/
   fixtures/
@@ -349,6 +354,7 @@ e2e/
     stats-guard.spec.ts              # Players' existing data must not change, desktop and phone
     page-speed.spec.ts               # What a visit downloads, on a production build
     first-time-user.spec.ts          # Cookie consent, full game flow, persistence
+    daily-desktop.spec.ts            # The daily page from 640px: wins, loss, refreshes, nothing moves, window sizes
     losing-game.spec.ts              # 5 incorrect guesses, hints, game over
     archive-mode.spec.ts             # Archive browsing, separate stats, WON badge
     autocomplete.spec.ts             # Dropdown, keyboard nav, validation

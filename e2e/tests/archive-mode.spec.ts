@@ -87,7 +87,7 @@ test.describe('Archive Mode', () => {
 
     // Win the archive game
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // Check that archive stats are separate from daily stats
     const archiveStats = await page.evaluate(() => {
@@ -129,7 +129,7 @@ test.describe('Archive Mode', () => {
 
     const correctAnswer = await extractCorrectAnswer(page);
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // Navigate back to archive
     await page.goto('/archive');

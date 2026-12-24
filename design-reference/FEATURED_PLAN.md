@@ -14,7 +14,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C05 Image viewer
 - [ ] C06 Featured theme and shell
 - [x] C07 Lab card
-- [ ] C08 Featured guess logic (daily untouched)
+- [x] C08 Featured guess logic (daily untouched)
 - [ ] C09 Featured page, mobile
 - [ ] C10 Featured page, desktop
 - [ ] C11 Saving progress and results
@@ -35,7 +35,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] D02 Tokens and shared parts
 - [x] D03 Sound
 - [x] D04 Header
-- [ ] D05 Daily game, desktop
+- [x] D05 Daily game, desktop
 - [ ] D06 Daily game, phone
 - [ ] D07 Results, stats and the other pages
 - [ ] D08 Speed and smoothness check (with C18)
@@ -147,6 +147,8 @@ If a chunk seems to need any other daily change, stop and ask Kishan.
   3. If the stage adds a picture, the viewer switches to it with a 0.34 s crossfade. A hint-only stage leaves the viewer on the picture the player had open.
 - A correct guess ends the game: toast "Correct!", then the results card opens after 900 ms. The 6th wrong guess ends the game the same way.
 - When the game is over, every stage (0–5) is shown, so players can review the whole case.
+- When a stage adds several pictures (17 of the 69 puzzles have such a stage), the viewer switches to the first of them.
+- **In code (C08):** `useFeaturedGame(featuredCase, conditions)` in `hooks/useFeaturedGame.ts` holds the guesses, the open stages and the picture on screen. Its `stages` never contain a locked stage. Its `stage` (0–5) is the number of stages the guesses opened, which is what `featured_results.stages_unlocked` wants. Take captions from `stages`, because a picture's own `caption` can belong to a later stage. Use the case number as the `key` of the component that calls it, so a new case starts a new game. Toasts, sounds and timing are the page's (C09).
 
 ### 3.3 Feedback
 - Every guess is judged only by the daily's `checkAnswer(guess, answer)`, unchanged: `correct`, `partial` or `incorrect`. It compares the wording of the two names. **There are no per-puzzle exceptions**: no list of close, correct or wrong answers. That is Kishan's decision.
@@ -851,10 +853,11 @@ CSS variables in `globals.css`, with the Featured values under `[data-mode="feat
 - `TopBar` shows a button only when its page exists. S04 passes `saveProgressHref`, C13 and C06 pass `action` (the button on the far right, with a short label for phones). `/dev/header` (development only) shows the header with all of them, in both themes. The archive list, About and Install keep their own top rows until C14 and D07.
 
 ### 11.4 Daily game, desktop (D05)
-From 1024 px wide, two columns, vertically centred, 40 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.
-- **Left:** a square picture frame, `min(51vw, 660px, available height − 136px)`. The picture keeps its shape inside (`object-contain`). 3 px border: `--line` before the first guess, then the first guess's ring colour, as today. Zoom button bottom right. The toast sits at the top of the picture.
-- **Right (max 540 px):** "What's the Diagnosis?", **five bubbles**, then the guess bar. The column is as tall as the picture, and the bubbles share the space equally.
-- The page fits without scrolling at 1280 × 720 and larger.
+From 1024 px wide, two columns, vertically centred, 44 px gap. From 640 to 1023 px: the same parts in one column, picture first, without blank bubbles.
+- **Left:** a square picture frame, `min(49vw, 640px, 100vh − 136px)`. The picture keeps its shape inside (`object-contain`). 3 px border: `--line` before the first guess, then the first guess's ring colour, as today. Zoom button bottom right. The toast sits at the top of the picture.
+- **Right (max 520 px):** "What's the Diagnosis?", **five bubbles**, then the guess bar. The column is as tall as the picture, and the bubbles share the space equally.
+- The page fits without scrolling at 1280 × 720 and larger. In a window under 840 px high (`low:` in Tailwind), the hints are 15 px instead of 16 px and the scan layer's labels move out of the way. If long hints still don't fit, the list of bubbles scrolls and keeps the newest one in view. Under 640 px high the page scrolls instead of shrinking the picture further.
+- The sizes above are the approved prototype's (`Main.dc.html`), except that the picture may be 40 px taller in a low window, which leaves more room for the hints.
 - These are final on-screen sizes. The site scales itself with `html { zoom }` (0.7 / 0.8 / 0.9), so put `actual-size` (§11.2) on the page, or divide by that factor, and use `--full-vh`, not `100vh`. Don't remove the zoom rules in this release; every page depends on them.
 
 **The five bubbles** are the five guesses, all on the page from the start:
