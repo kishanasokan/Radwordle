@@ -40,10 +40,12 @@ export function PhoneScanSpace({ label }: { label: string }) {
     <div aria-hidden="true" className="sm:hidden contents pointer-events-none">
       <span className={`${SIDE} left-0.5`}>R</span>
       <span className={`${SIDE} right-0.5`}>L</span>
-      <div className="relative flex-1 min-h-0 mx-5 [container-type:size]">
+      {/* The space itself shrinks with every hint. It is invisible, so browsers don't count that as something
+          moving on the page. The table in it stays where it is. */}
+      <div className="invisible relative flex-1 min-h-0 mx-5 [container-type:size]">
         <div
           data-testid="phone-scan"
-          className="hidden [@container(min-height:64px)]:flex absolute inset-x-0 bottom-0 items-end justify-between"
+          className="visible hidden [@container(min-height:64px)]:flex absolute inset-x-0 bottom-0 items-end justify-between"
         >
           <p className={LABEL}>{label}<br />WL 40<br />WW 400</p>
           {/* A whole number of steps wide, so the scale ends on a tick */}
