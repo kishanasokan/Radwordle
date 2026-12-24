@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { describePictures, previewPicture, previewUrl } from './featuredImages';
+import { previewPicture, previewUrl } from './featuredImages';
 import { getDayNumber, weekStart } from './gameLogic';
 import type {
   CaseIntro,
@@ -192,7 +192,6 @@ export async function getCaseIntro(today = getDayNumber()): Promise<CaseIntro | 
     return {
       case_number,
       release_day,
-      pictures: describePictures(series),
       strip: preview_path && picture ? { url: previewUrl(preview_path, getImageBase()), label: picture.label, sliceCount: picture.slice_count } : null,
     };
   } catch (error) {

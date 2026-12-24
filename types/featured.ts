@@ -92,9 +92,7 @@ export type NewestCase = Pick<FeaturedArchiveCase, 'case_number' | 'release_day'
 
 /** What the popups on the daily page say about this week's case (plan §6.12). */
 export interface CaseIntro extends NewestCase {
-  /** The pictures open from the start, in words: "an X-ray and two CT series". */
-  pictures: string;
-  /** The moving strip of one of them. Null when the case has none. */
+  /** The moving strip of a picture that is open from the start. Null when the case has none. */
   strip: { url: string; label: string; sliceCount: number } | null;
 }
 
