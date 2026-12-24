@@ -15,7 +15,7 @@ Status checklist (each chunk PR ticks its own box):
 - [x] C06 Featured theme and shell
 - [x] C07 Lab card
 - [x] C08 Featured guess logic (daily untouched)
-- [ ] C09 Featured page, mobile
+- [x] C09 Featured page, mobile
 - [ ] C10 Featured page, desktop
 - [ ] C11 Saving progress and results
 - [ ] C12 Featured results card
@@ -312,7 +312,7 @@ Dragging raw folders into the Cloudflare dashboard is **not** supported: names, 
 | `pnpm featured:schedule --start YYYY-MM-DD [--live]` | Gives every uploaded case its Sunday and number from its week. The start must be a Sunday that hasn't passed. Shows the full list and asks before saving. Never moves a case that is already released. Once one is, the start must stay the date it was counted from, so later batches keep their weeks; a case whose Sunday was missed is listed and left out |
 | `pnpm featured:unschedule <which> [--live]` | Back to draft; only before its release day |
 | `pnpm featured:status [--live]` | The next 8 Sundays and their cases; warns if any of the next 4 is empty |
-| `/featured/preview/<week>` | Development-only page (404 in production) that plays an unreleased case with the service key, on the server. It takes a week or `c037`, and reads the local database unless `?live=1` is added. Shows raw data until C09 |
+| `/featured/preview/<week>` | Development-only page (404 in production) that plays an unreleased case with the service key, on the server. It takes a week or `c037`, and reads the local database unless `?live=1` is added. |
 
 ## 6. Design spec
 
@@ -343,7 +343,7 @@ Match `design-reference/featured/screens/*.png` for content and order, and `desi
 - **Mobile** (Featured page): 64 px solid bar: menu button (left), wordmark centred (icon 34 px + "Radiordle" Baloo 800 23 px), amber **Daily** button (right). The sound button is on the "What's the Diagnosis?" line (§11.3). Then a 32 px purple sub bar: Radiopaedia mark (16 px, on a small white tile), "Radiopaedia Featured Case", "·", "#12" (Baloo 700 13 px).
 - **Desktop** (Featured page): 72 px solid bar with the same buttons as the daily (§11.3): left Archive (amber text), Stats, Save progress; wordmark centred (icon 46 px + 30 px text); right sound, About, Feedback, **Daily puzzle** amber button. Then a 36 px sub bar (15 px text).
 - Mobile menu items, in order: Archive (amber, with icon), Save progress, Install (amber), Stats, About, Feedback. Stats before the game ends shows the toast "Your stats will appear once you finish the case".
-- **In code (C06):** every Featured page puts its content in `components/featured/FeaturedShell.tsx`, which has the theme, header, scan layer, feedback popup, that toast and the entry overlay. Pass `onStats` once the case is finished. It must be the page's outermost element, so that `globals.css` also turns the space around the page, the popups and the cookie banner purple. `/featured` shows the empty frame in development only, and is a 404 elsewhere until C09 fills it.
+- **In code (C06):** every Featured page puts its content in `components/featured/FeaturedShell.tsx`, which has the theme, header, scan layer, feedback popup, that toast and the entry overlay. Pass `onStats` once the case is finished. It must be the page's outermost element, so that `globals.css` also turns the space around the page, the popups and the cookie banner purple. C09 filled the frame at `/featured`.
 
 ### 6.3 Mobile Featured page (file: `Challenge.dc.html`; screen `01`)
 Top to bottom, 20 px side padding, 350 px content width on a 390 px phone (fluid on other widths):
@@ -353,6 +353,14 @@ Top to bottom, 20 px side padding, 350 px content width on a 390 px phone (fluid
 4. **Footer** (pinned, fades from transparent): guess bar (§6.7) while playing, or a "See results" button when over. **No credit, citation or source line appears while playing.** Once the game is over, the citation line (10 px) shows under the "See results" button: `Case courtesy of <author>, Radiopaedia.org, rID <rid>`, linked to the case. This matches the daily, which shows its citation only in the results card. The prototype shows the line during play; ignore that.
 - Toast: centred, 104 px above the bottom, 14 px bold, result colour.
 - Full screen: tapping expand opens a black overlay with a close (×) button top right, the viewer at full width, and chips for the open series below (only if more than one). The zoom hint "Drag to scroll · pinch or double-tap to zoom" shows **once per device**.
+- **In code (C09):** `components/featured/FeaturedGame.tsx` is the page, made of `PicturePath`, the viewer, `ClueList` and `GuessBar`. `app/featured/renderCase.tsx` loads a case for `/featured`, `/featured/[n]` and the preview route.
+  - The page fits the window and only the clues scroll. On a low screen the picture gives up height first, so the newest clue keeps its room.
+  - A stage with nothing in it gets no bubble until a guess is made on it. The page scrolls to the last guess when the case ends.
+  - `/featured` shows the newest case that is out. When no case is live this week, that is the last one, with the line "New case on Sunday". Before the first case it is a 404.
+  - From 640 px up the same parts sit in one column and the page scrolls. C10 replaces this from 1024 px.
+  - `FeaturedResultsModal` is a placeholder that says how it went and names the answer. C12 replaces it. Nothing is saved until C11, so a refresh starts the case again.
+  - In development, `/featured?day=N` shows the page as of that day. The invented cases use pictures drawn by `/dev/featured/images`.
+  - An iPhone's keyboard covers the page instead of making it smaller. D06's `usePhoneKeyboard` solves this for the daily, so use it here too once both are merged.
 
 ### 6.4 Desktop Featured page (file: `ChallengeDesktop.dc.html`; screens `02`–`04`)
 - Two columns, centred, 40 px gap. Left: viewer 650 px; under it the **study row**: **a line that connects the boxes** (22 px tall: one 12 px dot above each box, a line through the dots, and a short stub down to each box), above one box per picture series (58 px tall, radius 14, 10 px gap). The line and dots are teal up to the last unlocked box, amber for the open one, and outlined after that; the fill grows over 0.45 s. Open box: label (Baloo 700 16) and a sub line (e.g. "120 images", "PA chest"); a small yellow dot `#f6d656` marks a newly unlocked box until it is opened. **Locked box: dashed 2 px border `rgba(255,255,255,.16)`, bg `rgba(255,255,255,.03)`, a lock icon and when it unlocks: "After guess 2".** The number is the picture's stage. It never names the picture, because that would be a hint (Kishan, Dec 23).

@@ -5,7 +5,7 @@ vi.hoisted(() => {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
 })
 
-import { getArchiveCases, getCaseByNumber, getCaseStats, getLiveCase, submitFeaturedResult } from '@/lib/featured'
+import { getArchiveCases, getCaseByNumber, getCaseStats, getLatestCase, getLiveCase, submitFeaturedResult } from '@/lib/featured'
 import type { FeaturedResultInput } from '@/types/featured'
 
 const SUNDAY = 342 // December 6, 2026
@@ -63,7 +63,9 @@ beforeEach(() => {
     if (method === 'POST') return insertAnswer()
     const table = tables[url.pathname.replace('/rest/v1/', '')]
     if (!table) return Response.json({ code: '42501', message: 'permission denied' }, { status: 401 })
-    return Response.json(table.filter((item) => matches(item, url.searchParams)))
+    const found = table.filter((item) => matches(item, url.searchParams))
+    if (url.searchParams.get('order') === 'release_day.desc') found.sort((a, b) => Number(b.release_day) - Number(a.release_day))
+    return Response.json(found.slice(0, Number(url.searchParams.get('limit') ?? found.length)))
   })
 })
 
@@ -89,6 +91,13 @@ describe('reading cases', () => {
     expect((await getCaseByNumber(1, SUNDAY))?.case_number).toBe(1)
   })
 
+  it('falls back to the newest case that is out', async () => {
+    expect((await getLatestCase(SUNDAY + 6))?.case_number).toBe(2)
+    tables.featured_cases = [row(1, SUNDAY - 14), row(2, SUNDAY - 7), row(3, SUNDAY + 7), row(4, SUNDAY, 'draft')]
+    expect((await getLatestCase(SUNDAY))?.case_number).toBe(2)
+    expect(await getLatestCase(SUNDAY - 15)).toBeNull()
+  })
+
   it('never shows a draft', async () => {
     expect(await getLiveCase(SUNDAY - 14)).toBeNull()
     expect(await getCaseByNumber(4, SUNDAY)).toBeNull()
@@ -112,7 +121,7 @@ describe('reading cases', () => {
 
   it('lists released cases in the archive without their answers', async () => {
     const archive = await getArchiveCases(SUNDAY)
-    expect(archive.map((c) => c.case_number)).toEqual([1, 2])
+    expect(archive.map((c) => c.case_number)).toEqual([2, 1])
     expect(requests[0].url.searchParams.get('select')).toBe('case_number,release_day,status')
     expect(requests[0].url.searchParams.get('order')).toBe('release_day.desc')
   })
