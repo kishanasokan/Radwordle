@@ -27,7 +27,7 @@ interface PuzzleCardProps {
   /** What the pill says before the puzzle is finished. */
   unplayed: string;
   href: string;
-  variant: 'amber' | 'purple';
+  variant: 'quiet' | 'purple';
   'data-mode'?: string;
 }
 
@@ -100,7 +100,7 @@ export default function ArchiveSidebar({ today, progress, cases, filter, control
           outcome={progress.days.get(today)}
           unplayed="Today"
           href="/"
-          variant="amber"
+          variant="quiet"
         />
       )}
       {latestCase && filter !== 'daily' && (
@@ -115,7 +115,7 @@ export default function ArchiveSidebar({ today, progress, cases, filter, control
           variant="purple"
         />
       )}
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2 mt-auto pt-1 text-[12px] text-muted">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 low:gap-y-1.5 mt-auto pt-1 text-[12px] text-muted">
         <LegendItem colour="bg-success">Won</LegendItem>
         <LegendItem colour="bg-error">{latestCase ? 'Lost or missed' : 'Lost'}</LegendItem>
         <LegendItem colour="border-2 border-line bg-panel">Not played</LegendItem>
