@@ -235,7 +235,7 @@ When a game ends (win or loss), `GameClient.tsx` calls `submitGameResult()` with
 
 ### Global Stats Functions (`lib/supabase.ts`)
 
-- `getGlobalStats()` - Fetches overall stats and guess distribution from views
+- `getGlobalStats()` - Fetches the overall guess distribution. Doesn't use `game_stats_overall`, which often passes the 3 second request limit
 - `calculatePercentileBeat()` - Compares user's avg guesses to global distribution, returns percentage of players beaten
 
 ### StatsModal "How You Compare" Section

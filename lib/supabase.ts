@@ -388,31 +388,16 @@ export async function submitGameResult(result: GameResultInput): Promise<GameRes
 }
 
 export interface GlobalStats {
-  totalGames: number;
-  totalWins: number;
-  winRate: number;
-  avgGuesses: number;
   guessDistribution: { [key: number]: number };
 }
 
 /**
- * Fetches global statistics from all players.
+ * Fetches how many guesses all players' wins took.
  * Used to compare individual performance against the community.
  */
 export async function getGlobalStats(): Promise<GlobalStats | null> {
   try {
-    // Get overall stats
-    const { data: overall, error: overallError } = await supabase
-      .from('game_stats_overall')
-      .select('*')
-      .single();
-
-    if (overallError) {
-      console.error('Error fetching global stats:', overallError);
-      return null;
-    }
-
-    // Get guess distribution
+    // Not game_stats_overall: it groups every player, which often passes the 3 second limit on requests
     const { data: distribution, error: distError } = await supabase
       .from('game_stats_guess_distribution')
       .select('*');
@@ -428,13 +413,7 @@ export async function getGlobalStats(): Promise<GlobalStats | null> {
       guessDistribution[row.guess_count] = row.wins;
     });
 
-    return {
-      totalGames: overall?.total_games || 0,
-      totalWins: overall?.total_wins || 0,
-      winRate: Number(overall?.win_rate) || 0,
-      avgGuesses: Number(overall?.avg_guesses) || 0,
-      guessDistribution,
-    };
+    return { guessDistribution };
   } catch (error) {
     console.error('Error fetching global stats:', error);
     return null;
