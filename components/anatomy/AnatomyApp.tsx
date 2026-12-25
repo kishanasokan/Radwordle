@@ -1,0 +1,93 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GameStart } from '@/hooks/useAnatomyGame';
+import { useFeaturedLink } from '@/hooks/useFeaturedLink';
+import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
+import { getProgress } from '@/lib/anatomy/badges';
+import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
+import type { Session } from '@/lib/anatomy/session';
+import { getBest, getCounts, getSettings } from '@/lib/anatomy/storage';
+import { START_FILTERS } from '@/lib/anatomy/systems';
+import type { NewestCase } from '@/types/featured';
+import HeaderBar from '../HeaderBar';
+import ModeButton from '../ModeButton';
+import SoundButton from '../ui/SoundButton';
+import AnatomyGame from './AnatomyGame';
+import AnatomyMenu from './AnatomyMenu';
+import GameDone from './GameDone';
+import styles from './anatomy.module.css';
+
+type Screen = { name: 'menu' } | { name: 'game'; start: GameStart; id: number } | { name: 'done'; start: GameStart; session: Session };
+
+interface AnatomyAppProps {
+  source: LibrarySource;
+  newestCase?: NewestCase | null;
+}
+
+/** Learn Anatomy: the menu, the game and its end, on one page (ANATOMY_PLAN.md §4). */
+export default function AnatomyApp({ source: { base, path }, newestCase }: AnatomyAppProps) {
+  const [library, setLibrary] = useState<Library | null>(null);
+  const [isFailed, setIsFailed] = useState(false);
+  const [screen, setScreen] = useState<Screen>({ name: 'menu' });
+  const featured = useFeaturedLink(newestCase);
+  const page = useRef<HTMLDivElement>(null);
+  usePhoneKeyboard(page, screen.name !== 'game');
+
+  const load = useCallback(() => {
+    loadLibrary({ base, path }).then(setLibrary, () => setIsFailed(true));
+  }, [base, path]);
+  useEffect(load, [load]);
+
+  const begin = (start: GameStart) => setScreen({ name: 'game', start, id: Date.now() });
+  const toMenu = () => setScreen({ name: 'menu' });
+
+  return (
+    <div ref={page} data-mode="anatomy" className={`${styles.page} actual-size`}>
+      {library && screen.name === 'game' ? (
+        <AnatomyGame
+          key={screen.id}
+          library={library}
+          start={screen.start}
+          onEnd={(session) => setScreen({ name: 'done', start: screen.start, session })}
+          onQuit={toMenu}
+        />
+      ) : (
+        <>
+          <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} />} />
+          {library && screen.name === 'done' ? (
+            <GameDone
+              library={library}
+              session={screen.session}
+              progress={getProgress(library, getCounts())}
+              best={getBest(screen.start.game, screen.start.filters)}
+              onAgain={() => begin({ ...screen.start, first: undefined })}
+              onMenu={toMenu}
+            />
+          ) : library ? (
+            <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} />
+          ) : (
+            <main className={`${styles.main} flex flex-col items-center justify-center gap-4 p-5 text-center`} aria-busy={!isFailed}>
+              <h1 className={`${styles.title} text-[30px]`}>Learn Anatomy</h1>
+              {isFailed && (
+                <>
+                  <p role="alert">The scans didn’t load. Check your connection.</p>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => {
+                      setIsFailed(false);
+                      load();
+                    }}
+                  >
+                    Try again
+                  </button>
+                </>
+              )}
+            </main>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
