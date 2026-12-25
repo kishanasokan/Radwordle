@@ -327,6 +327,7 @@ __tests__/
     localStorage.test.ts              # All localStorage functions
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
+    featuredActivity.test.ts          # Kishan's private views of Featured Case players: counts, Eastern days, no key can read them
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
     syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock, cleared by Safari
     syncDevice.generated.test.ts      # Made-up players with the site's own code on each device: every game counts once
@@ -386,7 +387,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1220 tests across 57 files)
+- **Tests** — `pnpm test` (1229 tests across 59 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
