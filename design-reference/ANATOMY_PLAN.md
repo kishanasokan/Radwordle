@@ -20,7 +20,7 @@ Status (each step's pull request ticks its own box):
 - [x] A11b Report flag, totals of the marks, and reading the library from the database
 - [ ] A12 Friend matches, server
 - [ ] A13 Friend matches, screens
-- [ ] A14 Privacy page
+- [ ] A14 Privacy page: wording written, Kishan approves it. Friend matches are added with A12. The date is set again on the day it goes live, and `/anatomy` goes into the sitemap then (A16)
 - [ ] A15 Load the approved marks (Kishan approves)
 - [ ] A16 Real devices, then open (Kishan merges)
 
