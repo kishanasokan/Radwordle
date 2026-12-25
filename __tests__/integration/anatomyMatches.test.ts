@@ -13,7 +13,7 @@ const LIBRARY = '0123456789ab'
 
 interface State {
   status: string; code: string; me: number; players: number; friend_left: boolean; starts_in: number | null
-  winners: number[]; scores: number[]; is_over: boolean; is_longer: boolean
+  winners: number[]; scores: number[]; is_over: boolean; is_longer: boolean; next: string | null
 }
 let db: Awaited<ReturnType<typeof openAnatomyDatabase>>
 let now: number
@@ -29,8 +29,8 @@ beforeEach(async () => {
 })
 
 const literal = (values: string[]) => `{${values.join()}}`
-const create = (game = 'battle', { seconds = game === 'battle' ? 5 : 60, count = game === 'battle' ? 5 : 80, address = 'home', site = SITE } = {}) =>
-  db.call<State>('match_create', site, HOST, key(address), game, seconds, literal(Array.from({ length: count }, (_, i) => `mark-${i}`)), LIBRARY)
+const create = (game = 'battle', { seconds = game === 'battle' ? 5 : 60, count = game === 'battle' ? 5 : 80, address = 'home', site = SITE, player = HOST, after = null as string | null } = {}) =>
+  db.call<State>('match_create', site, player, key(address), game, seconds, literal(Array.from({ length: count }, (_, i) => `mark-${i}`)), 'all.any.1', LIBRARY, after)
 const join = (code: string, player = FRIEND) => db.call<State>('match_join', SITE, code, player)
 const turn = (code: string, player: string, action: string | null = null, round: number | null = null, ms: number | null = null, score: number | null = null) =>
   db.call<State>('match_turn', SITE, code, player, action, round, ms, round === null ? null : `mark-${round - 1}`, score)
@@ -249,5 +249,23 @@ describe('Blitz', () => {
     expect((await turn(code, HOST, 'score', null, null, 70)).scores).toEqual([10, 0])
     await wait(67_001)
     expect(await turn(code, HOST)).toMatchObject({ is_over: true, friend_left: true })
+  })
+})
+
+describe('Play again', () => {
+  it('whoever is second joins the match of the first', async () => {
+    const { code, look } = await begin()
+    expect(await look()).toMatchObject({ next: null, filters: 'all.any.1' })
+    const next = await create('battle', { player: FRIEND, after: code })
+    expect(next).toMatchObject({ me: 1, players: 1 })
+    expect((await look()).next).toBe(next.code)
+    expect(await create('battle', { after: code })).toMatchObject({ code: next.code, me: 2, players: 2 })
+    expect(await create('battle', { after: code })).toMatchObject({ code: next.code, me: 2 })
+  })
+
+  it('a stranger can’t get in this way', async () => {
+    const { code, look } = await begin()
+    expect((await create('battle', { player: key('third'), after: code })).me).toBe(1)
+    expect((await look()).next).toBeNull()
   })
 })

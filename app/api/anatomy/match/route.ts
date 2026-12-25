@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { loadLibrary, type Library } from '@/lib/anatomy/library';
-import type { MatchAnswer } from '@/lib/anatomy/match';
-import { BadRequest, callAsSite, hashAddress, hashDevice, siteRoute } from '@/lib/anatomy/server/site';
+import { NO_VERSION, type MatchAnswer } from '@/lib/anatomy/match';
+import { BadRequest, callAsSite, hashAddress, hashPlayer, siteRoute } from '@/lib/anatomy/server/site';
 import { findLibrary } from '@/lib/anatomy/source';
 
 /** The database gives a point this long after the first right answer. */
@@ -39,7 +39,7 @@ function countRight(library: Library, picks: unknown): number {
 export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
   const { action, player, code } = body;
   if (typeof player !== 'string' || !/^[\w-]{20,60}$/.test(player)) throw new BadRequest();
-  const p_player = hashDevice(player);
+  const p_player = hashPlayer(player);
 
   if (action === 'create') {
     const library = await getLibrary(request);
@@ -51,7 +51,9 @@ export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
       p_game: body.game,
       p_seconds: body.seconds,
       p_marks: body.marks,
-      p_library: library.version ?? '000000000000',
+      p_filters: body.filters,
+      p_library: library.version ?? NO_VERSION,
+      ...(typeof body.after === 'string' && { p_after: body.after }),
     });
   }
 

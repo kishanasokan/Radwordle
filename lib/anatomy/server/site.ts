@@ -19,6 +19,8 @@ const makeKey = (value: string) => {
 export const getSiteKey = () => makeKey('site');
 /** A device's own random code, so that the database never has the code itself. */
 export const hashDevice = (code: string) => makeKey(`device:${code}`);
+/** The same code in a friend match, so that a match and a report can't be linked. */
+export const hashPlayer = (code: string) => makeKey(`player:${code}`);
 
 /** A device's internet address, only to limit how many matches it makes. */
 export const hashAddress = (request: NextRequest) =>

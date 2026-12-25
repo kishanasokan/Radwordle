@@ -13,6 +13,7 @@ create table anatomy_matches (
   game text not null check (game in ('battle', 'blitz')),
   seconds int not null check (seconds in (5, 7, 10) or (game = 'blitz' and seconds = 60)),
   marks text[] not null check (array_position(marks, null) is null),
+  filters text not null check (filters ~ '^[a-z]{2,6}\.[a-z]{2,3}\.[012]$'),  -- body system, scan type and difficulty, only to show
   library text not null check (library ~ '^[0-9a-f]{12}$'),
   created_at timestamptz not null default now(),
   -- When the structure that is on now, or Blitz, began or will begin. Null until the host starts
@@ -25,6 +26,7 @@ create table anatomy_matches (
   winners int[] not null default '{}',     -- for each structure that is over: 1, 2, or 0 for nobody
   scores int[] not null default '{0,0}',   -- Blitz
   is_done boolean[] not null default '{false,false}',
+  next_code text,  -- the match of whoever pressed Play again first
   check (cardinality(seen_at) = cardinality(players)),
   check (case game when 'battle' then cardinality(marks) in (5, 10, 15, 20) else cardinality(marks) between 1 and 100 end)
 );
@@ -57,26 +59,31 @@ end $$;
 
 create function anatomy_match_state(m anatomy_matches, p_me int) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'status', 'ok', 'code', m.code, 'game', m.game, 'seconds', m.seconds, 'marks', m.marks, 'library', m.library, 'me', p_me,
+    'status', 'ok', 'code', m.code, 'game', m.game, 'seconds', m.seconds, 'marks', m.marks, 'filters', m.filters, 'library', m.library, 'me', p_me,
     'players', cardinality(m.players),
     'friend_left', cardinality(m.players) = 2 and m.seen_at[3 - p_me] < now() - interval '15 seconds',
     'starts_in', extract(epoch from m.round_at - now()) * 1000,
     'is_longer', m.is_longer,
-    'winners', m.winners, 'scores', m.scores, 'is_done', m.is_done,
+    'winners', m.winners, 'scores', m.scores, 'is_done', m.is_done, 'next', m.next_code,
     'is_over', case m.game when 'battle' then cardinality(m.winners) = cardinality(m.marks)
                else coalesce(m.is_done = '{true,true}' or m.round_at + interval '70 seconds' < now(), false) end)
 $$;
 
 -- ── What the website can call, with the key that only its server has ─────────
 
-create function anatomy_match_create(p_site_key text, p_player text, p_address text, p_game text, p_seconds int, p_marks text[], p_library text)
+-- p_after is the match that this player wants to play again. Whoever is second joins the match of the first.
+create function anatomy_match_create(p_site_key text, p_player text, p_address text, p_game text, p_seconds int, p_marks text[], p_filters text, p_library text, p_after text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   c_letters constant text := '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   m public.anatomy_matches;
+  v_next text;
   v_bytes bytea;
 begin
   if public.anatomy_is_site(p_site_key) is not true then raise exception 'Only the site can do this' using errcode = '42501'; end if;
+  -- Locked first, so that two who press at the same time end up in one match
+  select next_code into v_next from public.anatomy_matches where code = p_after and p_player = any(players) for update;
+  if v_next is not null then return public.anatomy_match_join(p_site_key, v_next, p_player); end if;
   delete from public.anatomy_matches where code in (
     select code from public.anatomy_matches where created_at < now() - interval '1 day' limit 50 for update skip locked);
   if (select count(*) from public.anatomy_matches where address_hash = p_address and created_at > now() - interval '10 minutes') >= 10 then
@@ -84,11 +91,14 @@ begin
   end if;
   for attempt in 1..20 loop
     v_bytes := uuid_send(gen_random_uuid());
-    insert into public.anatomy_matches (code, address_hash, players, seen_at, game, seconds, marks, library)
+    insert into public.anatomy_matches (code, address_hash, players, seen_at, game, seconds, marks, filters, library)
     values ((select string_agg(substr(c_letters, get_byte(v_bytes, i) % 32 + 1, 1), '') from generate_series(0, 5) i),
-      p_address, array[p_player], array[now()], p_game, p_seconds, p_marks, p_library)
+      p_address, array[p_player], array[now()], p_game, p_seconds, p_marks, p_filters, p_library)
     on conflict (code) do nothing returning * into m;
-    if found then return public.anatomy_match_state(m, 1); end if;
+    if found then
+      update public.anatomy_matches set next_code = m.code where code = p_after and p_player = any(players);
+      return public.anatomy_match_state(m, 1);
+    end if;
   end loop;
   raise exception 'No free code';
 end $$;

@@ -49,7 +49,7 @@ const ask = async (body: MatchRequest) => {
 }
 /** Both are in, and the first structure is on. */
 async function begin(game: 'battle' | 'blitz') {
-  const { code } = await ask({ action: 'create', player: HOST, game, seconds: game === 'battle' ? 10 : 60, marks: MARKS.map(({ id }) => id) })
+  const { code } = await ask({ action: 'create', player: HOST, game, seconds: game === 'battle' ? 10 : 60, marks: MARKS.map(({ id }) => id), filters: 'all.any.1' })
   await ask({ action: 'join', player: FRIEND, code })
   await ask({ action: 'start', player: HOST, code })
   await db.setNow(Date.now() + 6000)
@@ -90,7 +90,7 @@ describe('a friend match', () => {
     expect((await send({ action: 'look', player: 's'.repeat(32), code })).body).toEqual({ status: 'none' })
     for (const body of [
       {}, { action: 'look', player: 'x', code }, { action: 'dance', player: HOST, code }, { action: 'look', player: HOST }, { action: 'score', player: HOST, code, picks: 'x' },
-      { action: 'create', player: HOST, game: 'battle', seconds: 5, marks: ['unknown'] }, { action: 'create', player: HOST, game: 'battle', seconds: 6, marks: MARKS.map(({ id }) => id) },
+      { action: 'create', player: HOST, game: 'battle', seconds: 5, marks: ['unknown'] }, { action: 'create', player: HOST, game: 'battle', seconds: 6, marks: MARKS.map(({ id }) => id), filters: 'all.any.1' },
     ]) expect((await send(body)).status).toBe(400)
   })
 
