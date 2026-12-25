@@ -83,7 +83,13 @@ function canon(t: string): string {
 // How a word sounds, roughly: xiphoid = zyphoid, sphenoid = sfenoid.
 const sound = (t: string) => t.replace(/ph/g, 'f').replace(/^x/, 'z').replace(/y/g, 'i').replace(/ch|ck|c(?![eih])|q/g, 'k').replace(/c/g, 's').replace(/rh/g, 'r').replace(/(.)\1/g, '$1');
 
+// Opposite beginnings are different places, not slips: intrahepatic and extrahepatic.
+const OPPOSITES = [['intra', 'extra'], ['supra', 'infra'], ['infra', 'intra'], ['supra', 'extra'], ['pre', 'post'], ['endo', 'ecto'], ['epi', 'hypo']];
+const isOpposite = (a: string, b: string) =>
+  OPPOSITES.some(([x, y]) => (a.startsWith(x) && b.startsWith(y) && a.length > x.length + 3) || (a.startsWith(y) && b.startsWith(x) && b.length > x.length + 3));
+
 function distance(a: string, b: string, max: number): number { // letters added, dropped, changed or swapped
+  if (isOpposite(a, b)) return max + 1;
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let p2: number[] = [], p = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {

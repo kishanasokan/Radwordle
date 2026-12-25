@@ -1,4 +1,4 @@
-import type { AnatomyLibrary, AnatomyMark, AnatomyScan, AnatomyStructure } from '@/types/anatomy';
+import type { AnatomyLibrary, AnatomyMark, AnatomyScan, AnatomySet, AnatomyStructure } from '@/types/anatomy';
 import { makeJudge, type Judge } from './judge';
 import { isInSystem, type Filters } from './systems';
 
@@ -9,16 +9,18 @@ export interface Library {
   /** Null for the one in development, about which nothing is sent. */
   version: string | null;
   marks: AnatomyMark[];
+  sets: AnatomySet[];
   structures: Map<string, AnatomyStructure>;
   scans: Map<string, AnatomyScan>;
   judge: Judge;
 }
 
-export function prepareLibrary({ structures, scans, marks }: AnatomyLibrary, { base, path, takenOut = [] }: LibrarySource): Library {
+export function prepareLibrary({ structures, sets, scans, marks }: AnatomyLibrary, { base, path, takenOut = [] }: LibrarySource): Library {
   return {
     base,
     version: path.match(/([0-9a-f]{12})\.json$/)?.[1] ?? null,
     marks: marks.filter(({ id }) => !takenOut.includes(id)),
+    sets,
     structures: new Map(structures.map((structure) => [structure.id, structure])),
     scans: new Map(scans.map((scan) => [scan.id, scan])),
     judge: makeJudge(structures),

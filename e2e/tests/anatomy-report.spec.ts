@@ -31,7 +31,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 500 
 
     await report.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'What’s highlighted?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
   });
 }
 
@@ -42,6 +42,6 @@ test('without a wrong answer there are three reasons, and a failure says so', as
   await page.getByRole('button', { name: 'Report this question' }).click();
   const report = page.getByRole('group', { name: 'Report this question' });
   await expect(report.getByRole('button')).toHaveCount(4); // with Close
-  await report.getByRole('button', { name: 'The highlight is wrong' }).click();
+  await report.getByRole('button', { name: 'The arrow or highlight is wrong' }).click();
   await expect(report.getByText('It didn’t send. Try again later.')).toBeVisible();
 });

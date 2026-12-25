@@ -30,6 +30,20 @@ export interface AnatomyStructure extends AnatomyName {
   /** The first one is where the structure is listed and which badge it counts for. */
   groups?: StructureGroup[];
   level?: Level;
+  /** A page on Radiopaedia about it: a labelled case or an article. */
+  learnMore?: string;
+  /** That page is about something larger or smaller. */
+  learnMoreIsWider?: boolean;
+}
+
+/** Structures that belong together, such as those of the shoulder, to learn next to each other. */
+export interface AnatomySet {
+  id: string;
+  name: string;
+  /** Where it is listed. */
+  group: StructureGroup;
+  /** Structure ids. */
+  structures: string[];
 }
 
 export interface AnatomyScan {
@@ -67,13 +81,17 @@ export interface AnatomyMark {
 
 export interface AnatomyLibrary {
   structures: AnatomyStructure[];
+  sets: AnatomySet[];
   scans: AnatomyScan[];
   marks: AnatomyMark[];
 }
 
-/** The highlight of one mark, in the pixels of the scan's images. */
-export type AnatomyHighlight =
-  /** An SVG path for each image that shows the structure. */
-  | { outlines: Record<number, string> }
-  /** The arrow's tip, and the side it comes from: `fromX: 1, fromY: -1` is from the top right. Shown on the mark's own image. */
-  | { arrow: { x: number; y: number; fromX: number; fromY: number } };
+/** The arrow and the highlight of one mark, in the pixels of the scan's images. */
+export interface AnatomyHighlight {
+  /** The arrow's tip, by image. */
+  arrows: Record<number, [x: number, y: number]>;
+  /** The side the arrow comes from: `[1, -1]` is from the top right. */
+  from: [x: number, y: number];
+  /** An SVG path for each image that shows the structure. Small things only have an arrow. */
+  outlines?: Record<number, string>;
+}

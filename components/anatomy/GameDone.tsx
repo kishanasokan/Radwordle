@@ -10,11 +10,12 @@ import { inSentence, SHARE_ADDRESS, type End } from '@/lib/anatomy/wording';
 import { copyText, shareText } from '@/lib/share';
 import type { AnatomyHighlight, AnatomyMark } from '@/types/anatomy';
 import HighlightLayer from './HighlightLayer';
+import LearnMore from './LearnMore';
 import Medal from './Medal';
 import Meter, { progressText } from './Meter';
 import styles from './anatomy.module.css';
 
-/** The marked image, small, with its highlight. */
+/** The marked image, small, with its arrow and highlight. */
 function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
   const scan = library.scans.get(mark.scan)!;
   const [highlight, setHighlight] = useState<AnatomyHighlight | null>(null);
@@ -32,7 +33,7 @@ function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
     <span className={styles.thumb}>
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size, and seen a moment ago */}
       <img src={imageUrl(library.base, scan, mark.image)} alt="" className="h-full w-full object-contain" />
-      {highlight && <HighlightLayer scan={scan} highlight={highlight} image={mark.image} markedImage={mark.image} />}
+      {highlight && <HighlightLayer scan={scan} highlight={highlight} image={mark.image} showHighlight />}
     </span>
   );
 }
@@ -105,11 +106,12 @@ ${SHARE_ADDRESS}`;
                 {wrong.map(({ mark, said, note: why }, i) => (
                   <li key={i} className={styles.missed}>
                     <Thumb library={library} mark={mark} />
-                    <span className="leading-[1.35]">
+                    <span className="min-w-0 flex-1 leading-[1.35]">
                       <strong>{structureOf(library, mark).name}</strong>
                       <br />
                       <span className="text-[14px] text-[#75545a]">{why ?? (said ? `You said ${inSentence(said)}` : 'Answer shown')}</span>
                     </span>
+                    <LearnMore structure={structureOf(library, mark)} />
                   </li>
                 ))}
               </ul>

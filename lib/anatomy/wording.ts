@@ -1,5 +1,5 @@
 import { pointsOf, type MatchState } from './match';
-import { scoreOf, type Answered, type Hint, type Session } from './session';
+import { isUsedUp, scoreOf, type Answered, type Hint, type Session } from './session';
 
 /** The words a player reads after an answer (ANATOMY_PLAN.md §3). */
 export const HINTS: Record<Hint, string> = {
@@ -37,7 +37,7 @@ export function endOfGame(session: Session, best: number): End {
   const score = scoreOf(session);
   const says = { learn: `right, ${session.log.length - score} wrong`, streak: 'in a row', blitz: 'correct in 1 minute' }[session.game];
   return {
-    title: { learn: 'Nice session!', streak: 'Streak over', blitz: 'Time’s up!' }[session.game],
+    title: session.set && isUsedUp(session) ? `${session.set.name} done!` : { learn: 'Nice session!', streak: 'Streak over', blitz: 'Time’s up!' }[session.game],
     score,
     says: session.game === 'learn' ? says : `${says}. Best ${best}`,
     shareName: { learn: '', streak: 'Streak', blitz: 'Blitz' }[session.game],

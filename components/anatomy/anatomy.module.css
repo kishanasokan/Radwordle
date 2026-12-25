@@ -450,6 +450,12 @@
   font-size: 26px;
   text-align: center;
 }
+.ask small {
+  margin-left: 10px;
+  color: var(--quiet);
+  font: 500 15px/1 var(--font-inter), sans-serif;
+  white-space: nowrap;
+}
 .feedback {
   display: flex;
   align-items: center;
@@ -512,8 +518,24 @@
   margin-bottom: 8px;
   padding: 0 18px;
 }
-.give {
-  align-self: center;
+.below {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+.learnMore {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 2px 14px 0;
+  border-radius: 12px;
+  background: #fbe4e6;
+  color: #b01c2f;
+  font: 700 16px/1.1 var(--font-baloo-2);
+  white-space: nowrap;
 }
 .choices {
   display: grid;
@@ -1169,6 +1191,22 @@
   border-color: #f5eae9;
   background: #f5eae9;
 }
+.set {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 52px;
+  padding: 9px 16px 7px;
+  border-radius: 13px;
+  background: #fbe4e6;
+  box-shadow: 0 3px 0 #ecc3c8;
+  font: 800 18px/1.1 var(--font-baloo-2);
+  text-align: left;
+}
+.set span {
+  color: var(--quiet);
+  font: 500 13px/1.2 var(--font-inter), sans-serif;
+}
 .name i {
   color: #b01c2f;
   font-size: 13px;
@@ -1443,10 +1481,21 @@
 }
 /* The keyboard is open: the scan keeps what is left */
 @container page (max-width: 760px) and (max-height: 600px) {
-  .give,
+  .below:not([data-waits]),
   .soloMeter,
   .soloBest {
     display: none;
+  }
+  /* Over the scan, above its slider: there is no room below the box */
+  .panel {
+    position: relative;
+  }
+  .below[data-waits] {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    margin-bottom: 64px;
+    translate: -50%;
   }
   .soloBar {
     padding: 4px 12px;

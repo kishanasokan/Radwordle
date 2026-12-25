@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { AnatomyLibrary, AnatomyStructure, CloseReason } from '@/types/anatomy';
 import { PuzzleFileError } from '../featured/loadPuzzles';
-import { groupsOf, levelOf, type AnatomyFiles, type NameEntry } from './files';
+import { groupOf, groupsOf, levelOf, type AnatomyFiles, type NameEntry } from './files';
 import { processScan, type ProcessedScan } from './processScan';
 
 const WHY: Record<string, CloseReason> = { 'too broad': 'broad', 'part of it': 'part', near: 'near' };
+
+/** Kinds of `learn_more` page that are about something larger or smaller. */
+const WIDER_PAGES = ['wider article', 'labelled case, part of it'];
 
 export const toStructure = (entry: NameEntry): AnatomyStructure => ({
   id: entry.id,
@@ -13,6 +16,8 @@ export const toStructure = (entry: NameEntry): AnatomyStructure => ({
   ...(entry.left_right_matters && { sided: true }),
   close: entry.close.map(({ id, why }) => [id, WHY[why]]),
   ...(!entry.guess_only && { groups: groupsOf(entry), level: levelOf(entry) }),
+  ...(entry.learn_more && { learnMore: entry.learn_more }),
+  ...(entry.learn_more && entry.learn_more_kind && WIDER_PAGES.includes(entry.learn_more_kind) && { learnMoreIsWider: true }),
 });
 
 export interface BuiltLibrary {
@@ -26,9 +31,9 @@ export interface BuiltLibrary {
 export const libraryKey = (version: string) => `anatomy/library/${version}.json`;
 
 /** Puts the whole library into one file, with the images and highlights beside it. Refuses incomplete files. */
-export async function buildLibrary({ names, scans, problems }: AnatomyFiles, onScan?: (done: number, total: number) => void): Promise<BuiltLibrary> {
+export async function buildLibrary({ names, sets, scans, problems }: AnatomyFiles, onScan?: (done: number, total: number) => void): Promise<BuiltLibrary> {
   if (problems.length > 0) throw new PuzzleFileError(`Nothing was built. Put these right first:\n${problems.join('\n')}`);
-  const library: AnatomyLibrary = { structures: names.map(toStructure), scans: [], marks: [] };
+  const library: AnatomyLibrary = { structures: names.map(toStructure), sets: sets.map((set) => ({ id: set.id, name: set.name, group: groupOf(set), structures: [...new Set(set.structures)] })), scans: [], marks: [] };
   const files: BuiltLibrary['files'] = new Map();
   let done = 0;
   // One scan at a time: a stack can take over 1 GB of memory

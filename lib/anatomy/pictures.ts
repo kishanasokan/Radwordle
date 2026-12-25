@@ -1,5 +1,6 @@
 import type { AnatomyHighlight, AnatomyMark, AnatomyScan } from '@/types/anatomy';
 import { SliceLoader } from '../sliceLoader';
+import { isSameStack } from './sets';
 
 /** Where a scan's files are, in the image storage or on this computer. */
 export const imageUrl = (base: string, { folder }: AnatomyScan, image: number) => `${base}/${folder}/${String(image).padStart(4, '0')}.webp`;
@@ -30,8 +31,12 @@ function createPicture(base: string, scan: AnatomyScan, mark: AnatomyMark): Pict
   const listeners = new Set<() => void>();
   const count = mark.to - mark.from + 1;
   const start = mark.image - mark.from;
-  const loader = new SliceLoader(Array.from({ length: count }, (_, i) => imageUrl(base, scan, mark.from + i)));
-  loader.moveTo(start);
+  // In a set the next question is often on the same images
+  let loader = [...pictures.values()].find((other) => other.scan === scan && isSameStack(other.mark, mark))?.loader;
+  if (!loader) {
+    loader = new SliceLoader(Array.from({ length: count }, (_, i) => imageUrl(base, scan, mark.from + i)));
+    loader.moveTo(start);
+  }
   const picture: Picture = {
     scan,
     mark,
@@ -62,10 +67,12 @@ function createPicture(base: string, scan: AnatomyScan, mark: AnatomyMark): Pict
 
 /** The picture of a question. The same one each time, so what was downloaded ahead is there when it opens. */
 export function getPicture(base: string, scan: AnatomyScan, mark: AnatomyMark): Picture {
-  const picture = pictures.get(mark.id) ?? createPicture(base, scan, mark);
+  // A set shows more images around the same mark
+  const key = `${mark.id} ${mark.from} ${mark.to}`;
+  const picture = pictures.get(key) ?? createPicture(base, scan, mark);
   // The most recently used ones stay
-  pictures.delete(mark.id);
-  pictures.set(mark.id, picture);
-  for (const id of [...pictures.keys()].slice(0, -KEPT)) pictures.delete(id);
+  pictures.delete(key);
+  pictures.set(key, picture);
+  for (const old of [...pictures.keys()].slice(0, -KEPT)) pictures.delete(old);
   return picture;
 }

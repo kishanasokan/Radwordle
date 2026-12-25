@@ -94,7 +94,9 @@ const EXTRA: Record<string, Partial<AnatomyName>> = {
 const structure = ([name, group, level]: Shape): AnatomyStructure => {
   const id = idOf(name)
   const isMajor = ['Liver', 'Spleen', 'Stomach', 'Pancreas', 'Gallbladder', 'Kidney', 'Cerebellum'].includes(name)
-  return { id, name, also: [], close: [], ...EXTRA[id], groups: isMajor ? [group, 'major'] : [group], level }
+  // Two have no page, as some real ones won't
+  const learnMore = ['Putamen', 'Femur'].includes(name) ? {} : { learnMore: `https://radiopaedia.org/articles/${id}` }
+  return { id, name, also: [], close: [], ...EXTRA[id], ...learnMore, groups: isMajor ? [group, 'major'] : [group], level }
 }
 
 const mark = (scanId: string, type: ScanType, images: number, [name, , , , , , , first = 0, last = 0]: Shape): AnatomyMark => {
@@ -111,6 +113,11 @@ export const inventedLibrary: AnatomyLibrary = {
     ...SCANS.flatMap(({ shapes }) => shapes.map(structure)),
     { id: 'aorta', name: 'Aorta', also: [], close: [] },
     { id: 'basal-ganglia', name: 'Basal ganglia', also: ['basal nuclei'], close: [] },
+  ],
+  sets: [
+    { id: 'upper-abdomen', name: 'Upper abdomen', group: 'gi', structures: ['liver', 'spleen', 'stomach', 'pancreas', 'gallbladder', 'kidney'] },
+    { id: 'deep-brain', name: 'Deep brain', group: 'neuro', structures: ['thalamus', 'caudate-nucleus', 'putamen', 'third-ventricle', 'red-nucleus'] },
+    { id: 'hip', name: 'Hip', group: 'joint', structures: ['femoral-head', 'greater-trochanter', 'acetabulum', 'femur'] },
   ],
   scans: SCANS.map(({ record }) => record),
   marks: SCANS.flatMap(({ record, images, shapes }) => shapes.map((shape) => mark(record.id, record.type, images, shape))),
@@ -134,13 +141,20 @@ function inventedHighlight(markId: string): AnatomyHighlight | null {
   const shape = SCANS.find(({ record }) => record.id === scanId)?.shapes.find(([name]) => idOf(name) === id)
   if (!shape) return null
   const [, , , x, y] = shape
-  if (ARROWS.includes(id!)) return { arrow: { x, y, fromX: 1, fromY: -1 } }
+  const { image: own, scan: scanOf } = inventedLibrary.marks.find((entry) => entry.id === markId)!
+  if (ARROWS.includes(id!)) return { arrows: { [own]: [x, y] }, from: [1, -1] }
   const outlines: Record<number, string> = {}
+  const arrows: AnatomyHighlight['arrows'] = {}
+  const { width, height } = inventedLibrary.scans.find((entry) => entry.id === scanOf)!
   for (let image = from!; image <= to!; image++) {
     const [rx, ry] = sizeAt(shape, image)
-    if (rx > 0) outlines[image] = ellipse(x, y, rx, ry)
+    if (rx === 0) continue
+    outlines[image] = ellipse(x, y, rx, ry)
+    // Where a line to the top right leaves the ellipse, and a little further
+    const far = 1 / Math.hypot(1 / rx, 1 / ry) + Math.max(width, height) / 180
+    arrows[image] = [x + far, y - far]
   }
-  return { outlines }
+  return { arrows, from: [1, -1], outlines }
 }
 
 function drawImage(scanId: string, image: number): string | null {

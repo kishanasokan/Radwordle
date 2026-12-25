@@ -210,6 +210,6 @@ for (const [width, height] of [[320, 568], [390, 844], [390, 460], [768, 1024], 
     await start(host, friend);
     await isOn(host, 1);
     await fits(host, 'both');
-    await expect(host.getByTestId('highlight')).toBeVisible();
+    await expect(host.getByTestId('arrow')).toBeVisible();
   });
 }

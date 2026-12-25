@@ -1,10 +1,14 @@
 'use client';
 
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { useZoomGestures } from '@/hooks/useZoomGestures';
 import { clampSlice } from '@/lib/viewer';
 import type { Picture } from '@/lib/anatomy/pictures';
 import HighlightLayer from './HighlightLayer';
+
+/** Scrolling on to the next structure: this long for each image, but never longer than the maximum. */
+const TRAVEL_MS = 45;
+const MAX_TRAVEL_MS = 1100;
 
 export interface ViewerHandle {
   /** Moves this many images forward, or back when negative. */
@@ -13,6 +17,7 @@ export interface ViewerHandle {
 
 interface AnatomyViewerProps {
   picture: Picture;
+  /** The arrow is always there. */
   showHighlight: boolean;
   /** Buttons over the picture. */
   children?: ReactNode;
@@ -20,9 +25,10 @@ interface AnatomyViewerProps {
 }
 
 /**
- * The scan of a question with its highlight (ANATOMY_PLAN.md §6). Scrolling, dragging and zooming are the
- * Featured Case's (`useZoomGestures`). The highlight is inside the part that zooms, so it moves with the scan.
- * Give it a new `key` for each question. It fills the space it is given.
+ * The scan of a question with its arrow and highlight (ANATOMY_PLAN.md §6). Scrolling, dragging and zooming are the
+ * Featured Case's (`useZoomGestures`). Both are inside the part that zooms, so they move with the scan.
+ * Give it a new `key` for each question, or in a set for each stack: then it scrolls on to the next structure by
+ * itself. It fills the space it is given.
  */
 export default function AnatomyViewer({ picture, showHighlight, children, ref }: AnatomyViewerProps) {
   const { scan, mark, count, start, loader } = picture;
@@ -42,7 +48,13 @@ export default function AnatomyViewer({ picture, showHighlight, children, ref }:
     if (image) canvas.current!.getContext('2d', { alpha: false })?.drawImage(image, 0, 0, scan.width, scan.height);
   }, [image, scan]);
 
-  const move = (images: number) => setSlice((at) => clampSlice(at + images, count));
+  /** The scroll to the next structure. A player who scrolls stops it. */
+  const travel = useRef(0);
+  const goTo = (change: (at: number) => number) => {
+    cancelAnimationFrame(travel.current);
+    setSlice((at) => clampSlice(change(at), count));
+  };
+  const move = (images: number) => goTo((at) => at + images);
   useImperativeHandle(ref, () => ({ move }));
   const { zoom, glide, resetZoom, handlers } = useZoomGestures(area, {
     picture: scan,
@@ -50,6 +62,25 @@ export default function AnatomyViewer({ picture, showHighlight, children, ref }:
     count: isStack ? count : undefined,
     onMove: isStack ? move : undefined,
   });
+  const scrollOn = useEffectEvent(() => {
+    if (zoom.scale > 1) resetZoom();
+    if (slice === start) return;
+    const distance = start - slice;
+    const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(MAX_TRAVEL_MS, 150 + Math.abs(distance) * TRAVEL_MS);
+    let began: number | null = null;
+    const step = (now: number) => {
+      began ??= now;
+      const part = ms === 0 ? 1 : Math.min(1, (now - began) / ms);
+      // Slower at both ends
+      setSlice(Math.round(start - distance * (1 - part * part * (3 - 2 * part))));
+      if (part < 1) travel.current = requestAnimationFrame(step);
+    };
+    travel.current = requestAnimationFrame(step);
+  });
+  useEffect(() => {
+    scrollOn();
+    return () => cancelAnimationFrame(travel.current);
+  }, [picture]);
   const isZoomed = zoom.scale > 1;
   const isFailed = highlightFailed || loader.failed;
   // While an image is on its way the closest one shows, and the highlight would be in the wrong place on it
@@ -61,7 +92,7 @@ export default function AnatomyViewer({ picture, showHighlight, children, ref }:
       <div
         ref={area}
         role="img"
-        aria-label={`${scan.title}${isStack ? `, image ${slice + 1} of ${count}` : ''}, with one structure highlighted`}
+        aria-label={`${scan.title}${isStack ? `, image ${slice + 1} of ${count}` : ''}, with an arrow at one structure`}
         {...handlers}
         className={`absolute inset-0 touch-none [-webkit-touch-callout:none] ${isZoomed ? 'cursor-grab active:cursor-grabbing' : isStack ? 'cursor-ns-resize' : ''}`}
       >
@@ -70,20 +101,20 @@ export default function AnatomyViewer({ picture, showHighlight, children, ref }:
           style={{ transform: isZoomed || glide ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : undefined }}
         >
           <canvas ref={canvas} width={scan.width} height={scan.height} className="h-full w-full object-contain" />
-          {showHighlight && highlight && isHere && <HighlightLayer scan={scan} highlight={highlight} image={mark.from + slice} markedImage={mark.image} />}
+          {highlight && isHere && <HighlightLayer scan={scan} highlight={highlight} image={mark.from + slice} showHighlight={showHighlight} zoom={zoom.scale} />}
         </div>
       </div>
 
       {isStack && (
         <label className="absolute inset-x-3.5 bottom-1.5 flex items-center gap-3 text-[13px] tabular-nums">
           <span className="relative flex flex-1 items-center">
-            {showHighlight && <span data-testid="span" className="pointer-events-none absolute bottom-1 h-1 rounded-sm bg-amber" style={span} />}
+            <span data-testid="span" className="pointer-events-none absolute bottom-1 h-1 rounded-sm bg-amber" style={span} />
             <input
               type="range"
               min={0}
               max={count - 1}
               value={slice}
-              onChange={(event) => setSlice(Number(event.target.value))}
+              onChange={(event) => goTo(() => Number(event.target.value))}
               aria-label="Image in the stack"
               aria-valuetext={`Image ${slice + 1} of ${count}`}
               // A key press on it belongs to the slider, and the answer box keeps the focus after a tap

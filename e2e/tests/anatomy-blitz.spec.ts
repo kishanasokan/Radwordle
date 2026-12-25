@@ -42,7 +42,7 @@ test('60 seconds of taps and keys: wrong ones go on, right ones add up', async (
   await take(page, true);
   await expect(page.getByRole('heading', { name: '3 in a row!' })).toBeVisible();
   const missed = await take(page, false, true);
-  await expect(page.getByRole('heading', { name: 'What’s highlighted?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
   await take(page, true);
   await expect(score(page)).toContainText('4');
   await expect(page.getByRole('timer')).toHaveText(/^0:[0-5]\d$/);
@@ -68,12 +68,12 @@ test('a second tap on the same question changes nothing', async ({ page }) => {
 
 test('the next picture is here before the answer has finished showing', async ({ page }) => {
   await start(page);
-  await expect(page.getByTestId('highlight')).toBeVisible();
+  await expect(page.getByTestId('arrow')).toBeVisible();
   await page.waitForLoadState('networkidle');
   const asked: string[] = [];
   page.on('request', (request) => asked.push(request.url()));
   await take(page, true);
-  await expect(page.getByTestId('highlight')).toBeVisible({ timeout: 150 });
+  await expect(page.getByTestId('arrow')).toBeVisible({ timeout: 150 });
   const next = await structureOnScreen(page);
   const { file } = inventedLibrary.marks.find(({ structure }) => structure === next.id)!;
   expect(asked.filter((url) => url.includes(file))).toEqual([]);

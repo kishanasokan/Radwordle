@@ -36,7 +36,7 @@ export const START_FILTERS: Filters = { system: 'all', scan: 'any', level: 1 };
 const MSK_GROUPS: StructureGroup[] = ['bone', 'muscle', 'joint'];
 
 /** The badge a group counts for. Major organs has none: its structures belong to other systems too. */
-const systemOfGroup = (group: StructureGroup): BodySystem | null =>
+export const systemOfGroup = (group: StructureGroup): BodySystem | null =>
   group === 'major' ? null : MSK_GROUPS.includes(group) ? 'msk' : (group as BodySystem);
 
 /** The one body system a structure counts for, so that a right answer is never counted twice. Null for names that are only typed. */
@@ -49,8 +49,6 @@ export function systemOf({ groups }: AnatomyStructure): BodySystem | null {
 }
 
 /** Whether a structure belongs to a choice in the Body system filter. It can belong to several. */
-export function isInSystem({ groups = [] }: AnatomyStructure, system: SystemFilter): boolean {
-  if (system === 'all') return groups.length > 0;
-  if (system === 'msk') return groups.some((group) => MSK_GROUPS.includes(group));
-  return groups.includes(system);
-}
+export const isInSystem = ({ groups = [] }: AnatomyStructure, system: SystemFilter) => groups.some((group) => isGroupIn(group, system));
+
+export const isGroupIn = (group: StructureGroup, system: SystemFilter) => system === 'all' || (system === 'msk' ? MSK_GROUPS.includes(group) : group === system);

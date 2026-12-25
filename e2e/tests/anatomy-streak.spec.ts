@@ -64,7 +64,7 @@ for (const [width, height] of [[320, 568], [390, 844], [390, 460], [768, 1024], 
     await page.setViewportSize({ width, height });
     await openAnatomy(page);
     await startGame(page, 'Streak');
-    await expect(page.getByTestId('highlight')).toBeVisible();
+    await expect(page.getByTestId('arrow')).toBeVisible();
     const main = page.getByRole('main');
     expect(await main.evaluate((element) => [element.scrollWidth - element.clientWidth, element.scrollHeight - element.clientHeight])).toEqual([0, 0]);
     const buttons = await page.getByRole('button', { name: /^(Enter|Stop and go back|Highlight.*)$/ }).evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));

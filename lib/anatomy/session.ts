@@ -1,8 +1,9 @@
-import type { AnatomyMark } from '@/types/anatomy';
+import type { AnatomyMark, AnatomySet } from '@/types/anatomy';
 import type { Judgement } from './judge';
 import type { Picked } from './match';
 import { findMarks, type Library } from './library';
 import { drawMark, makeChoices, seededRandom, showMark } from './questions';
+import { isSameStack, marksInSet, planSet } from './sets';
 import type { Filters } from './systems';
 
 /**
@@ -46,6 +47,8 @@ export interface Session {
   isAgain: boolean;
   /** Blitz with a friend: the match's code. Both players get its marks in the same order, with the same choices. */
   match: string | null;
+  /** Learn with a set: its name, and how many structures there are. */
+  set: { name: string; total: number } | null;
   /** Everything drawn, with the upcoming ones at the end (`drawMark`). */
   drawn: string[];
 }
@@ -65,14 +68,14 @@ export const comboOf = ({ log }: Session) => log.length - 1 - log.findLastIndex(
 /** Whether a question answered wrong ended the game. Learn and Blitz end in other ways. */
 export const isLost = ({ game, log }: Session) => game === 'streak' && log.at(-1)?.result === 'wrong';
 
-/** Whether a friend's Blitz has no more structures. */
-export const isUsedUp = ({ match, isAnswered, upcoming }: Session) => match !== null && isAnswered && upcoming.length === 0;
+/** Whether a friend's Blitz or a set has no more structures. */
+export const isUsedUp = ({ match, set, isAnswered, upcoming, again }: Session) => (match || set) !== null && isAnswered && upcoming.length === 0 && again.length === 0;
 
 /** The marks that the player has seen, for the next game to go on from. */
 export const shownIn = ({ drawn, upcoming }: Session) => drawn.filter((id) => !upcoming.some((mark) => mark.id === id));
 
 function draw(session: Session, count: number, random?: () => number): Session {
-  if (session.match) return session; // it has all of them from the start
+  if (session.match || session.set) return session; // it has all of them from the start
   const upcoming = [...session.upcoming];
   let { drawn } = session;
   while (upcoming.length < count) {
@@ -103,17 +106,26 @@ function ask(library: Library, session: Session, mark: AnatomyMark, isAgain: boo
  */
 export function startSession(library: Library, game: Game, filters: Filters, shown: string[], first?: AnatomyMark, random?: () => number): Session {
   const pool = findMarks(library, filters);
-  const empty = { game, filters, pool, choices: [], upcoming: [], log: [], isAnswered: false, closeGuesses: 0, hint: null, again: [], isAgain: false, match: null };
+  const empty = { game, filters, pool, choices: [], upcoming: [], log: [], isAnswered: false, closeGuesses: 0, hint: null, again: [], isAgain: false, match: null, set: null };
   const opening = first ? { mark: first, shown: showMark(shown, first.id) } : drawMark(pool, shown, random);
   const session = ask(library, { ...empty, mark: opening.mark, drawn: opening.shown }, opening.mark, false, random);
   return draw(session, UPCOMING, random);
+}
+
+/** Learn with a set, which ends after its last structure. */
+export function startSetSession(library: Library, set: AnatomySet, filters: Filters, shown: string[]): Session {
+  const marks = planSet(library, marksInSet(library, set, filters), shown);
+  const drawn = marks.reduce((all, { id }) => showMark(all, id), shown);
+  const [mark, ...upcoming] = marks;
+  const empty = { game: 'learn' as const, filters, pool: marks, mark, choices: [], upcoming, log: [], isAnswered: false, closeGuesses: 0, hint: null, again: [], isAgain: false, match: null };
+  return { ...empty, drawn, set: { name: set.name, total: marks.length } };
 }
 
 /** Blitz with a friend. `picks` are the answers from before the page was loaded again. */
 export function startMatchSession(library: Library, code: string, marks: AnatomyMark[], filters: Filters, shown: string[], picks: Picked[]): Session {
   const drawn = marks.reduce((all, { id }) => showMark(all, id), shown);
   const [mark, ...upcoming] = marks;
-  const empty = { game: 'blitz' as const, filters, pool: marks, mark, choices: [], upcoming, log: [], isAnswered: false, closeGuesses: 0, hint: null, again: [], isAgain: false };
+  const empty = { game: 'blitz' as const, filters, pool: marks, mark, choices: [], upcoming, log: [], isAnswered: false, closeGuesses: 0, hint: null, again: [], isAgain: false, set: null };
   let session = ask(library, { ...empty, match: code, drawn }, mark, false);
   for (const [id, structure] of picks) {
     if (id !== session.mark.id || !library.structures.has(structure)) break;
@@ -158,8 +170,11 @@ export function choose(library: Library, session: Session, structure: string): S
 export const showAnswer = (session: Session): Session =>
   session.isAnswered ? session : answer(session, { mark: session.mark, result: 'wrong', said: '' });
 
+/** With a set, wrong ones come back once the scan has no more new ones, so the scan doesn't change in between. */
+const isScanDone = ({ again, upcoming }: Pick<Session, 'again' | 'upcoming'>) => again.length > 0 && !(upcoming[0] && isSameStack(upcoming[0], again[0].mark));
+
 export function nextQuestion(library: Library, session: Session, random?: () => number): Session {
-  const due = session.again.find(({ at }) => at <= session.log.length);
+  const due = session.set ? (isScanDone(session) ? session.again[0] : undefined) : session.again.find(({ at }) => at <= session.log.length);
   if (due) {
     const again = session.again.filter((other) => other !== due);
     return ask(library, { ...session, again }, due.mark, true, random);
@@ -170,12 +185,12 @@ export function nextQuestion(library: Library, session: Session, random?: () => 
 }
 
 /** The next two questions, for their pictures to load. A wrong answer to the one on screen can't change them. */
-export function marksToLoad({ again, upcoming, log, isAnswered }: Session): AnatomyMark[] {
+export function marksToLoad({ set, again, upcoming, log, isAnswered }: Session): AnatomyMark[] {
   const waiting = [...upcoming];
   const back = [...again];
   const answered = log.length + (isAnswered ? 0 : 1);
   return [0, 1].flatMap((step) => {
-    const due = back.findIndex(({ at }) => at <= answered + step);
+    const due = set ? (isScanDone({ again: back, upcoming: waiting }) ? 0 : -1) : back.findIndex(({ at }) => at <= answered + step);
     const next = due >= 0 ? back.splice(due, 1)[0].mark : waiting.shift();
     return next ? [next] : [];
   });

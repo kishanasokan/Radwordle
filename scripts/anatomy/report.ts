@@ -7,7 +7,7 @@ const count = (values: string[]) => {
 };
 
 /** What must be put right, and what the library would hold. */
-export function formatReport({ names, scans, problems }: AnatomyFiles): string {
+export function formatReport({ names, sets, scans, problems }: AnatomyFiles): string {
   const systems = new Map(names.map((entry) => [entry.id, entry.body_systems[0]]));
   const marks = scans.flatMap((entry) => entry.marks);
   return [
@@ -15,6 +15,7 @@ export function formatReport({ names, scans, problems }: AnatomyFiles): string {
     ...(problems.length > 0 ? [''] : []),
     `${problems.length === 0 ? 'Ready' : `NOT READY, ${problems.length} to put right`}: ${marks.length} marks of ${new Set(marks.map((mark) => mark.name_id)).size} structures in ${scans.length} scans.`,
     `Scans: ${count(scans.map(({ scan }) => scan.modality))}`,
+    `Sets: ${sets.length}`,
     `Marks: ${count(marks.map((mark) => systems.get(mark.name_id) ?? 'unknown'))}`,
   ].join('\n');
 }

@@ -6,6 +6,7 @@ import { PuzzleFileError } from '../featured/loadPuzzles';
 import { mapLimit } from '../featured/mapLimit';
 import { findContent, fromPixels, readPixels, SINGLE_EDGE, STACK_EDGE, WEBP, type Box } from '../featured/processImages';
 import type { MarkEntry, Ring, ScanEntry } from './files';
+import { placeArrows, toPath, toSmoothPath } from './geometry';
 
 /** Raise this when a change below should give every scan new files. */
 const RECIPE = 1;
@@ -19,6 +20,10 @@ const MIN_OVERLAP = 0.98;
 /** An outline with less area than this, in pixels, is checked by distance: a few edge pixels are already 2% of it. */
 const SMALL_AREA = 1500;
 const MAX_DISTANCE = 2;
+
+/** Rounds of smoothing. The strongest one that still covers the same area is taken, for which a little less will do. */
+const SMOOTHING = [60, 24, 8, 3];
+const MIN_SMOOTH_OVERLAP = 0.93;
 
 const AT_ONCE = 4;
 
@@ -45,8 +50,6 @@ export function imagesFor(image: number, first: number, last: number, count: num
 }
 
 const round = (value: number) => Math.round(value * 10) / 10;
-
-const toPath = (rings: Ring[]) => rings.map((ring) => `M${ring.map(([x, y]) => `${round(x)} ${round(y)}`).join('L')}Z`).join('');
 
 interface Move {
   crop: Box;
@@ -81,7 +84,7 @@ function measure(pixels: Buffer, width: number) {
  * Draws the original outline as a picture, sends it through the same crop and change of size as the scan, and
  * compares it with the finished outline (ANATOMY_PLAN.md §6). Returns what is wrong, or null.
  */
-export async function compareOutline(original: Ring[], finished: string, move: Move, scan: { width: number; height: number }): Promise<string | null> {
+export async function compareOutline(original: Ring[], finished: string, move: Move, scan: { width: number; height: number }, minOverlap = MIN_OVERLAP): Promise<string | null> {
   const exact = original.map((ring) => ring.map((point) => movePoint(point, move)));
   const xs = exact.flat().map(([x]) => x);
   const ys = exact.flat().map(([, y]) => y);
@@ -111,7 +114,7 @@ export async function compareOutline(original: Ring[], finished: string, move: M
       both += Math.min(value, after[i]);
       either += Math.max(value, after[i]);
     });
-    return both / either >= MIN_OVERLAP ? null : `covers only ${((both / either) * 100).toFixed(1)}% of the original outline`;
+    return both / either >= minOverlap ? null : `covers only ${((both / either) * 100).toFixed(1)}% of the original outline`;
   }
   const distance = Math.hypot(was.x - is.x, was.y - is.y);
   return distance <= MAX_DISTANCE ? null : `is ${distance.toFixed(1)} pixels away from the original outline`;
@@ -152,21 +155,32 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
   const isStack = scan.type === 'ct' || scan.type === 'mr';
   const window = isStack ? imagesFor(mark.image, Math.min(...shown), Math.max(...shown), images.length) : { from: mark.image, to: mark.image };
   let highlight: AnatomyHighlight;
+  const tipOf = (tip: [number, number]): [number, number] => {
+    const [x, y] = movePoint(tip, move);
+    if (x < 0 || y < 0 || x > move.width || y > move.height) fail('points at the black border');
+    return [round(x), round(y)];
+  };
   if (mark.outlines) {
+    const moved: Record<number, Ring[]> = {};
     const outlines: Record<number, string> = {};
     for (const image of shown.sort((a, b) => a - b)) {
       if (image < window.from || image > window.to) continue;
       const rings = mark.outlines[image];
-      const path = toPath(rings.map((ring) => ring.map((point) => movePoint(point, move))));
-      const problem = await compareOutline(rings, path, move, scan);
+      moved[image] = rings.map((ring) => ring.map((point) => movePoint(point, move)));
+      outlines[image] = toPath(moved[image]);
+      const problem = await compareOutline(rings, outlines[image], move, scan);
       if (problem) fail(`on image ${image} ${problem}`);
-      outlines[image] = path;
+      for (const rounds of SMOOTHING) {
+        const smooth = toSmoothPath(moved[image], rounds, Math.max(move.width, move.height) / STACK_EDGE);
+        if (await compareOutline(rings, smooth, move, scan, MIN_SMOOTH_OVERLAP)) continue;
+        outlines[image] = smooth;
+        break;
+      }
     }
-    highlight = { outlines };
+    highlight = { ...placeArrows(moved, move), outlines };
+    if (mark.tip) highlight.arrows[mark.image] = tipOf(mark.tip);
   } else {
-    const [x, y] = movePoint(mark.tip!, move);
-    if (x < 0 || y < 0 || x > move.width || y > move.height) fail('points at the black border');
-    highlight = { arrow: { x: round(x), y: round(y), fromX: mark.from![0], fromY: mark.from![1] } };
+    highlight = { arrows: { [mark.image]: tipOf(mark.tip!) }, from: mark.from! };
   }
   const { from, to } = window;
   return {

@@ -6,7 +6,7 @@ import type { AnatomyMark } from '@/types/anatomy';
 import styles from './anatomy.module.css';
 
 const REASONS: [Reason, string][] = [
-  ['highlight', 'The highlight is wrong'],
+  ['highlight', 'The arrow or highlight is wrong'],
   ['name', 'The name is wrong'],
   ['answer', 'My answer should count'],
   ['other', 'Something else'],

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Check, Eye, EyeOff } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useAnatomyClock } from '@/hooks/useAnatomyClock';
 import { useSound } from '@/hooks/useSound';
 import { noteAnswer } from '@/lib/anatomy/feedback';
@@ -15,6 +15,7 @@ import { countAnswer, getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { HINTS, inSentence } from '@/lib/anatomy/wording';
 import type { AnatomyMark } from '@/types/anatomy';
 import AnatomyViewer, { type ViewerHandle } from './AnatomyViewer';
+import HighlightButton from './HighlightButton';
 import VersusBar from './VersusBar';
 import VersusSide from './VersusSide';
 import styles from './anatomy.module.css';
@@ -67,7 +68,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
   /** The structure whose right answer the server has or is getting. */
   const [claimed, setClaimed] = useState<number | null>(null);
   const [log, setLog] = useState<Answered[]>([]);
-  const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? true);
+  const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? false);
   /** When the picture of a structure was there to see. */
   const seen = useRef<{ round: number; at: number } | null>(null);
   const viewer = useRef<ViewerHandle>(null);
@@ -211,10 +212,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
           <div className={styles.stage} data-game="battle">
             <div className={styles.view} data-state={isResult ? look : isHint ? 'close' : undefined} onPointerUp={focusInput}>
               <AnatomyViewer key={shown} ref={viewer} picture={picture} showHighlight={showHighlight}>
-                <button type="button" aria-pressed={showHighlight} onClick={toggleHighlight} className={styles.onScan}>
-                  {showHighlight ? <Eye size={20} aria-hidden="true" /> : <EyeOff size={20} aria-hidden="true" />}
-                  Highlight
-                </button>
+                <HighlightButton picture={picture} isOn={showHighlight} onToggle={toggleHighlight} />
                 {isResult && (
                   <p className={styles.credit}>
                     {picture.scan.credit}, {picture.scan.licence}
@@ -235,7 +233,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
                     {winner === me && <Check size={26} strokeWidth={3} aria-hidden="true" />}
                   </div>
                 ) : (
-                  <h1 className={`${styles.title} ${styles.ask}`}>{clock.left === 0 ? 'Time’s up!' : is_longer && clock.left <= LONGER_SECONDS ? 'Finish typing!' : 'What’s highlighted?'}</h1>
+                  <h1 className={`${styles.title} ${styles.ask}`}>{clock.left === 0 ? 'Time’s up!' : is_longer && clock.left <= LONGER_SECONDS ? 'Finish typing!' : 'What’s this?'}</h1>
                 )}
               </div>
               <form

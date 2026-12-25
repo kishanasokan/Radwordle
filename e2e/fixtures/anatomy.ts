@@ -18,7 +18,7 @@ export async function answerRight(page: Page) {
   await box(page).fill(name);
   await box(page).press('Enter');
   await expect(page.getByRole('status').getByText(name, { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'What’s highlighted?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
 }
 
 export async function openAnatomy(page: Page) {
@@ -28,6 +28,11 @@ export async function openAnatomy(page: Page) {
 
 export async function startGame(page: Page, game: 'Learn' | 'Streak' | 'Blitz') {
   await page.getByRole('main').getByRole('button', { name: new RegExp(`^${game}`) }).click();
+}
+
+/** Learn with a set from All structures. */
+export async function startSet(page: Page, name: string) {
+  await page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}`) }).click();
 }
 
 export const anatomyData = (page: Page, key: 'counts' | 'bests' | 'settings') =>

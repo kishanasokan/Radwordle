@@ -95,6 +95,14 @@ describe('typed answers', () => {
 
   it.each(['', '   ', '?!'])('"%s" is no guess', (typed) => expect(result('spleen', typed)).toBe('empty'))
 
+  it('opposite beginnings are no typing slips', () => {
+    const ducts = ['Intrahepatic bile duct', 'Extrahepatic bile duct'].map((name) => ({ id: name.slice(0, 5), name, also: [], close: [] }))
+    const own = makeJudge(ducts)
+    expect(own('Intra', 'intrahepatc bile duct').result).toBe('right')
+    expect(own('Intra', 'extrahepatic bile duct').result).not.toBe('right')
+    expect(own('Extra', 'intrahepatic bile duct').result).not.toBe('right')
+  })
+
   it('one word typed every time never scores by itself', () => {
     const right = structures.filter(({ id }) => ['James', 'muscle', 'artery', 'left', 'a'].some((typed) => result(id, typed) === 'right'))
     expect(right).toEqual([])

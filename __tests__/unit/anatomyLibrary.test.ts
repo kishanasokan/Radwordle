@@ -11,6 +11,7 @@ import { compareOutline, imagesFor } from '@/scripts/anatomy/processScan'
 import { formatReport } from '@/scripts/anatomy/report'
 import { ANATOMY_AREA, uploadLibrary } from '@/scripts/anatomy/uploadLibrary'
 import { createImageStore, type ImageStore } from '@/scripts/featured/imageStore'
+import { placeArrows, toSmoothPath } from '@/scripts/anatomy/geometry'
 import type { AnatomyHighlight } from '@/types/anatomy'
 import { CONTENT, markEntry, nameEntry, scanEntry, SIZE, square, writeNames, writeScan } from '../fixtures/anatomy/anatomyFiles'
 
@@ -50,8 +51,7 @@ describe('checking the files', () => {
     ['a mark nobody approved', { status: 'draft' }, /isn't approved/],
     ['an image that is missing', { image: 12 }, /image 12, which isn't there/],
     ['no outline on its own image', { image: 7 }, /no outline on its own image 7/],
-    ['neither outline nor arrow', { outlines: undefined }, /either outlines or an arrow/],
-    ['both', { tip: [80, 80], from: [1, -1] }, /either outlines or an arrow/],
+    ['neither outline nor arrow', { outlines: undefined }, /needs outlines or an arrow/],
     ['an arrow without a direction', { outlines: undefined, tip: [80, 80] }, /without a direction/],
     ['a point outside the image', { outlines: { 5: square(190, 60, 40) } }, /partly outside/],
   ])('refuses %s', async (_, change, problem) => {
@@ -123,8 +123,16 @@ describe('building', () => {
     expect(library.structures[1]).toMatchObject({ sided: true, groups: ['gi'], level: 0, close: [['liver', 'broad']] })
 
     const read = async (i: number) => JSON.parse((await files.get(`${scan.folder}/${library.marks[i].file}.json`)!()).toString()) as AnatomyHighlight
-    expect(await read(0)).toEqual({ outlines: { 4: 'M30 40L70 40L70 80L30 80Z', 5: 'M30 40L72 40L72 82L30 82Z', 6: 'M30 40L70 40L70 80L30 80Z' } })
-    expect(await read(1)).toEqual({ arrow: { x: 50, y: 50, fromX: 1, fromY: -1 } })
+    const { arrows, from, outlines } = await read(0)
+    expect(from).toEqual([0.707, -0.707])
+    expect(Object.keys(outlines!)).toEqual(['4', '5', '6'])
+    // Just outside the top right corner of a square from 30 40 to 70 80, whose corners are now round
+    for (const at of arrows[4]) expect(at).toBeGreaterThan(0)
+    expect(arrows[4][0]).toBeGreaterThan(70)
+    expect(arrows[4][0]).toBeLessThan(74)
+    expect(arrows[4][1]).toBeGreaterThan(36)
+    expect(arrows[4][1]).toBeLessThan(40)
+    expect(await read(1)).toEqual({ arrows: { 8: [50, 50] }, from: [1, -1] })
 
     const images = [...files.keys()].filter((key) => key.endsWith('.webp'))
     expect(images).toHaveLength(14)
@@ -156,6 +164,8 @@ describe('building', () => {
 
   it('refuses an outline that has moved', async () => {
     const move = { crop: { left: 0, top: 0, right: 200, bottom: 160 }, scaleX: 1, scaleY: 1, width: 200, height: 160 }
+    // A little less will do for a smoothed one
+    expect(await compareOutline(square(40, 40, 60) as [number, number][][], 'M42 40L100 40L100 100L42 100Z', move, SIZE, 0.93)).toBeNull()
     const compare = (size: number, by: number) => {
       const path = `M${square(40 + by, 40, size)[0].map((point) => point.join(' ')).join('L')}Z`
       return compareOutline(square(40, 40, size) as [number, number][][], path, move, SIZE)
@@ -165,6 +175,84 @@ describe('building', () => {
     // Small ones by distance
     expect(await compare(10, 1.5)).toBeNull()
     expect(await compare(10, 3)).toMatch(/3\.0 pixels away/)
+  })
+})
+
+describe('smooth outlines', () => {
+  /** A circle as pixels make it: only level and upright steps. */
+  const jagged = (radius: number): [number, number][] => {
+    const points: [number, number][] = []
+    for (let i = 0; i < 360; i++) {
+      const at: [number, number] = [100 + Math.round(radius * Math.cos((i * Math.PI) / 180)), 100 + Math.round(radius * Math.sin((i * Math.PI) / 180))]
+      const last = points.at(-1)
+      if (last && last[0] !== at[0] && last[1] !== at[1]) points.push([at[0], last[1]])
+      if (!last || last[0] !== at[0] || last[1] !== at[1]) points.push(at)
+    }
+    return points
+  }
+
+  it('takes the steps out without shrinking the shape', () => {
+    const path = toSmoothPath([jagged(40)], 24, 1)
+    const numbers = [...path.matchAll(/-?[\d.]+ -?[\d.]+/g)].map(([pair]) => pair.split(' ').map(Number))
+    for (const [x, y] of numbers) expect(Math.abs(Math.hypot(x - 100, y - 100) - 40)).toBeLessThan(0.8)
+  })
+
+  it('leaves out specks', () => {
+    const speck: [number, number][] = [[95, 95], [97, 95], [97, 97], [95, 97]]
+    expect(toSmoothPath([jagged(40), speck], 8, 1).match(/M/g)).toHaveLength(1)
+    expect(toSmoothPath([jagged(40), jagged(20)], 8, 1).match(/M/g)).toHaveLength(2)
+  })
+})
+
+describe('arrows', () => {
+  const size = { width: 500, height: 500 }
+  const ring = (x: number, y: number, w: number, h: number): [number, number][] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
+
+  it('comes from one side on every image, with the tip beside the structure', () => {
+    const { arrows, from } = placeArrows({ 3: [ring(200, 200, 40, 40)], 4: [ring(210, 200, 60, 60)] }, size)
+    expect(from).toEqual([0.707, -0.707])
+    expect(arrows[3][0]).toBeCloseTo(240 + 4 * Math.SQRT1_2, 0)
+    expect(arrows[4][1]).toBeCloseTo(200 - 4 * Math.SQRT1_2, 0)
+  })
+
+  it('comes from another side when there is no room, or the structure itself is in the way', () => {
+    const corner = placeArrows({ 0: [ring(440, 10, 50, 50)] }, size)
+    expect(corner.from[0]).toBeLessThanOrEqual(0)
+    expect(corner.from[1]).toBeGreaterThanOrEqual(0)
+    // A U turned upside down with its opening below: only from outside or from below
+    const bent: [number, number][] = [[150, 150], [350, 150], [350, 350], [300, 350], [300, 200], [200, 200], [200, 350], [150, 350]]
+    const { arrows: { 0: tip } } = placeArrows({ 0: [bent] }, size)
+    expect(tip[0] < 150 || tip[0] > 350 || tip[1] < 150 || tip[1] > 200).toBe(true)
+  })
+
+  it('stays within the picture for a structure that fills it', () => {
+    const { arrows: { 0: [x, y] } } = placeArrows({ 0: [ring(0, 0, 500, 500)] }, size)
+    for (const at of [x, y]) {
+      expect(at).toBeGreaterThanOrEqual(30)
+      expect(at).toBeLessThanOrEqual(470)
+    }
+  })
+})
+
+describe('sets and pages to read', () => {
+  it('puts them in the library', async () => {
+    writeNames(dataDir, [{ ...LIVER, learn_more: 'https://radiopaedia.org/cases/normal-liver', learn_more_kind: 'wider article' }])
+    fs.writeFileSync(path.join(dataDir, 'sets.json'), JSON.stringify([{ id: 'belly', name: 'Belly', body_system: 'GI', structures: ['liver'] }]))
+    await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver')], 10)
+    const { library } = await buildLibrary(readAnatomyFiles(dataDir))
+    expect(library.sets).toEqual([{ id: 'belly', name: 'Belly', group: 'gi', structures: ['liver'] }])
+    expect(library.structures[0].learnMore).toBe('https://radiopaedia.org/cases/normal-liver')
+    expect(library.structures[0].learnMoreIsWider).toBe(true)
+  })
+
+  it('finds mistakes in them', async () => {
+    writeNames(dataDir, [LIVER, nameEntry('belly', { guess_only: true })])
+    fs.writeFileSync(path.join(dataDir, 'sets.json'), JSON.stringify([{ id: 'a', name: 'A', body_system: 'Organs', structures: ['belly', 'nothing'] }, { id: 'a', name: 'A', body_system: 'GI', structures: ['liver'] }]))
+    await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver')], 10)
+    const problems = problemsOf().join('\n')
+    for (const text of ['a: is there twice', '"Organs" isn', '"belly" is only a name', '"nothing" isn']) expect(problems).toContain(text)
+    writeNames(dataDir, [{ ...LIVER, learn_more: 'https://example.org/liver' }])
+    expect(problemsOf().join('\n')).toContain('must be a case or an article on radiopaedia.org')
   })
 })
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
-import { Check, Eye, EyeOff, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useAnatomyClock } from '@/hooks/useAnatomyClock';
 import { useAnatomyGame, type GameStart } from '@/hooks/useAnatomyGame';
 import { useSound } from '@/hooks/useSound';
@@ -17,7 +17,9 @@ import BadgeList from './BadgeList';
 import BestTower from './BestTower';
 import BlitzBar from './BlitzBar';
 import Choices from './Choices';
+import HighlightButton from './HighlightButton';
 import LearnBar from './LearnBar';
+import LearnMore from './LearnMore';
 import Medal from './Medal';
 import ReportFlag from './ReportFlag';
 import StreakBar from './StreakBar';
@@ -52,7 +54,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
   const { game, mark, isAnswered, hint, closeGuesses, log } = session;
   const [text, setText] = useState('');
   const [typed, setTyped] = useState('');
-  const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? true);
+  const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? false);
   const { play } = useSound();
   const isBlitz = game === 'blitz';
   const clock = useAnatomyClock({ isOn: isBlitz, startsAt: versus?.startsAt, onStep: (step) => play(step === 2 ? 'hint' : 'tap'), onEnd: () => onEnd(session) });
@@ -63,6 +65,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
   const last = isAnswered ? log.at(-1)! : null;
   const isRight = last !== null && last.result !== 'wrong';
   const combo = comboOf(session);
+  const title = session.set?.name ?? LIST_TITLES[game];
   const state = last ? (isRight ? 'right' : 'wrong') : hint ? 'close' : undefined;
 
   const focusInput = () => input.current?.focus({ preventScroll: true });
@@ -159,22 +162,16 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
           {versus ? (
             <VersusSide who="me" blocks={log.filter(isRightAnswer).map((answered) => structureOf(library, answered.mark).name)} rows={BLITZ_ROWS} note={`${scoreOf(session)} right`} />
           ) : (
-            <aside className={styles.side} aria-label={LIST_TITLES[game]}>
-              <h2 className={styles.title}>{LIST_TITLES[game]}</h2>
+            <aside className={styles.side} aria-label={title}>
+              <h2 className={styles.title}>{title}</h2>
               <AnswerList library={library} log={log} />
             </aside>
           )}
 
           <div className={styles.stage} data-game={game}>
             <div className={styles.view} data-state={state} onPointerUp={focusInput}>
-              <AnatomyViewer key={`${mark.id} ${log.length - (isAnswered ? 1 : 0)}`} ref={viewer} picture={picture} showHighlight={showHighlight}>
-                <button type="button" aria-pressed={showHighlight} onClick={toggleHighlight} className={styles.onScan}>
-                  {showHighlight ? <Eye size={20} aria-hidden="true" /> : <EyeOff size={20} aria-hidden="true" />}
-                  Highlight
-                  <span className={styles.wideOnly} aria-hidden="true">
-                    <span className="opacity-80">(H)</span>
-                  </span>
-                </button>
+              <AnatomyViewer key={session.set ? `${mark.scan} ${mark.from} ${mark.to}` : `${mark.id} ${log.length - (isAnswered ? 1 : 0)}`} ref={viewer} picture={picture} showHighlight={showHighlight}>
+                <HighlightButton picture={picture} isOn={showHighlight} onToggle={toggleHighlight} />
                 {/* Blitz has no time for it */}
                 {!isBlitz && (
                   <ReportFlag mark={mark} library={library} answer={state && !isRight ? typed : ''} isOpen={isReporting} onOpen={setIsReporting} />
@@ -201,7 +198,15 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
                     {last && (isRight ? <Check size={26} strokeWidth={3} aria-label="Right" /> : <X size={26} strokeWidth={3} aria-label="Wrong" />)}
                   </div>
                 ) : (
-                  <h1 className={`${styles.title} ${styles.ask}`}>{isBlitz && combo >= 3 ? `${combo} in a row!` : 'What’s highlighted?'}</h1>
+                  <h1 className={`${styles.title} ${styles.ask}`}>
+                    {isBlitz && combo >= 3 ? `${combo} in a row!` : 'What’s this?'}
+                    {session.set && (
+                      <>
+                        {' '}
+                        <small>{session.isAgain ? 'Once more' : `${session.set.total - session.upcoming.length} of ${session.set.total}`}</small>
+                      </>
+                    )}
+                  </h1>
                 )}
               </div>
               {isBlitz ? (
@@ -233,16 +238,22 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
               )}
               {/* It keeps its place, so that the scan doesn't move */}
               {game === 'learn' && (
-                <button
-                  type="button"
-                  className={`${styles.link} ${styles.give} ${isAnswered ? 'invisible' : ''}`}
-                  onClick={() => {
-                    giveUp();
-                    focusInput();
-                  }}
-                >
-                  Show the answer
-                </button>
+                <div className={styles.below} data-waits={waits || undefined}>
+                  {waits && isReporting ? null : waits ? (
+                    <LearnMore structure={structureOf(library, mark)} />
+                  ) : (
+                    <button
+                      type="button"
+                      className={`${styles.link} ${isAnswered ? 'invisible' : ''}`}
+                      onClick={() => {
+                        giveUp();
+                        focusInput();
+                      }}
+                    >
+                      Show the answer
+                    </button>
+                  )}
+                </div>
               )}
             </section>
           </div>

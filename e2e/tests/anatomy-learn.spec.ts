@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { anatomyData, answerRight, box, openAnatomy, startGame, structureOnScreen } from '../fixtures/anatomy';
+import { inventedLibrary } from '../../__tests__/fixtures/anatomy/inventedLibrary';
+import { anatomyData, answerRight, box, openAnatomy, startGame, startSet, structureOnScreen } from '../fixtures/anatomy';
 
 /** Learn, on invented scans (ANATOMY_PLAN.md §3 and §4). */
 
+const UPPER_ABDOMEN = inventedLibrary.sets.find(({ id }) => id === 'upper-abdomen')!.structures;
 const status = (page: Page) => page.getByRole('region', { name: 'Answer' }).getByRole('status');
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('radiordle_cookie_consent', 'accepted')));
@@ -17,7 +19,7 @@ test('a session with right, close and wrong answers, and its end', async ({ page
 
   // Nothing typed is no answer
   await box(page).press('Enter');
-  await expect(status(page)).toHaveText('What’s highlighted?');
+  await expect(status(page)).toHaveText('What’s this?');
 
   // Wrong: the answer shows, and Enter goes on
   const missed = await structureOnScreen(page);
@@ -27,8 +29,9 @@ test('a session with right, close and wrong answers, and its end', async ({ page
   await page.waitForTimeout(1500);
   await expect(status(page)).toContainText('It’s the');
   await expect(page.getByText('An invented drawing, CC BY 4.0')).toBeVisible();
+  await expect(page.getByRole('link', { name: `Learn more about ${missed.name} on Radiopaedia` })).toHaveCount(missed.learnMore ? 1 : 0);
   await box(page).press('Enter');
-  await expect(status(page)).toHaveText('What’s highlighted?');
+  await expect(status(page)).toHaveText('What’s this?');
 
   // Asking for the answer counts as wrong
   await page.getByRole('button', { name: 'Show the answer' }).click();
@@ -48,6 +51,11 @@ test('a session with right, close and wrong answers, and its end', async ({ page
   await expect(page.getByText(missed.name, { exact: true })).toBeVisible();
   await expect(page.getByText('You said xqzw jjk')).toBeVisible();
   await expect(page.getByText('Answer shown')).toBeVisible();
+  if (missed.learnMore) {
+    const link = page.getByRole('link', { name: `Learn more about ${missed.name} on Radiopaedia` });
+    await expect(link).toHaveAttribute('href', missed.learnMore);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
   await page.getByText('Image credits').click();
   await expect(page.getByRole('link', { name: /CT|MRI|X-ray/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
@@ -78,18 +86,22 @@ test('a close answer stays in the box, says what to fix, and turns the square ye
 
 test('H and the arrow keys work beside the box, and the highlight setting stays', async ({ page }) => {
   await openAnatomy(page);
-  await startGame(page, 'Learn');
+  // Each of these has a highlight
+  await startSet(page, 'Upper abdomen');
   const highlight = page.getByRole('button', { name: 'Highlight' });
   await box(page).press('h');
   await expect(box(page)).toHaveValue('h');
-  await expect(highlight).toHaveAttribute('aria-pressed', 'true');
-  await highlight.focus();
-  await page.keyboard.press('h');
   await expect(highlight).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId('highlight')).toHaveCount(0);
+  await expect(page.getByTestId('arrow')).toBeVisible();
+  await highlight.focus();
+  await page.keyboard.press('h');
+  await expect(highlight).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('highlight')).toBeVisible();
+  await expect(page.getByTestId('arrow')).toBeVisible();
   await page.reload();
-  await startGame(page, 'Learn');
-  await expect(page.getByRole('button', { name: 'Highlight' })).toHaveAttribute('aria-pressed', 'false');
+  await startSet(page, 'Upper abdomen');
+  await expect(page.getByRole('button', { name: 'Highlight' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('ending before the first answer goes back to the menu', async ({ page }) => {
@@ -103,14 +115,14 @@ test('ending before the first answer goes back to the menu', async ({ page }) =>
 test('the next question is loaded before it is asked', async ({ page }) => {
   await openAnatomy(page);
   await startGame(page, 'Learn');
-  await expect(page.getByTestId('highlight')).toBeVisible();
+  await expect(page.getByTestId('arrow')).toBeVisible();
   await page.waitForLoadState('networkidle');
   const asked: string[] = [];
   page.on('request', (request) => asked.push(request.url()));
   await box(page).fill((await structureOnScreen(page)).name);
   await box(page).press('Enter');
-  await expect(page.getByRole('heading', { name: 'What’s highlighted?' })).toBeVisible();
-  await expect(page.getByTestId('highlight')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
+  await expect(page.getByTestId('arrow')).toBeVisible();
   const next = await structureOnScreen(page);
   const file = next.id.replaceAll('-', '');
   expect(asked.filter((url) => url.includes(file))).toEqual([]);
@@ -128,7 +140,8 @@ for (const [phone, width, height, visible] of [['Android', 360, 740, 420], ['iPh
       });
     }
     await openAnatomy(page);
-    await startGame(page, 'Learn');
+    // Each of these has a highlight
+    await startSet(page, 'Upper abdomen');
     await expect(box(page)).toBeFocused();
     if (isAndroid) await page.setViewportSize({ width, height: visible });
     else {
@@ -139,14 +152,14 @@ for (const [phone, width, height, visible] of [['Android', 360, 740, 420], ['iPh
     }
 
     const expectAllInView = async () => {
-      for (const part of [page.getByRole('img', { name: /with one structure highlighted/ }), box(page), page.getByRole('button', { name: /^(Enter|Next)$/ }), page.getByRole('button', { name: /^End/ })]) {
+      for (const part of [page.getByRole('img', { name: /with an arrow at one structure/ }), box(page), page.getByRole('button', { name: /^(Enter|Next)$/ }), page.getByRole('button', { name: /^End/ })]) {
         const { x, y, width: w, height: h } = (await part.boundingBox())!;
         expect(x).toBeGreaterThanOrEqual(0);
         expect(y).toBeGreaterThanOrEqual(0);
         expect(x + w).toBeLessThanOrEqual(width);
         expect(y + h).toBeLessThanOrEqual(visible);
       }
-      const scan = (await page.getByRole('img', { name: /with one structure highlighted/ }).boundingBox())!;
+      const scan = (await page.getByRole('img', { name: /with an arrow at one structure/ }).boundingBox())!;
       expect(scan.width).toBeGreaterThan(190);
       await expect(box(page)).toBeFocused();
     };
@@ -167,3 +180,37 @@ for (const [phone, width, height, visible] of [['Android', 360, 740, 420], ['iPh
     await expect(page.getByText('right, 1 wrong')).toBeVisible();
   });
 }
+
+test('a set stays on one scan, scrolls from structure to structure, and ends by itself', async ({ page }) => {
+  await openAnatomy(page);
+  await startSet(page, 'Upper abdomen');
+  const stack = page.getByRole('img', { name: /with an arrow at one structure/ });
+  const canvas = await stack.locator('canvas').elementHandle();
+  const slider = page.getByRole('slider');
+  const asked: string[] = [];
+  let last = -1;
+  for (let i = 1; i <= 6; i++) {
+    await expect(page.getByRole('heading', { name: `What’s this? ${i} of 6` })).toBeVisible();
+    await expect(page.getByTestId('arrow')).toBeVisible();
+    const { id, name } = await structureOnScreen(page);
+    asked.push(id);
+    // It ends on the structure's own image, further on in the same scan
+    const { image } = inventedLibrary.marks.find((mark) => mark.structure === id)!;
+    const from = Math.min(...inventedLibrary.marks.filter((mark) => UPPER_ABDOMEN.includes(mark.structure)).map((mark) => mark.from));
+    await expect(slider).toHaveValue(String(image - from));
+    expect(image).toBeGreaterThanOrEqual(last);
+    last = image;
+    expect(await canvas!.evaluate((element) => element.isConnected)).toBe(true);
+    await box(page).fill(i === 2 ? 'xqzw' : name);
+    await box(page).press('Enter');
+    if (i === 2) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect([...asked].sort()).toEqual([...UPPER_ABDOMEN].sort());
+  // The missed one comes back at the end
+  await expect(page.getByRole('heading', { name: 'What’s this? Once more' })).toBeVisible();
+  await box(page).fill(asked[1].replaceAll('-', ' '));
+  await box(page).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Upper abdomen done!' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(page.getByRole('heading', { name: 'What’s this? 1 of 6' })).toBeVisible();
+});

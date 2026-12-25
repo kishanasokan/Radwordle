@@ -37,6 +37,10 @@ test('MSK opens into bones and muscles', async ({ page }) => {
   await filter(page, 'Body system', 'MSK').click();
   await expect(filter(page, 'Body system', 'All MSK')).toHaveAttribute('aria-pressed', 'true');
   await expect(filter(page, 'Body system', 'Muscles')).toBeDisabled();
+  // Sets first, single names when asked for
+  await expect(shelf(page, 'MSK').getByRole('button', { name: /^Hip ?\d structures/ })).toBeVisible();
+  await expect(shelf(page, 'MSK').getByRole('heading', { name: 'Joints' })).toHaveCount(0);
+  await shelf(page, 'MSK').getByRole('button', { name: 'Single structures' }).click();
   await expect(shelf(page, 'MSK').getByRole('heading', { name: 'Joints' })).toBeVisible();
 });
 
@@ -69,9 +73,11 @@ test('long lists open with one tap', async ({ page }) => {
   await openAnatomy(page);
   await filter(page, 'Difficulty', 'Resident').click();
   const neuro = shelf(page, 'Neuro');
-  await expect(neuro.getByRole('button')).toHaveCount(9);
+  await expect(neuro.getByRole('button')).toHaveCount(2);
+  await neuro.getByRole('button', { name: 'Single structures' }).click();
+  await expect(neuro.getByRole('button')).toHaveCount(11);
   await neuro.getByRole('button', { name: /^5 more/ }).click();
-  await expect(neuro.getByRole('button')).toHaveCount(13);
+  await expect(neuro.getByRole('button')).toHaveCount(15);
 });
 
 for (const width of [320, 390, 768, 1024, 1440, 1920]) {

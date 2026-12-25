@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { answerRight, box, openAnatomy, startGame } from '../fixtures/anatomy';
+import { answerRight, box, openAnatomy, startGame, startSet } from '../fixtures/anatomy';
 import { countAsOwnVisitor, extractCorrectAnswer, getInput, getSubmitButton, waitForGameLoad } from '../fixtures/helpers';
 import { FAKE_SUPABASE_URL } from '../fixtures/fakeSupabaseAddress';
 import {
@@ -208,7 +208,7 @@ for (const { device, viewport } of [
 
       await test.step('playing Learn Anatomy only writes its own keys, and sends nothing', async () => {
         await openAnatomy(page);
-        await startGame(page, 'Learn');
+        await startSet(page, 'Upper abdomen');
         await answerRight(page);
         await box(page).fill('xqzw jjk');
         await box(page).press('Enter');

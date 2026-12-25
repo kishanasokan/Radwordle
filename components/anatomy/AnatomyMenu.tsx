@@ -65,6 +65,7 @@ export default function AnatomyMenu({ library, startFilters, onStart, onFriend }
           filters={filters}
           marks={findMarks(library, filters)}
           counts={getCounts()}
+          onSet={(set) => onStart({ game: 'learn', filters, set })}
           onPick={(first) => onStart({ game: 'learn', filters, first })}
         />
       </div>

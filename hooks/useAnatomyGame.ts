@@ -6,10 +6,10 @@ import { noteAnswer } from '@/lib/anatomy/feedback';
 import { getProgress, type Tier } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { getPicture } from '@/lib/anatomy/pictures';
-import { choose, guess, isLost, isTyped, isUsedUp, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startMatchSession, startSession, type Game, type Session } from '@/lib/anatomy/session';
+import { choose, guess, isLost, isTyped, isUsedUp, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startMatchSession, startSession, startSetSession, type Game, type Session } from '@/lib/anatomy/session';
 import { countAnswer, getBest, getCounts, getPicks, getSettings, saveBest, saveSettings } from '@/lib/anatomy/storage';
 import { systemOf, type Filters } from '@/lib/anatomy/systems';
-import type { AnatomyMark, BodySystem } from '@/types/anatomy';
+import type { AnatomyMark, AnatomySet, BodySystem } from '@/types/anatomy';
 
 /** How long an answer stays before the next question. */
 const TYPED_MS = 850;
@@ -23,6 +23,8 @@ export interface GameStart {
   filters: Filters;
   /** A mark to start with, from All structures. */
   first?: AnatomyMark;
+  /** Learn with these structures. */
+  set?: AnatomySet;
   /** Blitz with a friend. */
   match?: { code: string; marks: AnatomyMark[] };
 }
@@ -39,10 +41,11 @@ export interface NewBadge {
  * @param onEnd The game is over by its own rules. Learn is ended by the player instead.
  * @param isPaused Keeps the question on screen, for as long as the player needs.
  */
-export function useAnatomyGame(library: Library, { game, filters, first, match }: GameStart, onEnd: (session: Session) => void, isPaused = false) {
+export function useAnatomyGame(library: Library, { game, filters, first, set, match }: GameStart, onEnd: (session: Session) => void, isPaused = false) {
   const { play } = useSound();
   const [session, setSession] = useState(() => {
     const shown = getSettings().shown ?? [];
+    if (set) return startSetSession(library, set, filters, shown);
     return match ? startMatchSession(library, match.code, match.marks, filters, shown, getPicks(match.code)) : startSession(library, game, filters, shown, first);
   });
   const [counts, setCounts] = useState(getCounts);

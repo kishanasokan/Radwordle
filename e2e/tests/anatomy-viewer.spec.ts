@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** The highlight on the invented scans of /dev/anatomy, whose shapes and places are known. */
 
-const shape = (page: Page) => page.getByTestId('highlight').locator('path');
-const stack = (page: Page) => page.getByRole('img', { name: /with one structure highlighted/ });
+const shape = (page: Page) => page.getByTestId('highlight');
+const arrow = (page: Page) => page.getByTestId('arrow');
+const stack = (page: Page) => page.getByRole('img', { name: /with an arrow at one structure/ });
 
 /** The picture's own box within the canvas, which is square and shows the picture as large as fits. */
 async function pictureBox(page: Page, width: number, height: number) {
@@ -22,7 +23,7 @@ async function middleOfHighlight(page: Page, width: number, height: number) {
 async function open(page: Page, structure: string) {
   await page.goto('/dev/anatomy');
   await page.getByLabel('Mark').selectOption({ label: structure });
-  await expect(shape(page)).toBeVisible();
+  await expect(arrow(page)).toBeVisible();
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000 }]) {
@@ -78,19 +79,41 @@ test('the highlight is only on the images that have the structure', async ({ pag
 test('an arrow is only on its own image, with its tip on the structure', async ({ page }) => {
   await open(page, 'red-nucleus');
   const { scale, left, top } = await pictureBox(page, 640, 768);
-  const box = (await shape(page).boundingBox())!;
+  const box = (await arrow(page).boundingBox())!;
   // It comes from the top right
   expect(Math.abs(box.x - (left + 306 * scale))).toBeLessThan(5);
   expect(Math.abs(box.y + box.height - (top + 452 * scale))).toBeLessThan(5);
   await page.getByRole('slider').press('ArrowRight');
-  await expect(shape(page)).toHaveCount(0);
+  await expect(arrow(page)).toHaveCount(0);
 });
 
-test('the highlight can be hidden, and a single picture has no slider', async ({ page }) => {
+test('the arrow points at the structure from outside it, and keeps its size when zoomed', async ({ page }) => {
+  await open(page, 'kidney');
+  const { scale } = await pictureBox(page, 768, 640);
+  const before = (await arrow(page).boundingBox())!;
+  const highlight = (await shape(page).boundingBox())!;
+  // From the top right, near the edge of an ellipse
+  expect(before.x).toBeGreaterThan(highlight.x + highlight.width / 2);
+  expect(before.y + before.height).toBeLessThan(highlight.y + highlight.height / 2);
+  expect(before.x).toBeLessThan(highlight.x + highlight.width + 10 * scale);
+  const box = (await stack(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up('Control');
+  await expect(page.getByRole('button', { name: /× · Reset/ })).toBeVisible();
+  const after = (await arrow(page).boundingBox())!;
+  expect((await shape(page).boundingBox())!.width).toBeGreaterThan(highlight.width * 1.2);
+  // Its own size stays. The browser counts the outline of a zoomed one a little wider
+  expect(Math.abs(after.width - before.width)).toBeLessThan(before.width * 0.1);
+});
+
+test('hiding the highlight leaves the arrow, and a single picture has no slider', async ({ page }) => {
   await open(page, 'sacrum');
   await expect(page.getByRole('slider')).toHaveCount(0);
   await page.getByRole('button', { name: 'Highlight' }).press('Enter');
   await expect(shape(page)).toHaveCount(0);
+  await expect(arrow(page)).toBeVisible();
 });
 
 test('a highlight that didn’t load can be tried again', async ({ page }) => {

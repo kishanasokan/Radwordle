@@ -8,6 +8,7 @@ import { PuzzleFileError } from '../featured/loadPuzzles';
  * The files the library is made from (ANATOMY_PLAN.md §5). They stay in a folder outside this public repo:
  *
  *   names.json                  the structure list
+ *   sets.json                   structures to learn together, if there are any
  *   library/<scan>/marks.json   a scan's record and its marks
  *   library/<scan>/000.webp …   its images, uncropped, in scroll order
  */
@@ -24,8 +25,12 @@ const nameSchema = z.object({
   suggested: z.string().optional(),
   also_correct: z.array(text),
   spelling_variants: z.array(text),
+  learn_more: z.string().regex(/^https:\/\/radiopaedia\.org\/(articles|cases)\/[\w-]/, 'must be a case or an article on radiopaedia.org').optional(),
+  learn_more_kind: z.string().optional(),
   close: z.array(z.object({ id: text, why: z.enum(['too broad', 'part of it', 'near']) })),
 });
+
+const setSchema = z.object({ id: text, name: text, body_system: z.string(), structures: z.array(text).min(1) });
 
 const point = z.tuple([z.number(), z.number()]);
 
@@ -54,6 +59,7 @@ const scanSchema = z.object({
 const scanFileSchema = z.object({ scan: scanSchema, marks: z.array(z.unknown()) });
 
 export type NameEntry = z.infer<typeof nameSchema>;
+export type SetEntry = z.infer<typeof setSchema>;
 export type MarkEntry = z.infer<typeof markSchema>;
 export type Ring = [x: number, y: number][];
 
@@ -66,6 +72,7 @@ export interface ScanEntry {
 
 export interface AnatomyFiles {
   names: NameEntry[];
+  sets: SetEntry[];
   scans: ScanEntry[];
   /** Everything that must be put right first, each with the file it is in. */
   problems: string[];
@@ -91,6 +98,7 @@ const GROUPS: Record<string, StructureGroup> = {
 const LEVELS: Record<string, Level> = { 'pre-med': 0, 'medical student': 1, resident: 2 };
 
 export const groupsOf = (entry: NameEntry) => entry.body_systems.map((system) => GROUPS[system]);
+export const groupOf = (set: SetEntry) => GROUPS[set.body_system];
 export const levelOf = (entry: NameEntry) => LEVELS[entry.difficulty ?? ''];
 
 function readJson(file: string): unknown {
@@ -122,6 +130,26 @@ function checkNames(value: unknown, problems: string[]): NameEntry[] {
   }
   for (const entry of parsed.data) {
     for (const { id } of entry.close) if (!ids.has(id)) problems.push(`names.json  ${entry.id}: "${id}" in close isn't in the list`);
+  }
+  return parsed.data;
+}
+
+function checkSets(value: unknown, names: Map<string, NameEntry>, problems: string[]): SetEntry[] {
+  const parsed = z.array(setSchema).safeParse(value);
+  if (!parsed.success) {
+    problems.push(...issues(parsed.error).map((issue) => `sets.json  ${issue}`));
+    return [];
+  }
+  const ids = new Set<string>();
+  for (const { id, body_system, structures } of parsed.data) {
+    const problem = (message: string) => problems.push(`sets.json  ${id}: ${message}`);
+    if (ids.has(id)) problem('is there twice');
+    ids.add(id);
+    if (!GROUPS[body_system]) problem(`"${body_system}" isn't a body system`);
+    for (const structure of structures) {
+      if (!names.has(structure)) problem(`"${structure}" isn't in names.json`);
+      else if (names.get(structure)!.guess_only) problem(`"${structure}" is only a name to type`);
+    }
   }
   return parsed.data;
 }
@@ -165,7 +193,7 @@ function readScan(folder: string, names: Map<string, NameEntry>, drafts: boolean
     if (mark.status !== 'approved' && !drafts) wrong(`isn't approved (${mark.status})`);
     if (mark.image >= images.length) wrong(`is on image ${mark.image}, which isn't there`);
 
-    if (!!mark.outlines === !!mark.tip) wrong('needs either outlines or an arrow');
+    if (!mark.outlines && !mark.tip) wrong('needs outlines or an arrow');
     if (mark.tip && (!mark.from || (!mark.from[0] && !mark.from[1]))) wrong('has an arrow without a direction');
     if (mark.outlines) {
       if (!mark.outlines[mark.image]) wrong(`has no outline on its own image ${mark.image}`);
@@ -185,6 +213,8 @@ export function readAnatomyFiles(dataDir: string, drafts = false): AnatomyFiles 
   const problems: string[] = [];
   const names = checkNames(readJson(path.join(dataDir, 'names.json')), problems);
   const byId = new Map(names.map((entry) => [entry.id, entry]));
+  const setsFile = path.join(dataDir, 'sets.json');
+  const sets = fs.existsSync(setsFile) ? checkSets(readJson(setsFile), byId, problems) : [];
   const folders = fs.readdirSync(library, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   const scans = folders.map((folder) => readScan(path.join(library, folder), byId, drafts, problems)).filter((scan) => scan !== null);
 
@@ -195,5 +225,5 @@ export function readAnatomyFiles(dataDir: string, drafts = false): AnatomyFiles 
       seen.add(id);
     }
   }
-  return { names, scans, problems };
+  return { names, sets, scans, problems };
 }

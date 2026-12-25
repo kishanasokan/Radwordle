@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { getProgress, TIER_NAMES, type Tier } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import type { Counts } from '@/lib/anatomy/storage';
-import { BODY_SYSTEMS, SYSTEM_NAMES, systemOf, type Filters } from '@/lib/anatomy/systems';
-import type { AnatomyMark, AnatomyStructure, BodySystem, StructureGroup } from '@/types/anatomy';
+import { BODY_SYSTEMS, SYSTEM_NAMES, systemOf, systemOfGroup, type Filters } from '@/lib/anatomy/systems';
+import { findSets } from '@/lib/anatomy/sets';
+import type { AnatomyMark, AnatomySet, AnatomyStructure, BodySystem, StructureGroup } from '@/types/anatomy';
 import AnatomyIcon from './AnatomyIcon';
 import Medal from './Medal';
 import Meter, { progressText } from './Meter';
@@ -25,11 +26,15 @@ interface StructureShelvesProps {
   counts: Counts;
   /** Starts Learn with this one. */
   onPick: (mark: AnatomyMark) => void;
+  /** Starts Learn with a set. */
+  onSet: (set: AnatomySet) => void;
 }
 
-/** All structures: a panel for each body system, with its badge and its names. A tap on a name practices it. */
-export default function StructureShelves({ library, filters, marks, counts, onPick }: StructureShelvesProps) {
+/** All structures: a panel for each body system, with its badge, its sets and its names. A tap practices a set or a name. */
+export default function StructureShelves({ library, filters, marks, counts, onPick, onSet }: StructureShelvesProps) {
   const [open, setOpen] = useState<BodySystem[]>([]);
+  /** The body systems whose names are shown below their sets. */
+  const [singles, setSingles] = useState<BodySystem[]>([]);
   const progress = getProgress(library, counts);
 
   /** Each structure once, with its marks. */
@@ -37,8 +42,10 @@ export default function StructureShelves({ library, filters, marks, counts, onPi
   for (const mark of marks) markOf.set(mark.structure, [...(markOf.get(mark.structure) ?? []), mark]);
   const structures = [...markOf.values()].map(([mark]) => structureOf(library, mark)).sort((a, b) => a.name.localeCompare(b.name));
   const right = ({ id }: AnatomyStructure) => counts[id]?.[1] ?? 0;
+  const sets = findSets(library, filters);
+  const organSets = sets.filter(({ set }) => set.group === 'major');
   const practiced = structures.filter((structure) => right(structure) > 0).length;
-  const shelves = BODY_SYSTEMS.map((system) => ({ system, own: structures.filter((structure) => systemOf(structure) === system) })).filter(({ own }) => own.length > 0);
+  const shelves = BODY_SYSTEMS.map((system) => ({ system, own: structures.filter((structure) => systemOf(structure) === system), ownSets: sets.filter(({ set }) => systemOfGroup(set.group) === system) })).filter(({ own }) => own.length > 0);
 
   const names = (system: BodySystem, list: AnatomyStructure[], limit: number) => {
     const shown = open.includes(system) || shelves.length === 1 ? list : list.slice(0, limit);
@@ -73,6 +80,20 @@ export default function StructureShelves({ library, filters, marks, counts, onPi
     );
   };
 
+  const setButtons = (list: typeof sets) => (
+    <div className={styles.names}>
+      {list.map(({ set, structures: ids }) => {
+        const known = ids.filter((id) => counts[id]?.[1] > 0).length;
+        return (
+          <button key={set.id} type="button" className={styles.set} onClick={() => onSet(set)}>
+            {set.name}
+            <span>{known > 0 ? `${known} of ${ids.length} practiced` : `${ids.length} structures`}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className={styles.library}>
       <section className={styles.shelves}>
@@ -92,7 +113,13 @@ export default function StructureShelves({ library, filters, marks, counts, onPi
           </div>
         </div>
         <div className={shelves.length > 1 ? styles.shelfColumns : undefined}>
-          {shelves.map(({ system, own }) => (
+          {organSets.length > 0 && (
+            <section className={styles.shelf} aria-label={SYSTEM_NAMES.major}>
+              <h3 className={styles.title}>{SYSTEM_NAMES.major}</h3>
+              {setButtons(organSets)}
+            </section>
+          )}
+          {shelves.map(({ system, own, ownSets }) => (
             <section key={system} className={styles.shelf} aria-label={SYSTEM_NAMES[system]}>
               <div className={styles.shelfTop}>
                 <span className={styles.organ}>
@@ -110,7 +137,13 @@ export default function StructureShelves({ library, filters, marks, counts, onPi
                   {progressText(progress[system])}
                 </span>
               </div>
-              {system === 'msk'
+              {ownSets.length > 0 && setButtons(ownSets)}
+              {ownSets.length > 0 && (
+                <button type="button" aria-expanded={singles.includes(system)} className={`${styles.link} self-start`} onClick={() => setSingles(singles.includes(system) ? singles.filter((other) => other !== system) : [...singles, system])}>
+                  Single structures<span className="sr-only"> in {SYSTEM_NAMES[system]}</span>
+                </button>
+              )}
+              {ownSets.length > 0 && !singles.includes(system) ? null : system === 'msk'
                 ? MSK_PARTS.map(([part, name]) => ({ part, name, list: own.filter(({ groups }) => groups!.find((group) => MSK_PARTS.some(([id]) => id === group)) === part) }))
                     .filter(({ list }) => list.length > 0)
                     .map(({ part, name, list }) => (
