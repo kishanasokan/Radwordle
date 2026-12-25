@@ -62,7 +62,7 @@ export default function GameDone({ library, session, progress, best, onAgain, on
     gain: log.filter((answered) => isRight(answered) && systemOf(structureOf(library, answered.mark)) === system).length,
   })).filter(({ gain }) => gain > 0);
   const scans = [...new Set(log.map(({ mark }) => mark.scan))].map((id) => library.scans.get(id)!);
-  const says = game === 'learn' ? `right, ${wrong.length} wrong` : 'in a row';
+  const says = { learn: `right, ${wrong.length} wrong`, streak: 'in a row', blitz: 'correct in 1 minute' }[game];
 
   const share = async () => {
     const text = `Radiordle · Learn Anatomy${game === 'learn' ? '' : `, ${GAME_NAMES[game]}`}\n${score} ${says}\n${SHARE_ADDRESS}`;

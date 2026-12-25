@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { BookOpen, Flame } from 'lucide-react';
+import { BookOpen, Flame, Timer } from 'lucide-react';
 import type { GameStart } from '@/hooks/useAnatomyGame';
 import { canPlay, findMarks, type Library } from '@/lib/anatomy/library';
 import { getBest, getCounts, saveSettings } from '@/lib/anatomy/storage';
@@ -65,6 +65,7 @@ export default function AnatomyMenu({ library, startFilters, onStart }: AnatomyM
           <div className={styles.modes}>
             {mode('learn', 'Learn', 'Practice at your own pace', <BookOpen size={34} aria-hidden="true" />, styles.gold)}
             {mode('streak', 'Streak', 'Keep it going', <Flame size={34} aria-hidden="true" />)}
+            {mode('blitz', 'Blitz', 'Beat the clock', <Timer size={34} aria-hidden="true" />)}
           </div>
           {!isReady && <p role="status">Too few structures for a game with these filters. Pick another body system or scan type.</p>}
 

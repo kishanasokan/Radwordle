@@ -216,10 +216,15 @@ for (const { device, viewport } of [
         await page.getByRole('button', { name: 'Highlight' }).click();
         await page.getByRole('button', { name: /^End/ }).click();
         await expect(page.getByRole('heading', { name: 'Nice session!' })).toBeVisible();
+        await page.getByRole('button', { name: 'Anatomy menu' }).click();
+        await startGame(page, 'Streak');
+        await answerRight(page);
+        await page.getByRole('button', { name: 'Stop and go back' }).click();
+        await expect(page.getByRole('heading', { name: 'Streak over' })).toBeVisible();
 
         await expectUnchanged(page, afterArchive);
         const ownKeys = await page.evaluate(() => Object.keys(localStorage).filter((key) => /anatomy/i.test(key)));
-        expect(ownKeys.sort()).toEqual(['radiordle_anatomy_counts', 'radiordle_anatomy_settings']);
+        expect(ownKeys.sort()).toEqual(['radiordle_anatomy_bests', 'radiordle_anatomy_counts', 'radiordle_anatomy_settings']);
         expect(writes).toHaveLength(3);
       });
 

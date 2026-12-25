@@ -51,8 +51,9 @@ export function drawMark(pool: AnatomyMark[], shown: string[], random = Math.ran
 }
 
 /**
- * Blitz's four choices, as structure ids in random order. The wrong ones come from the same scan type, and
- * nearby anatomy comes first. A name that would also be right or close is never one of them.
+ * Blitz's four choices, as structure ids in random order. The wrong ones come from the same scan type. Those
+ * from the same scan come first, because a name from another part of the body is easy to rule out. A name that
+ * would also be right or close is never one of them.
  */
 export function makeChoices(library: Library, mark: AnatomyMark, pool: AnatomyMark[], random = Math.random): string[] {
   const answer = structureOf(library, mark);
@@ -65,8 +66,8 @@ export function makeChoices(library: Library, mark: AnatomyMark, pool: AnatomyMa
 
   const candidates = [
     known.filter((other) => other.scan === mark.scan && isSameSystem(other)),
-    known.filter(isSameSystem),
     known.filter((other) => other.scan === mark.scan),
+    known.filter(isSameSystem),
     known,
     sameType,
     library.marks,

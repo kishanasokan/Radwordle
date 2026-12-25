@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, Eye, EyeOff, X } from 'lucide-react';
+import { useAnatomyClock } from '@/hooks/useAnatomyClock';
 import { useAnatomyGame, type GameStart } from '@/hooks/useAnatomyGame';
+import { useSound } from '@/hooks/useSound';
 import { getProgress, TIER_NAMES } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
-import { scoreOf, type Session } from '@/lib/anatomy/session';
+import { comboOf, scoreOf, type Session } from '@/lib/anatomy/session';
 import { getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { SYSTEM_NAMES } from '@/lib/anatomy/systems';
 import { HINTS, wrongText } from '@/lib/anatomy/wording';
@@ -13,6 +15,8 @@ import AnatomyViewer, { type ViewerHandle } from './AnatomyViewer';
 import AnswerList from './AnswerList';
 import BadgeList from './BadgeList';
 import BestTower from './BestTower';
+import BlitzBar from './BlitzBar';
+import Choices from './Choices';
 import LearnBar from './LearnBar';
 import Medal from './Medal';
 import StreakBar from './StreakBar';
@@ -31,15 +35,20 @@ interface AnatomyGameProps {
 
 /** A game on screen: the scoreboard, the scan and the answer (ANATOMY_PLAN.md §4). Give each game its own `key`. */
 export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGameProps) {
-  const { session, counts, best, newBadge, picture, waits, goOn, submit, giveUp } = useAnatomyGame(library, start, onEnd);
+  const { session, counts, best, newBadge, picture, waits, goOn, submit, pickChoice, giveUp } = useAnatomyGame(library, start, onEnd);
   const { game, mark, isAnswered, hint, closeGuesses, log } = session;
   const [text, setText] = useState('');
   const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? true);
+  const { play } = useSound();
+  const isBlitz = game === 'blitz';
+  const clock = useAnatomyClock(isBlitz, (step) => play(step === 2 ? 'hint' : 'tap'), () => onEnd(session));
+  const [picked, setPicked] = useState<string | null>(null);
   const viewer = useRef<ViewerHandle>(null);
   const input = useRef<HTMLInputElement>(null);
   const { name } = structureOf(library, mark);
   const last = isAnswered ? log.at(-1)! : null;
   const isRight = last !== null && last.result !== 'wrong';
+  const combo = comboOf(session);
   const state = last ? (isRight ? 'right' : 'wrong') : hint ? 'close' : undefined;
 
   const focusInput = () => input.current?.focus({ preventScroll: true });
@@ -65,6 +74,12 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
     input.current?.select();
   };
 
+  const pick = (structure: string) => {
+    if (isAnswered || clock.word) return;
+    setPicked(structure);
+    pickChoice(structure);
+  };
+
   // The box is empty again for each question, also when the text was right
   const [lastLog, setLastLog] = useState(log.length);
   if (lastLog !== log.length) {
@@ -72,7 +87,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
     setText('');
   }
 
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement> | globalThis.KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLInputElement;
     const isTyping = target === input.current;
@@ -81,8 +96,18 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
       viewer.current?.move(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key.toLowerCase() === 'h' && !isTyping) {
       toggleHighlight();
+    } else if (isBlitz && ['1', '2', '3', '4'].includes(event.key)) {
+      pick(session.choices[Number(event.key) - 1]);
     }
   };
+  // Blitz has no box with the focus, so its keys work wherever the focus is
+  const pressed = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (isBlitz && event.target === document.body) onKeyDown(event);
+  });
+  useEffect(() => {
+    document.addEventListener('keydown', pressed);
+    return () => document.removeEventListener('keydown', pressed);
+  }, []);
 
   return (
     <div
@@ -93,7 +118,16 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
         if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
       }}
     >
-      {game === 'streak' ? <StreakBar session={session} best={best} onStop={stop} /> : <LearnBar session={session} onEnd={stop} />}
+      {game === 'learn' && <LearnBar session={session} onEnd={stop} />}
+      {game === 'streak' && <StreakBar session={session} best={best} onStop={stop} />}
+      {isBlitz && <BlitzBar score={scoreOf(session)} left={clock.left} seconds={clock.seconds} onStop={stop} />}
+      {clock.word && (
+        <div className={styles.countdown} role="status">
+          <span key={clock.word} className={styles.big}>
+            {clock.word}
+          </span>
+        </div>
+      )}
       <main className={styles.main}>
         <div className={styles.game}>
           <aside className={styles.side} aria-label={LIST_TITLES[game]}>
@@ -127,38 +161,42 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
 
             <section className={styles.panel} aria-label="Answer">
               <div className={styles.says} role="status">
-                {state ? (
+                {state && !isBlitz ? (
                   <div key={`${log.length} ${closeGuesses}`} data-state={state} className={`${styles.feedback} ${isRight ? styles.pop : styles.nudge}`}>
                     <span>{last ? (isRight ? name : wrongText(name, last)) : HINTS[hint!]}</span>
                     {last && (isRight ? <Check size={26} strokeWidth={3} aria-label="Right" /> : <X size={26} strokeWidth={3} aria-label="Wrong" />)}
                   </div>
                 ) : (
-                  <h1 className={`${styles.title} ${styles.ask}`}>What’s highlighted?</h1>
+                  <h1 className={`${styles.title} ${styles.ask}`}>{isBlitz && combo >= 3 ? `${combo} in a row!` : 'What’s highlighted?'}</h1>
                 )}
               </div>
-              <form
-                className={styles.answer}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  enter();
-                }}
-              >
-                <input
-                  ref={input}
-                  value={text}
-                  onChange={(event) => setText(event.target.value)}
-                  aria-label="Your answer"
-                  placeholder={waits ? 'Press Enter to go on' : 'Type your answer'}
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  enterKeyHint="go"
-                />
-                <button type="submit" className={styles.button}>
-                  {waits ? 'Next' : 'Enter'}
-                </button>
-              </form>
+              {isBlitz ? (
+                <Choices library={library} choices={session.choices} answer={mark.structure} picked={isAnswered ? picked : null} onPick={pick} />
+              ) : (
+                <form
+                  className={styles.answer}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    enter();
+                  }}
+                >
+                  <input
+                    ref={input}
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
+                    aria-label="Your answer"
+                    placeholder={waits ? 'Press Enter to go on' : 'Type your answer'}
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="go"
+                  />
+                  <button type="submit" className={styles.button}>
+                    {waits ? 'Next' : 'Enter'}
+                  </button>
+                </form>
+              )}
               {/* It keeps its place, so that the scan doesn't move */}
               {game === 'learn' && (
                 <button

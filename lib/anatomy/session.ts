@@ -52,6 +52,9 @@ export const isTyped = ({ game }: Session) => TYPED.includes(game);
 export const isRight = ({ result }: Answered) => result !== 'wrong';
 export const scoreOf = ({ log }: Session) => log.filter(isRight).length;
 
+/** Right answers since the last wrong one. */
+export const comboOf = ({ log }: Session) => log.length - 1 - log.findLastIndex((answered) => !isRight(answered));
+
 /** Whether a question answered wrong ended the game. Learn and Blitz end in other ways. */
 export const isLost = ({ game, log }: Session) => game === 'streak' && log.at(-1)?.result === 'wrong';
 
