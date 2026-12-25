@@ -1467,7 +1467,9 @@
     padding: 8px 12px;
   }
   .view,
-  .stage[data-game='streak'] .view,
+  .stage[data-game='streak'] .view {
+    width: min(100%, 100cqh - 206px);
+  }
   .stage[data-game='battle'] .view {
     width: min(100%, 100cqh - 214px);
   }
