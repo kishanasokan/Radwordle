@@ -1,15 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { mockFrom } = vi.hoisted(() => {
+const { mockFrom, mockRpc } = vi.hoisted(() => {
   const mockFrom = vi.fn()
+  const mockRpc = vi.fn()
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co'
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
-  return { mockFrom }
+  return { mockFrom, mockRpc }
 })
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => ({
     from: mockFrom,
+    rpc: mockRpc,
   })),
 }))
 
@@ -35,19 +37,8 @@ function setupMockQueries(config: {
   schedules?: unknown[] | null;
   puzzles?: unknown[] | null;
 }) {
+  mockRpc.mockResolvedValue({ data: config.results ?? null, error: config.resultsError ?? null })
   mockFrom.mockImplementation((table: string) => {
-    if (table === 'game_results') {
-      return {
-        select: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            order: vi.fn().mockResolvedValue({
-              data: config.results ?? null,
-              error: config.resultsError ?? null,
-            }),
-          }),
-        }),
-      }
-    }
     if (table === 'puzzle_schedule') {
       return {
         select: vi.fn().mockResolvedValue({
