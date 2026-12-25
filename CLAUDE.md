@@ -66,6 +66,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
 - `components/anatomy/AnatomyViewer.tsx`, `HighlightLayer.tsx` - Learn Anatomy's scan and its highlight. Try it at `/dev/anatomy` in development, on invented scans, or on the built library with `ANATOMY_DATA_DIR` set
+- `lib/anatomy/` - Learn Anatomy's rules: `judge.ts` (typed answers), `questions.ts` (which question comes next, Blitz's choices), `session.ts` (one game), `storage.ts` (the only file that saves on the device)
 - `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx`, `SystemList.tsx` - Random puzzles and organ systems in the archive (`SystemList` is the one for phones). A system is a hint, so the list is fetched in the browser, never on the server, and no day names its own
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
@@ -323,12 +324,15 @@ __tests__/
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
     anatomySafety.test.ts              # No Anatomy file touches players' existing data or another game's tables
     anatomyLibrary.test.ts             # Checking, building and uploading the library, with invented scans
+    anatomyJudge.test.ts               # Typed answers: right, close, wrong and spelling mistakes
+    anatomyGame.test.ts                # Filters, the order of questions, Blitz's choices and the three games
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
     syncServer.test.ts                 # Sync: keys, device names, reading what a device sent
     syncGoogle.test.ts                 # Google sign-in: what the site sends, which answers it refuses, shortened addresses
   integration/
     localStorage.test.ts              # All localStorage functions
+    anatomyStorage.test.ts            # Learn Anatomy's own three keys
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining

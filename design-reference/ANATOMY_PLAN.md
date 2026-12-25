@@ -11,7 +11,7 @@ Status (each step's pull request ticks its own box):
 - [x] A03 Library file, check and upload commands
 - [x] A04 Red and white look, Mode button
 - [x] A05 Highlight layer
-- [ ] A06 Typed answers and question order
+- [x] A06 Typed answers and question order
 - [ ] A07 Learn
 - [ ] A08 Menu, filters, All structures, badges
 - [ ] A09 Streak
@@ -150,7 +150,7 @@ The game avoids repeats like a shuffled deck of cards.
 
 - **Every mark in the chosen filters comes up once** before any comes back. The device remembers this between sessions and games.
 - **After a full round,** a mark can’t return until at least half of the others have been shown.
-- **The same structure in another scan** also waits, for up to 10 questions.
+- **The same structure in another scan** also waits, for up to 10 questions. Only the last question of a round can come sooner, when nothing else is left.
 - **The one exception is Learn:** a structure the player got wrong comes back once, about 10 questions later, so they can fix it.
 - **More scans of the same structure** keep it fresh. New marks go first to body systems with few names, such as GU, which has 7 names today.
 

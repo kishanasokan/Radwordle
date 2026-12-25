@@ -6,7 +6,7 @@ import { processScan, type ProcessedScan } from './processScan';
 
 const WHY: Record<string, CloseReason> = { 'too broad': 'broad', 'part of it': 'part', near: 'near' };
 
-const toStructure = (entry: NameEntry): AnatomyStructure => ({
+export const toStructure = (entry: NameEntry): AnatomyStructure => ({
   id: entry.id,
   name: entry.name,
   also: [...entry.also_correct, ...entry.spelling_variants],
