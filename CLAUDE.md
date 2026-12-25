@@ -319,6 +319,7 @@ __tests__/
     studyNames.test.ts                 # Featured Case: short names such as CT, MR and Slide
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
+    anatomySafety.test.ts              # No Anatomy file touches players' existing data or another game's tables
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
     syncServer.test.ts                 # Sync: keys, device names, reading what a device sent
@@ -384,9 +385,9 @@ __tests__/
 
 ### CI Pipeline
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`, `feature/featured-case` and `feature/anatomy`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1220 tests across 57 files)
+- **Tests** — `pnpm test` (1235 tests across 58 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -537,6 +538,10 @@ Runs beside the daily's recovery, and neither waits for or touches the other. It
 1. **Streaks not perfectly recoverable** - Server has game results but not original streak state
 2. **Archive stats not recovered** - Only daily statistics restored
 3. **`totalGuessTime` not recovered** - Server doesn't store per-guess timing
+
+## Learn Anatomy (in progress, on `feature/anatomy`)
+
+A third mode for learning to name structures on scans. Before any work on it, read `design-reference/ANATOMY_PLAN.md` in full. It has the rules, the limits and the steps (A01 to A16; the archive's A01 and A02 below are older and unrelated). Each step is a branch `anatomy/NN-slug` with a PR into `feature/anatomy`, never into `main` or `feature/featured-case`. Summarize each step for Kishan, wait for approval, then squash-merge it. Every Anatomy file has `anatomy` in its path, so that `anatomySafety.test.ts` checks it. Never commit scans, marks or the structure list.
 
 ## Next launch: Featured Case, sync, archive and redesign (in progress)
 
