@@ -12,7 +12,9 @@ import { PGlite } from '@electric-sql/pglite';
  */
 const MIGRATION = fileURLToPath(new URL('../../supabase/migrations/20261224120000_progress_sync.sql', import.meta.url));
 
-const ANATOMY_MIGRATION = fileURLToPath(new URL('../../supabase/migrations/20261225120000_anatomy_tables.sql', import.meta.url));
+const ANATOMY_MIGRATIONS = ['20261225120000_anatomy_tables', '20261225180000_anatomy_matches'].map((name) =>
+  fileURLToPath(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url))
+);
 
 export const SETUP = `
   create table test_clock (now timestamptz);
@@ -22,9 +24,9 @@ export const SETUP = `
 `;
 const read = (file) => fs.readFileSync(file, 'utf8').replaceAll('now()', 'public.test_now()');
 export const readMigration = () => read(MIGRATION);
-export const readAnatomyMigration = () => read(ANATOMY_MIGRATION);
+export const readAnatomyMigration = () => ANATOMY_MIGRATIONS.map(read).join('\n');
 
-/** @param {{ withAnatomy?: boolean }} [options] Whether Learn Anatomy's migration goes after it. */
+/** @param {{ withAnatomy?: boolean }} [options] Whether Learn Anatomy's migrations go after it. */
 export async function openSyncDatabase({ withAnatomy = false } = {}) {
   const db = new PGlite();
   await db.exec(`

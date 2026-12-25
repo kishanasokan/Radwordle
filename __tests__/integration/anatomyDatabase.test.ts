@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { openAnatomyDatabase } from '../fixtures/anatomy/database'
 
-const TABLES = ['anatomy_library', 'anatomy_progress', 'anatomy_mark_totals', 'anatomy_reports']
+const TABLES = ['anatomy_library', 'anatomy_progress', 'anatomy_mark_totals', 'anatomy_reports', 'anatomy_matches']
 const DAY_MS = 24 * 60 * 60 * 1000
 const LIBRARY = '0123456789ab'
 const key = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -60,10 +60,10 @@ describe('access', () => {
     }
   })
 
-  it('the public key can call the five functions of the website, and nothing else can call any', async () => {
+  it('the public key can call the eight functions of the website, and nothing else can call any', async () => {
     const callable = async (role: string) =>
       (await db.query<{ name: string }>(`select proname as name from pg_proc where proname like 'anatomy\\_%' and has_function_privilege('${role}', oid, 'execute') order by 1`)).map(({ name }) => name)
-    expect(await callable('anon')).toEqual(['add_totals', 'current', 'fetch_progress', 'report', 'save_progress'].map((name) => `anatomy_${name}`))
+    expect(await callable('anon')).toEqual(['add_totals', 'current', 'fetch_progress', 'match_create', 'match_join', 'match_turn', 'report', 'save_progress'].map((name) => `anatomy_${name}`))
     expect(await callable('authenticated')).toEqual([])
     expect(await callable('service_role')).toEqual([])
   })

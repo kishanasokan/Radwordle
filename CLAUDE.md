@@ -336,6 +336,8 @@ __tests__/
     anatomyDatabase.test.ts           # The Anatomy tables and functions: access, reports, totals, progress
     anatomyStorage.test.ts            # Learn Anatomy's own keys
     api/anatomy.test.ts               # Reports and totals of the marks, and which library the live site uses
+    api/anatomyMatch.test.ts          # Friend matches through their route
+    anatomyMatches.test.ts            # Friend matches in the database: who was first, time running out, leaving
     anatomySync.test.ts               # Learn Anatomy in Save progress, from the page's code to a real Postgres
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
@@ -398,7 +400,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`, `feature/featured-case` and `feature/anatomy`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1404 tests across 65 files)
+- **Tests** — `pnpm test` (1432 tests across 67 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.

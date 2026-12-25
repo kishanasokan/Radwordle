@@ -18,7 +18,7 @@ Status (each step's pull request ticks its own box):
 - [x] A10 Blitz
 - [x] A11 Save progress
 - [x] A11b Report flag, totals of the marks, and reading the library from the database
-- [ ] A12 Friend matches, server
+- [x] A12 Friend matches, server
 - [ ] A13 Friend matches, screens
 - [ ] A14 Privacy page: wording written, Kishan approves it. Friend matches are added with A12. The date is set again on the day it goes live, and `/anatomy` goes into the sitemap then (A16)
 - [ ] A15 Load the approved marks (Kishan approves)
@@ -270,7 +270,7 @@ Everything is new. No existing table, view or access rule changes, and nothing i
 | `anatomy_mark_totals` | How often each mark was answered right and wrong, without any player. A fifth table, `anatomy_reports`, holds one row for each report | One row for each mark |
 
 - **Players can’t reach the tables directly.** Everything goes through the site’s server.
-- **`anatomy_matches` comes with A12**, in its own file. Friend matches are designed but not tested yet, and a live table can't be changed afterwards. The other four are in `20261225120000_anatomy_tables.sql`. It goes after the Save progress file, because it reads who is connected from there.
+- **`anatomy_matches` has its own file**, `20261225180000_anatomy_matches.sql`, so that Learn, Streak and Blitz can go live before it. Friend matches are designed but not tested yet, and a live table can't be changed afterwards. The other four are in `20261225120000_anatomy_tables.sql`. It goes after the Save progress file, because it reads who is connected from there.
 - **Totals and reports need a key that only the server has.** The site's public key can call every function of the site, so without it anyone could make up five devices and get a good mark taken out. The server makes the key from `SYNC_PEPPER`, and the row in `anatomy_library` holds its hash.
 - **Only “the highlight is wrong” and “the name is wrong” take a mark out by themselves,** and at most 20 marks at a time. The other two reasons wait for Kishan.
 - **The flag isn't in Blitz,** where the clock leaves no time for it. While it is open the next question waits.
@@ -317,6 +317,8 @@ The player who presses Enter first should win, not the one with the faster inter
 3. The server checks the answer again. It waits a third of a second for the other player, then gives the point to the shorter time.
 4. The database can record only one winner for each structure, even if both answers arrive together.
 5. The server compares the reported time with when the answer arrived. A player gets at most half a second of allowance for a slow connection, and a time too short to type the answer is refused. A determined cheat could still read the answer on their own device, which is acceptable between friends.
+
+**How the server does it:** a match is one row, and every call locks it and first catches up with the clock. So nothing has to run in the background, and a structure can't have two winners. A structure stays open 0.7 seconds after its time, for an answer that is still on its way.
 
 The player’s own screen says “Checking” until the server confirms the point. This part is designed but not tested, so step A12 tests it with slow and uneven connections.
 
