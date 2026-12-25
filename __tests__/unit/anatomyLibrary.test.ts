@@ -132,6 +132,12 @@ describe('building', () => {
     expect([image.width, image.height, image.format]).toEqual([scan.width, scan.height, 'webp'])
   })
 
+  it('shows only its own image for an ultrasound, whose images aren’t neighbours', async () => {
+    writeNames(dataDir, [LIVER])
+    await writeScan(dataDir, scanEntry('scan0001', { modality: 'Ultrasound' }), [markEntry('mark0001', 'liver', { outlines: { 5: square(70, 60, 40) } })], 10)
+    expect((await buildLibrary(readAnatomyFiles(dataDir))).library.marks[0]).toMatchObject({ image: 5, from: 5, to: 5, first: 5, last: 5 })
+  })
+
   it('gives the same names again, and new ones after a change', async () => {
     writeNames(dataDir, [LIVER])
     const build = async (marks: Parameters<typeof writeScan>[2], count = 10) => {

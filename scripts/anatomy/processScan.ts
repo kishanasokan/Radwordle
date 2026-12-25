@@ -148,7 +148,9 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
     throw new PuzzleFileError(`${scan.id}  mark ${mark.id}  ${message}.`);
   };
   const shown = mark.outlines ? Object.keys(mark.outlines).map(Number) : [mark.image];
-  const window = imagesFor(mark.image, Math.min(...shown), Math.max(...shown), images.length);
+  // The images of an ultrasound or X-ray are separate pictures, not neighbours
+  const isStack = scan.type === 'ct' || scan.type === 'mr';
+  const window = isStack ? imagesFor(mark.image, Math.min(...shown), Math.max(...shown), images.length) : { from: mark.image, to: mark.image };
   let highlight: AnatomyHighlight;
   if (mark.outlines) {
     const outlines: Record<number, string> = {};
