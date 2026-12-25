@@ -8,6 +8,7 @@ import { useSound } from '@/hooks/useSound';
 import { getProgress, TIER_NAMES } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { comboOf, isRight as isRightAnswer, scoreOf, type Session } from '@/lib/anatomy/session';
+import { stopsOf } from '@/lib/anatomy/sets';
 import { getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { SYSTEM_NAMES } from '@/lib/anatomy/systems';
 import { HINTS, wrongText } from '@/lib/anatomy/wording';
@@ -170,7 +171,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
 
           <div className={styles.stage} data-game={game}>
             <div className={styles.view} data-state={state} onPointerUp={focusInput}>
-              <AnatomyViewer key={session.set ? `${mark.scan} ${mark.from} ${mark.to}` : `${mark.id} ${log.length - (isAnswered ? 1 : 0)}`} ref={viewer} picture={picture} showHighlight={showHighlight}>
+              <AnatomyViewer key={session.set ? `${mark.scan} ${mark.from} ${mark.to}` : `${mark.id} ${log.length - (isAnswered ? 1 : 0)}`} ref={viewer} picture={picture} showHighlight={showHighlight} stops={stopsOf(session)}>
                 <HighlightButton picture={picture} isOn={showHighlight} onToggle={toggleHighlight} />
                 {/* Blitz has no time for it */}
                 {!isBlitz && (

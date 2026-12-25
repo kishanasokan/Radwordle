@@ -16,6 +16,8 @@ const SHOWN = 8;
 /** MSK has three lists, so each is shorter. */
 const SHOWN_IN_PART = 4;
 const MSK_PARTS: [StructureGroup, string][] = [['bone', 'Bones'], ['muscle', 'Muscles'], ['joint', 'Joints']];
+/** Whole regions such as Shoulder first. */
+const MSK_SETS: [StructureGroup, string][] = [['joint', 'Joints and limbs'], ['bone', 'Bones'], ['muscle', 'Muscles']];
 const TIERS: Tier[] = [3, 2, 1];
 
 interface StructureShelvesProps {
@@ -112,6 +114,9 @@ export default function StructureShelves({ library, filters, marks, counts, onPi
             </span>
           </div>
         </div>
+        {sets.length > 0 && (
+          <p className="mb-4 px-1 text-[15px]">Pick a set, such as {sets[0].set.name}, to stay on one scan and scroll from one structure to the next.</p>
+        )}
         <div className={shelves.length > 1 ? styles.shelfColumns : undefined}>
           {organSets.length > 0 && (
             <section className={styles.shelf} aria-label={SYSTEM_NAMES.major}>
@@ -137,7 +142,16 @@ export default function StructureShelves({ library, filters, marks, counts, onPi
                   {progressText(progress[system])}
                 </span>
               </div>
-              {ownSets.length > 0 && setButtons(ownSets)}
+              {system === 'msk'
+                ? MSK_SETS.map(([part, name]) => ({ part, name, list: ownSets.filter(({ set }) => set.group === part) }))
+                    .filter(({ list }) => list.length > 0)
+                    .map(({ part, name, list }) => (
+                      <div key={part}>
+                        <h4 className="mb-2 font-baloo-2 text-[15px] font-bold text-[#75545a]">{name}</h4>
+                        {setButtons(list)}
+                      </div>
+                    ))
+                : ownSets.length > 0 && setButtons(ownSets)}
               {ownSets.length > 0 && (
                 <button type="button" aria-expanded={singles.includes(system)} className={`${styles.link} self-start`} onClick={() => setSingles(singles.includes(system) ? singles.filter((other) => other !== system) : [...singles, system])}>
                   Single structures<span className="sr-only"> in {SYSTEM_NAMES[system]}</span>

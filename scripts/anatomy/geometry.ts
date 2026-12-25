@@ -157,3 +157,18 @@ export function placeArrows(outlines: Record<number, Ring[]>, { width, height }:
   }
   return { arrows, from };
 }
+
+/** Turns an arrow that someone placed only as far as it needs to be in the picture as a whole. Its tip stays. */
+export function turnInside([x, y]: Point, from: Point, { width, height }: { width: number; height: number }): Point {
+  const length = (ARROW_LENGTH * Math.max(width, height)) / ARROW_EDGE;
+  const angle = Math.atan2(from[1], from[0]);
+  for (let step = 0; step <= DIRECTIONS / 2; step++) {
+    for (const side of [1, -1]) {
+      const turned = angle + (side * step * 2 * Math.PI) / DIRECTIONS;
+      const [tailX, tailY] = [x + Math.cos(turned) * length, y + Math.sin(turned) * length];
+      if (tailX < 0 || tailY < 0 || tailX > width || tailY > height) continue;
+      return step === 0 ? from : [Math.round(Math.cos(turned) * 1000) / 1000, Math.round(Math.sin(turned) * 1000) / 1000];
+    }
+  }
+  return from;
+}

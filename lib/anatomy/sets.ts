@@ -1,5 +1,6 @@
-import type { AnatomyMark, AnatomySet } from '@/types/anatomy';
+import type { AnatomyMark, AnatomySet, AnatomyStop } from '@/types/anatomy';
 import { findMarks, type Library } from './library';
+import type { Session } from './session';
 import { isGroupIn, type Filters } from './systems';
 
 /**
@@ -41,6 +42,19 @@ function canLearn(marks: AnatomyMark[]): boolean {
 
 /** Whether two questions show the same images, so that the viewer can stay where it is. */
 export const isSameStack = (a: AnatomyMark, b: AnatomyMark) => a.scan === b.scan && a.from === b.from && a.to === b.to;
+
+/** Where the structures of a set are in the scan on screen, and how the player did. */
+export function stopsOf({ set, pool, mark, log, isAnswered }: Session): AnatomyStop[] {
+  if (!set) return [];
+  const results = new Map(log.map((answered) => [answered.mark.id, answered.result]));
+  return pool
+    .filter((other) => isSameStack(other, mark))
+    .map(({ id, image }) => {
+      const result = results.get(id);
+      const state = id === mark.id && !isAnswered ? 'now' : !result ? 'next' : result === 'wrong' ? 'wrong' : 'right';
+      return { id, image, state };
+    });
+}
 
 /**
  * Puts marks of one scan together, in scroll order. Each group shares the images of all its marks. The storage

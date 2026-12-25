@@ -870,6 +870,17 @@
   gap: 12px;
   text-align: left;
 }
+/* The name needs the room on a phone */
+.missed strong {
+  overflow-wrap: anywhere;
+}
+.missed .learnMore {
+  max-width: 124px;
+  padding-inline: 10px;
+  font-size: 15px;
+  text-align: center;
+  white-space: normal;
+}
 .thumb {
   position: relative;
   flex-shrink: 0;

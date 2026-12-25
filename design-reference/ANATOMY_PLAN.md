@@ -21,6 +21,7 @@ Status (each step's pull request ticks its own box):
 - [x] A12 Friend matches, server
 - [ ] A13 Friend matches, screens: built and tested with two browsers. Kishan tries it on two real phones
 - [ ] A14 Privacy page: wording written, Kishan approves it. Friend matches were added with A13. The date is set again on the day it goes live, and `/anatomy` goes into the sitemap then (A16)
+- [ ] A17 Kishan’s feedback: arrow first, smooth highlight, Learn more, and sets
 - [ ] A15 Load the approved marks (Kishan approves)
 - [ ] A16 Real devices, then open (Kishan merges)
 
@@ -112,7 +113,7 @@ The commands follow `FEATURED_PLAN.md` §5 and share its processing code. The fi
 
 ## 3. The game
 
-A player sees a scan with one structure highlighted and names it. On a CT or MRI they can scroll through the structure and a little before and after it, but not the whole scan. They can turn the highlight off and on with the button or the H key. H does nothing while they are typing.
+A player sees a scan with an arrow at one structure and names it. On a CT or MRI they can scroll through the structure and a little before and after it, but not the whole scan. The arrow always shows and comes from outside the structure. Where a mark has an outline, the button or the H key also colors the structure in. That starts off. H does nothing while they are typing.
 
 |  | Learn | Streak | Blitz | Battle, with a friend |
 | --- | --- | --- | --- | --- |
@@ -123,7 +124,13 @@ A player sees a scan with one structure highlighted and names it. On a CT or MRI
 | Wrong answer | Red, shows the answer, Enter goes on | Ends the run | Shows the answer, moves on | Keep trying |
 | On top | One square per structure: green right, red wrong, yellow if it was close first and then right | Flame, run and best | Clock and score | You against your friend |
 
-Blitz can also be played with a friend: the same structures, and the most right in 60 seconds wins. Tapping a name in All structures starts Learn with that structure.
+Blitz can also be played with a friend: the same structures, and the most right in 60 seconds wins.
+
+**Sets.** All structures lists small sets first, such as Shoulder, and single names behind “Single structures”. A set starts Learn on the scan that has the most of its structures and scrolls from one to the next, so a player sees how they lie next to each other. Dots on the scroll bar show where they are. Other scans follow only for structures the first one lacks. A missed one comes back once before the scan changes, and the set ends after its last structure. A set shows only when a scan has at least three of its structures under the filters. It can cross body systems.
+
+**Learn more.** After a miss in Learn, and beside each missed structure at the end of any game, a button opens its Radiopaedia page: a labelled case if there is one, otherwise an article. It says “Read about this area” when the page is about something wider or narrower. Without a page there is no button.
+
+Tapping a single name in All structures starts Learn with that structure.
 
 ### Filters
 
@@ -247,6 +254,8 @@ The scan and its highlight are separate files. That lets the player turn the hig
 - **Outlines** are shapes for each image in the stack, stored as points in the final picture’s own pixels. In the mockups, a typical outline file was about 0.6 KB compressed, and the largest, the liver, was 12 KB.
 - **Arrows** are a tip, a direction and an image number, for structures too small or uncertain to outline.
 - **Files** go in a new `anatomy/` folder in Cloudflare. Names are random codes, so they never give the answer away. Nothing is overwritten: a changed file gets a new name.
+
+**Arrows and smoothing.** The build puts each arrow’s tip just outside the outline, from the same side on every image. Arrows that a person placed keep their tip, and turn only when their tail would be cut off. After the overlap check below, outlines are smoothed for display, and must still overlap by 93%.
 
 **Keeping highlights in the right place.** Marks are made on the untouched images. The upload then applies the same crop, resize and image selection to the scan and its marks in one step. It draws each finished outline again and compares it with the original. Less than 98% overlap stops the upload. Very small structures are checked by distance instead, at most 2 px.
 
@@ -376,6 +385,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A12 | Friend matches: server side | The faster player wins in tests with slow, uneven and lost connections | Extra high |
 | A13 | Friend matches: screens | Two real phones finish a Battle and a Blitz | High |
 | A14 | Privacy page: counts, totals, matches and reports | Kishan approves the wording | High |
+| A17 | Arrow first, smooth highlight, Learn more, and sets | The arrow never hides the structure, and a set stays on one scan while it scrolls on | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

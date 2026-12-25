@@ -1,5 +1,6 @@
 'use client';
 
+import type { AnatomyStop } from '@/types/anatomy';
 import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { useZoomGestures } from '@/hooks/useZoomGestures';
 import { clampSlice } from '@/lib/viewer';
@@ -15,10 +16,14 @@ export interface ViewerHandle {
   move: (images: number) => void;
 }
 
+const STOP_COLORS = { right: 'size-2 bg-[#5dbb98]', wrong: 'size-2 bg-[#ff6b7c]', now: 'z-10 size-3 bg-amber', next: 'size-2 bg-white/50' };
+
 interface AnatomyViewerProps {
   picture: Picture;
   /** The arrow is always there. */
   showHighlight: boolean;
+  /** In a set: where its structures are, marked above the slider. */
+  stops?: AnatomyStop[];
   /** Buttons over the picture. */
   children?: ReactNode;
   ref?: Ref<ViewerHandle>;
@@ -30,7 +35,7 @@ interface AnatomyViewerProps {
  * Give it a new `key` for each question, or in a set for each stack: then it scrolls on to the next structure by
  * itself. It fills the space it is given.
  */
-export default function AnatomyViewer({ picture, showHighlight, children, ref }: AnatomyViewerProps) {
+export default function AnatomyViewer({ picture, showHighlight, stops = [], children, ref }: AnatomyViewerProps) {
   const { scan, mark, count, start, loader } = picture;
   const isStack = count > 1;
   const [slice, setSlice] = useState(start);
@@ -109,6 +114,14 @@ export default function AnatomyViewer({ picture, showHighlight, children, ref }:
         <label className="absolute inset-x-3.5 bottom-1.5 flex items-center gap-3 text-[13px] tabular-nums">
           <span className="relative flex flex-1 items-center">
             <span data-testid="span" className="pointer-events-none absolute bottom-1 h-1 rounded-sm bg-amber" style={span} />
+            {stops.map(({ id, image: at, state }) => (
+              <span
+                key={id}
+                data-testid={`stop ${state}`}
+                className={`pointer-events-none absolute top-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${STOP_COLORS[state]}`}
+                style={{ left: `${((at - mark.from + 0.5) / count) * 100}%` }}
+              />
+            ))}
             <input
               type="range"
               min={0}

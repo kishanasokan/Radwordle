@@ -95,3 +95,11 @@ export interface AnatomyHighlight {
   /** An SVG path for each image that shows the structure. Small things only have an arrow. */
   outlines?: Record<number, string>;
 }
+
+/** A structure of a set on the scroll bar. */
+export interface AnatomyStop {
+  id: string;
+  /** Counted from 0 in the whole scan. */
+  image: number;
+  state: 'right' | 'wrong' | 'now' | 'next';
+}

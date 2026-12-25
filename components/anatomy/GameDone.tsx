@@ -15,6 +15,9 @@ import Medal from './Medal';
 import Meter, { progressText } from './Meter';
 import styles from './anatomy.module.css';
 
+/** Makes the arrow larger in a small picture. */
+const THUMB_ZOOM = 0.35;
+
 /** The marked image, small, with its arrow and highlight. */
 function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
   const scan = library.scans.get(mark.scan)!;
@@ -33,7 +36,7 @@ function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
     <span className={styles.thumb}>
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size, and seen a moment ago */}
       <img src={imageUrl(library.base, scan, mark.image)} alt="" className="h-full w-full object-contain" />
-      {highlight && <HighlightLayer scan={scan} highlight={highlight} image={mark.image} showHighlight />}
+      {highlight && <HighlightLayer scan={scan} highlight={highlight} image={mark.image} showHighlight zoom={THUMB_ZOOM} />}
     </span>
   );
 }

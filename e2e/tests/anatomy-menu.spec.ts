@@ -39,9 +39,9 @@ test('MSK opens into bones and muscles', async ({ page }) => {
   await expect(filter(page, 'Body system', 'Muscles')).toBeDisabled();
   // Sets first, single names when asked for
   await expect(shelf(page, 'MSK').getByRole('button', { name: /^Hip ?\d structures/ })).toBeVisible();
-  await expect(shelf(page, 'MSK').getByRole('heading', { name: 'Joints' })).toHaveCount(0);
+  await expect(shelf(page, 'MSK').getByRole('heading', { name: 'Joints', exact: true })).toHaveCount(0);
   await shelf(page, 'MSK').getByRole('button', { name: 'Single structures' }).click();
-  await expect(shelf(page, 'MSK').getByRole('heading', { name: 'Joints' })).toBeVisible();
+  await expect(shelf(page, 'MSK').getByRole('heading', { name: 'Joints', exact: true })).toBeVisible();
 });
 
 test('a name starts Learn with that structure, and its count and badge go up', async ({ page }) => {

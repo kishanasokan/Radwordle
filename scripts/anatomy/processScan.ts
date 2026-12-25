@@ -6,7 +6,7 @@ import { PuzzleFileError } from '../featured/loadPuzzles';
 import { mapLimit } from '../featured/mapLimit';
 import { findContent, fromPixels, readPixels, SINGLE_EDGE, STACK_EDGE, WEBP, type Box } from '../featured/processImages';
 import type { MarkEntry, Ring, ScanEntry } from './files';
-import { placeArrows, toPath, toSmoothPath } from './geometry';
+import { placeArrows, toPath, toSmoothPath, turnInside } from './geometry';
 
 /** Raise this when a change below should give every scan new files. */
 const RECIPE = 1;
@@ -180,7 +180,8 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
     highlight = { ...placeArrows(moved, move), outlines };
     if (mark.tip) highlight.arrows[mark.image] = tipOf(mark.tip);
   } else {
-    highlight = { arrows: { [mark.image]: tipOf(mark.tip!) }, from: mark.from! };
+    const tip = tipOf(mark.tip!);
+    highlight = { arrows: { [mark.image]: tip }, from: turnInside(tip, mark.from!, scan) };
   }
   const { from, to } = window;
   return {

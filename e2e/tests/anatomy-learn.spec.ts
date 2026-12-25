@@ -194,6 +194,10 @@ test('a set stays on one scan, scrolls from structure to structure, and ends by 
     await expect(page.getByTestId('arrow')).toBeVisible();
     const { id, name } = await structureOnScreen(page);
     asked.push(id);
+    // The scroll bar has a dot for each structure
+    await expect(page.getByTestId(/^stop/)).toHaveCount(6);
+    await expect(page.getByTestId('stop next')).toHaveCount(6 - i);
+    await expect(page.getByTestId('stop wrong')).toHaveCount(i > 2 ? 1 : 0);
     // It ends on the structure's own image, further on in the same scan
     const { image } = inventedLibrary.marks.find((mark) => mark.structure === id)!;
     const from = Math.min(...inventedLibrary.marks.filter((mark) => UPPER_ABDOMEN.includes(mark.structure)).map((mark) => mark.from));

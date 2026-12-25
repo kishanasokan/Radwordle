@@ -11,7 +11,7 @@ import { compareOutline, imagesFor } from '@/scripts/anatomy/processScan'
 import { formatReport } from '@/scripts/anatomy/report'
 import { ANATOMY_AREA, uploadLibrary } from '@/scripts/anatomy/uploadLibrary'
 import { createImageStore, type ImageStore } from '@/scripts/featured/imageStore'
-import { placeArrows, toSmoothPath } from '@/scripts/anatomy/geometry'
+import { placeArrows, toSmoothPath, turnInside } from '@/scripts/anatomy/geometry'
 import type { AnatomyHighlight } from '@/types/anatomy'
 import { CONTENT, markEntry, nameEntry, scanEntry, SIZE, square, writeNames, writeScan } from '../fixtures/anatomy/anatomyFiles'
 
@@ -223,6 +223,15 @@ describe('arrows', () => {
     const bent: [number, number][] = [[150, 150], [350, 150], [350, 350], [300, 350], [300, 200], [200, 200], [200, 350], [150, 350]]
     const { arrows: { 0: tip } } = placeArrows({ 0: [bent] }, size)
     expect(tip[0] < 150 || tip[0] > 350 || tip[1] < 150 || tip[1] > 200).toBe(true)
+  })
+
+  it('turns a placed one only when its tail would be cut off', () => {
+    expect(turnInside([250, 250], [-1.41, 0], size)).toEqual([-1.41, 0])
+    const [x, y] = turnInside([20, 250], [-1.41, 0], size)
+    expect(20 + x * 69).toBeGreaterThanOrEqual(0)
+    expect(Math.hypot(x, y)).toBeCloseTo(1, 1)
+    // As little as possible
+    expect(x).toBeCloseTo(0)
   })
 
   it('stays within the picture for a structure that fills it', () => {
