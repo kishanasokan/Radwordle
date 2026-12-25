@@ -345,13 +345,14 @@ export interface GameResultOutput {
  */
 export async function submitGameResult(result: GameResultInput): Promise<GameResultOutput> {
   // Check if anyone has already solved this puzzle (won = true)
-  const { count, error: countError } = await supabase
-    .from('game_results')
-    .select('*', { count: 'exact', head: true })
+  const { data: totals, error: totalsError } = await supabase
+    .from('game_stats_by_puzzle')
+    .select('wins')
     .eq('puzzle_number', result.puzzle_number)
-    .eq('won', true);
+    .maybeSingle();
 
-  const isFirstSolver = result.won && !countError && count === 0;
+  // No row means nobody has finished this puzzle yet
+  const isFirstSolver = result.won && !totalsError && (totals?.wins ?? 0) === 0;
 
   // Insert the new game result
   const { error } = await supabase

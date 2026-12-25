@@ -184,6 +184,8 @@ const playerResults = [1, 2, 3].map((n) => ({
 /** Database functions that only read, by what they are asked. */
 const FUNCTIONS = {
   archive_systems: () => archiveSystems,
+  // Nobody has finished a daily before: tests that need earlier games answer this themselves
+  player_results: () => [],
   featured_player_results: (params) => (params.get('p_hash') === RETURNING_PLAYER ? playerResults : []),
 };
 
