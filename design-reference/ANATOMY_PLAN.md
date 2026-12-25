@@ -16,7 +16,7 @@ Status (each step's pull request ticks its own box):
 - [x] A08 Menu, filters, All structures, badges
 - [x] A09 Streak
 - [x] A10 Blitz
-- [ ] A11 Save progress
+- [x] A11 Save progress
 - [ ] A12 Friend matches, server
 - [ ] A13 Friend matches, screens
 - [ ] A14 Privacy page
@@ -281,11 +281,12 @@ Everything is new. No existing table, view or access rule changes, and nothing i
 
 ### On the device
 
-Three new keys, and no existing key is ever written:
+Four new keys, and no existing key is ever written:
 
 - `radiordle_anatomy_counts`: times seen and times right for each structure
 - `radiordle_anatomy_bests`: best Streak and best Blitz, for each filter
 - `radiordle_anatomy_settings`: last filters used and whether the highlight starts on
+- `radiordle_anatomy_synced`: what the player's other devices have. Only written with Save progress
 
 **Save progress.** Counts, badges and bests use the Google sign-in and the page that the daily already has, so there is no second account. Each device sends only its own counts, and the total is the sum of the devices. Sending twice therefore never counts anything twice. Bests use the highest. Without signing in, everything still works on that device.
 

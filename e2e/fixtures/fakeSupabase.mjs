@@ -218,7 +218,7 @@ function selectRows(rows, params) {
 /** Only opened for the first device that connects, because it takes a second or two. */
 let syncDatabase;
 async function callSync(name, req) {
-  syncDatabase ??= import('./syncDatabase.mjs').then(({ openSyncDatabase }) => openSyncDatabase());
+  syncDatabase ??= import('./syncDatabase.mjs').then(({ openSyncDatabase }) => openSyncDatabase({ withAnatomy: true }));
   const { rpc, has } = await syncDatabase;
   if (!has(name)) return { data: null, error: { code: 'PGRST202', message: `There is no function ${name}` } };
   const text = await new Response(req).text();
@@ -256,7 +256,7 @@ export function createFakeSupabase() {
 
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
     const isRead = req.method === 'GET' || req.method === 'HEAD';
-    const syncFunction = url.pathname.match(/^\/rest\/v1\/rpc\/(sync_\w+)$/)?.[1];
+    const syncFunction = url.pathname.match(/^\/rest\/v1\/rpc\/((?:sync|anatomy)_\w+)$/)?.[1];
     if (syncFunction && req.method === 'POST') {
       callSync(syncFunction, req).then(
         ({ data, error }) => (error ? reply(400, error) : reply(200, data)),

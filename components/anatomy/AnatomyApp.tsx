@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { GameStart } from '@/hooks/useAnatomyGame';
 import { useFeaturedLink } from '@/hooks/useFeaturedLink';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
@@ -8,7 +8,9 @@ import { getProgress } from '@/lib/anatomy/badges';
 import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
 import type { Session } from '@/lib/anatomy/session';
 import { getBest, getCounts, getSettings } from '@/lib/anatomy/storage';
+import { startAnatomySync, syncAnatomy } from '@/lib/anatomy/sync';
 import { START_FILTERS } from '@/lib/anatomy/systems';
+import { getSyncChanges, subscribeToSync } from '@/lib/sync/state';
 import type { NewestCase } from '@/types/featured';
 import HeaderBar from '../HeaderBar';
 import ModeButton from '../ModeButton';
@@ -39,6 +41,10 @@ export default function AnatomyApp({ source: { base, path }, newestCase }: Anato
   }, [base, path]);
   useEffect(load, [load]);
 
+  // Draws the numbers again when those of another device arrive
+  useSyncExternalStore(subscribeToSync, getSyncChanges, () => 0);
+  useEffect(startAnatomySync, []);
+
   const begin = (start: GameStart) => setScreen({ name: 'game', start, id: Date.now() });
   const toMenu = () => setScreen({ name: 'menu' });
 
@@ -49,7 +55,10 @@ export default function AnatomyApp({ source: { base, path }, newestCase }: Anato
           key={screen.id}
           library={library}
           start={screen.start}
-          onEnd={(session) => setScreen({ name: 'done', start: screen.start, session })}
+          onEnd={(session) => {
+            setScreen({ name: 'done', start: screen.start, session });
+            void syncAnatomy();
+          }}
           onQuit={toMenu}
         />
       ) : (

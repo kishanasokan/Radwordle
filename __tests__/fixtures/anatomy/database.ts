@@ -1,9 +1,4 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import { openSyncDatabase } from '../../../e2e/fixtures/syncDatabase.mjs'
-
-export const readAnatomyMigration = () =>
-  fs.readFileSync(path.resolve(__dirname, '../../../supabase/migrations/20261225120000_anatomy_tables.sql'), 'utf8').replaceAll('now()', 'public.test_now()')
+import { openSyncDatabase, readAnatomyMigration } from '../../../e2e/fixtures/syncDatabase.mjs'
 
 /** The Postgres of the sync tests, with the Anatomy migration after it. */
 export async function openAnatomyDatabase() {
