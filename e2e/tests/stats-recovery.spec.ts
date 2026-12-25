@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { getDayNumber } from '../../lib/gameLogic';
 import {
   acceptCookieConsent,
   clearAllStorage,
@@ -25,7 +26,7 @@ test.describe('Stats Recovery', () => {
 
     // Win a game to establish stats
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // Verify stats were saved
     const statsBeforeClear = await page.evaluate(() => {
@@ -83,23 +84,15 @@ test.describe('Stats Recovery', () => {
 
     // Wait for recovery notification
     const notification = page.getByText('Your statistics have been restored!');
-    // Recovery depends on having hash in cookie/IndexedDB
-    // If the hash was backed up, we should see the notification
-    try {
-      await expect(notification).toBeVisible({ timeout: 5000 });
+    await expect(notification).toBeVisible({ timeout: 5000 });
 
-      // Verify stats were restored
-      const recoveredStats = await page.evaluate(() => {
-        return JSON.parse(localStorage.getItem('radiordle_statistics') || '{}');
-      });
-      expect(recoveredStats.gamesPlayed).toBe(1);
-      expect(recoveredStats.gamesWon).toBe(1);
-    } catch {
-      // If notification doesn't appear, the hash wasn't in backup storage
-      // This is expected in some test environments. Verify the mechanism works
-      // by checking that the API was at least called.
-      console.log('Recovery notification not shown - hash may not have been backed up');
-    }
+    // Verify stats were restored
+    const recoveredStats = await page.evaluate(() => {
+      return JSON.parse(localStorage.getItem('radiordle_statistics') || '{}');
+    });
+    expect(recoveredStats.gamesPlayed).toBe(1);
+    expect(recoveredStats.gamesWon).toBe(1);
+    expect(await page.evaluate(() => localStorage.getItem('radiordle_player_hash'))).toBe(playerHash);
   });
 
   test('should show recovery notification briefly then auto-dismiss', async ({ page }) => {
@@ -135,15 +128,10 @@ test.describe('Stats Recovery', () => {
 
     // Look for recovery notification
     const notification = page.getByText('Your statistics have been restored!');
-    try {
-      await expect(notification).toBeVisible({ timeout: 5000 });
+    await expect(notification).toBeVisible({ timeout: 5000 });
 
-      // Notification should auto-dismiss after 4 seconds
-      await expect(notification).not.toBeVisible({ timeout: 6000 });
-    } catch {
-      // Recovery may not trigger if IndexedDB check doesn't find the hash
-      console.log('Recovery notification not triggered - expected in some environments');
-    }
+    // Notification should auto-dismiss after 4 seconds
+    await expect(notification).not.toBeVisible({ timeout: 6000 });
   });
 
   test('should not attempt recovery when stats already exist', async ({ page }) => {
@@ -191,3 +179,60 @@ test.describe('Stats Recovery', () => {
     expect(recoveryCalled).toBe(false);
   });
 });
+
+// Whichever page a player opens first after the loss. The game pages also need the player's ID
+for (const path of ['/', '/archive/3', '/archive', '/about', '/featured']) {
+  test(`stats come back when ${path} is opened first`, async ({ page, context, baseURL }) => {
+    const lookups = await loseEverythingButTheCookie(page);
+    await context.addCookies([{ name: 'radiordle_pid', value: 'cleared-player', url: baseURL }]);
+    await page.goto(path);
+    await expect(page.getByText('Your statistics have been restored!')).toBeVisible();
+    expect(await savedStats(page)).toEqual(LOST_STATS);
+    expect(await page.evaluate(() => localStorage.getItem('radiordle_player_hash'))).toBe('cleared-player');
+
+    await page.goto('/about');
+    await page.goto(path, { waitUntil: 'networkidle' });
+    expect(lookups).toEqual(['cleared-player']);
+  });
+}
+
+test('a daily won before the lost stats arrive is added to them', async ({ page, context, baseURL }) => {
+  const today = getDayNumber();
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => (answer = resolve));
+  await loseEverythingButTheCookie(page, asked);
+  await context.addCookies([{ name: 'radiordle_pid', value: 'cleared-player', url: baseURL }]);
+  await page.goto('/');
+  await acceptCookieConsent(page);
+  await waitForGameLoad(page);
+  await submitGuess(page, await extractCorrectAnswer(page));
+  const results = page.getByRole('dialog', { name: 'Game results' });
+  await expect(results).toBeVisible();
+  expect(await savedStats(page)).toMatchObject({ gamesPlayed: 1, currentStreak: 1 });
+
+  answer();
+  await expect.poll(() => savedStats(page)).toMatchObject({
+    gamesPlayed: 41, gamesWon: 40, currentStreak: 18, maxStreak: 22, guessDistribution: { 1: 11, 2: 29 }, lastPlayedDay: today,
+  });
+  // The open page shows them too
+  await results.getByRole('button', { name: 'Close' }).click();
+  await page.locator('button:has-text("Stats"):visible').first().click();
+  const played = page.getByRole('dialog', { name: 'Your statistics' }).getByText('Played', { exact: true });
+  await expect(played.locator('xpath=preceding-sibling::*[1]')).toHaveText('41');
+});
+
+const LOST_STATS = {
+  gamesPlayed: 40, gamesWon: 39, currentStreak: 17, maxStreak: 22, guessDistribution: { 1: 10, 2: 29 }, lastPlayedDay: 300,
+};
+const savedStats = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('radiordle_statistics') ?? 'null'));
+
+/** The server still has the player's stats. Returns the IDs it was asked for. */
+async function loseEverythingButTheCookie(page: Page, beforeAnswer?: Promise<void>): Promise<string[]> {
+  const lookups: string[] = [];
+  await page.route('**/api/player-stats*', async (route) => {
+    lookups.push(new URL(route.request().url()).searchParams.get('hash')!);
+    await beforeAnswer;
+    await route.fulfill({ json: { ...LOST_STATS, gameStates: [] } });
+  });
+  return lookups;
+}

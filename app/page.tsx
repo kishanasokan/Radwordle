@@ -1,4 +1,5 @@
 import { getTodaysPuzzle, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
+import { getCaseIntro, getNewestCase } from '@/lib/featured';
 import { getDayNumber } from '@/lib/gameLogic';
 import GamePage from '@/components/GamePage';
 
@@ -47,6 +48,8 @@ export default async function Home() {
     );
   }
 
+  const [newestCase, caseIntro] = await Promise.all([getNewestCase(), getCaseIntro()]);
+
   return (
     <GamePage
       puzzle={puzzle!}
@@ -54,6 +57,8 @@ export default async function Home() {
       conditions={conditions!}
       dayNumber={dayNumber!}
       isArchive={false}
+      newestCase={newestCase}
+      caseIntro={caseIntro}
     />
   );
 }

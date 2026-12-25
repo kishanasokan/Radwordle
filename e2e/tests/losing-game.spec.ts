@@ -35,7 +35,7 @@ test.describe('Losing Game Flow', () => {
     }
 
     // Verify Game Over modal appears
-    await expect(page.getByText('Game Over').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('😔 Game Over')).toBeVisible({ timeout: 3000 });
 
     // Verify correct answer is shown
     await expect(page.getByText('The correct answer was').first()).toBeVisible();
@@ -49,8 +49,9 @@ test.describe('Losing Game Flow', () => {
 
     const correctAnswer = await extractCorrectAnswer(page);
 
-    // Initially no hints visible — hint cards use rounded-xl with border
-    const hintContainers = page.locator('.rounded-xl.border.border-white\\/10');
+    // Initially no hints visible — the bubbles that will hold them are empty
+    const hintContainers = page.getByRole('listitem').filter({ hasText: 'Invented hint' });
+    await expect(hintContainers).toHaveCount(0);
 
     // Make incorrect guesses and verify hints appear
     for (let i = 0; i < 4; i++) {
@@ -66,7 +67,7 @@ test.describe('Losing Game Flow', () => {
     await makeIncorrectGuess(page, SEARCH_TERMS[4], correctAnswer);
 
     // Game should be over - modal appears
-    await expect(page.getByText('Game Over').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('😔 Game Over')).toBeVisible({ timeout: 3000 });
   });
 
   test('should not allow more guesses after game over', async ({ page }) => {
@@ -82,14 +83,14 @@ test.describe('Losing Game Flow', () => {
     }
 
     // Close the game over modal
-    await expect(page.getByText('Game Over').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('😔 Game Over')).toBeVisible({ timeout: 3000 });
     await page.getByRole('button', { name: 'Close' }).first().click();
 
     // The input field should no longer be visible (game complete state)
     await expect(page.getByPlaceholder('Diagnosis...').first()).not.toBeVisible();
 
-    // Instead, "Game Over" message and "View Results" button should show
-    await expect(page.getByText('Game Over. The answer was:').first()).toBeVisible();
+    // Instead, the answer and "View Results" button should show
+    await expect(page.getByText(`The answer was ${correctAnswer}.`)).toBeVisible();
     await expect(page.getByRole('button', { name: 'View Results' }).first()).toBeVisible();
   });
 
@@ -106,7 +107,7 @@ test.describe('Losing Game Flow', () => {
     }
 
     // Modal should be visible with stats
-    await expect(page.getByText('Game Over').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('😔 Game Over')).toBeVisible({ timeout: 3000 });
 
     const modal = page.locator('[data-testid="results-modal"]');
 

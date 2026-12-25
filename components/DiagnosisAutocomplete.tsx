@@ -1,50 +1,27 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { Send } from 'lucide-react';
+import { useState, useEffect, useId, useRef, useMemo, useCallback } from 'react';
+import { useSound } from '@/hooks/useSound';
 import { Condition } from '@/lib/supabase';
+import Button from './ui/Button';
+import Panel from './ui/Panel';
 
 interface DiagnosisAutocompleteProps {
   conditions: Condition[];
   onSubmit: (diagnosis: string) => void;
   onDropdownStateChange: (isOpen: boolean) => void;
   previousGuesses?: string[];
-  isMobile?: boolean;
   disabled?: boolean;
-  /** When provided, shows the "Guess N / total" label inside the input pill. */
+  /** When provided, shows the "Guess N / total" label above the bar. */
   current?: number;
   total?: number;
 }
-
-// Amber Submit gradient — shares the AccentButton token wiring.
-const ACCENT_STYLE = {
-  background: 'linear-gradient(to bottom, var(--color-accent-light), var(--color-accent))',
-  boxShadow: '0 4px 14px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4)',
-};
-
-// Input pill — a themed off-white field (cool white that sits in the navy
-// theme). Kept near-opaque with no backdrop-filter: it reads as a clean light
-// bar either way, and dropping the live blur makes the fixed mobile bar much
-// cheaper to scroll past. The border color is driven by the error state.
-const PILL_STYLE = {
-  background: 'linear-gradient(to bottom, rgba(255, 255, 255, 0.97), rgba(231, 237, 248, 0.95))',
-  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7)',
-};
-
-// Dark glass dropdown panel.
-const DROPDOWN_STYLE = {
-  background: 'rgba(17, 27, 52, 0.92)',
-  backdropFilter: 'var(--glass-blur)',
-  WebkitBackdropFilter: 'var(--glass-blur)',
-  border: '1px solid rgba(255, 255, 255, 0.14)',
-};
 
 export default function DiagnosisAutocomplete({
   conditions,
   onSubmit,
   onDropdownStateChange,
   previousGuesses = [],
-  isMobile = false,
   disabled = false,
   current,
   total,
@@ -56,6 +33,8 @@ export default function DiagnosisAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const { play } = useSound();
 
   // Create a Map of normalized condition names to original names for O(1) lookup
   const conditionNameMap = useMemo(() => {
@@ -113,6 +92,7 @@ export default function DiagnosisAutocomplete({
       return;
     }
 
+    play('tap');
     setInputValue(conditionName);
     setIsOpen(false);
     setSelectedIndex(-1);
@@ -125,6 +105,8 @@ export default function DiagnosisAutocomplete({
       if (e.key === 'Enter') {
         e.preventDefault();
         handleSubmit();
+      } else if (e.key === 'Escape') {
+        setIsOpen(false);
       }
       return;
     }
@@ -182,19 +164,10 @@ export default function DiagnosisAutocomplete({
     }
   }, [selectedIndex]);
 
-  // Notify parent component when dropdown state changes and scroll into view
+  // Notify parent component when dropdown state changes
   useEffect(() => {
-    const isDropdownVisible = isOpen && filteredConditions.length > 0;
-    onDropdownStateChange(isDropdownVisible);
-
-    // When dropdown opens, scroll to ensure dropdown options are visible (desktop only)
-    if (isDropdownVisible && dropdownRef.current && !isMobile) {
-      // Small delay to allow the dropdown to render and parent padding to be applied
-      setTimeout(() => {
-        dropdownRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 100);
-    }
-  }, [isOpen, filteredConditions.length, onDropdownStateChange, isMobile]);
+    onDropdownStateChange(isOpen && filteredConditions.length > 0);
+  }, [isOpen, filteredConditions.length, onDropdownStateChange]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -242,130 +215,86 @@ export default function DiagnosisAutocomplete({
   };
 
   const showLabel = current != null && total != null;
+  const errorId = `${id}-error`;
+  const inputProps = {
+    id: `${id}-input`,
+    type: 'text',
+    value: inputValue,
+    onChange: handleInputChange,
+    onKeyDown: handleKeyDown,
+    disabled,
+    placeholder: disabled ? 'Accept notice to play' : 'Diagnosis...',
+    'aria-invalid': !!validationError,
+    'aria-describedby': validationError ? errorId : undefined,
+    autoComplete: 'off',
+  };
 
-  return (
-    <div ref={containerRef} className="w-full max-w-2xl mx-auto relative z-50">
-      {/* Positioning context: dropdown anchors to the pill only, not the error row */}
-      <div className="relative">
-        {/* Dropdown menu — appears above on mobile, below on desktop */}
-        {isOpen && filteredConditions.length > 0 && (
-          <div
-            className={`absolute left-0 right-0 z-50 overflow-hidden rounded-2xl shadow-2xl ${
-              isMobile ? 'bottom-full mb-2.5' : 'top-full mt-2.5'
-            }`}
-            style={DROPDOWN_STYLE}
-          >
-            <div
-              ref={dropdownRef}
-              className="overflow-y-auto"
-              style={{ maxHeight: isMobile ? 220 : 256 }}
+  // The list opens upward: above the "Guess N / 5" line, where errors show too. On phones it covers
+  // that line, and all of it is at most 45% of what the keyboard leaves, so the picture stays in sight.
+  const position =
+    'absolute left-0 right-0 bottom-[60px] sm:bottom-full sm:mb-1.5 z-50 ' +
+    'max-sm:max-h-[min(300px,var(--visible-height,var(--full-vh))*0.45)] max-sm:overflow-y-auto max-sm:overscroll-contain';
+  const dropdown = isOpen && filteredConditions.length > 0 && (
+    <Panel floating className={`overflow-hidden ${position}`}>
+      <div ref={dropdownRef} className="overflow-y-auto sm:max-h-[280px] p-1.5">
+        {filteredConditions.map((condition, index) => {
+          const isDisabled = isPreviouslyGuessed(condition.name);
+
+          return (
+            <button
+              key={condition.id}
+              onClick={() => handleSelectOption(condition.name)}
+              disabled={isDisabled}
+              className={`w-full min-h-11 px-3 py-2 rounded-[10px] text-left text-[15px] sm:text-[16px] leading-snug focus-visible:-outline-offset-2 ${
+                isDisabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-white/5'
+              } ${index === selectedIndex && !isDisabled ? 'bg-white/10' : ''}`}
             >
-              {filteredConditions.map((condition, index) => {
-                const isDisabled = isPreviouslyGuessed(condition.name);
-
-                return (
-                  <button
-                    key={condition.id}
-                    onClick={() => handleSelectOption(condition.name)}
-                    disabled={isDisabled}
-                    className={`w-full text-left font-baloo-2 transition-colors border-b border-white/[0.06] last:border-b-0 ${
-                      isMobile ? 'px-[18px] py-[11px] text-[15px]' : 'px-5 py-3 text-base'
-                    } ${
-                      isDisabled ? 'cursor-not-allowed' : 'hover:bg-white/5'
-                    } ${index === selectedIndex && !isDisabled ? 'bg-white/10' : ''}`}
-                  >
-                    <div className={`font-medium ${isDisabled ? 'text-white/30' : 'text-white/90'}`}>
-                      {condition.name}
-                      {isDisabled && (
-                        <span className="ml-2 text-xs opacity-70">(Previously selected)</span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Result count indicator */}
-            {filteredConditions.length === 40 && (
-              <div className="px-4 py-2 text-center text-xs text-white/45 font-baloo-2 border-t border-white/10 bg-black/20">
-                Showing first 40 results. Type more to narrow down.
+              <div className={`font-medium ${isDisabled ? 'text-dim' : 'text-white/90'}`}>
+                {condition.name}
+                {isDisabled && (
+                  <span className="ml-2 text-xs opacity-70">(Previously selected)</span>
+                )}
               </div>
-            )}
-          </div>
-        )}
-
-        {/* Glass input pill: label · divider · input · Submit */}
-        <div
-          className={`flex items-center w-full rounded-2xl border ${
-            validationError ? 'border-[rgba(196,115,107,0.85)]' : 'border-[rgba(148,163,190,0.45)]'
-          } ${isMobile ? 'gap-2.5 pl-3.5 pr-[7px] py-[7px]' : 'gap-3.5 pl-[18px] pr-2 py-2'}`}
-          style={PILL_STYLE}
-        >
-          {showLabel && (
-            <>
-              <p className="font-baloo-2 uppercase select-none flex-shrink-0 font-bold tracking-[0.1em] text-slate-500 text-[11px] sm:text-xs">
-                Guess {current} / {total}
-              </p>
-              <span
-                className="flex-shrink-0 w-px bg-slate-400/40"
-                style={{ height: isMobile ? 22 : 26 }}
-                aria-hidden="true"
-              />
-            </>
-          )}
-
-          <input
-            ref={inputRef}
-            type="text"
-            value={inputValue}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            disabled={disabled}
-            placeholder={disabled ? 'Accept notice to play' : 'Diagnosis...'}
-            aria-invalid={!!validationError}
-            aria-describedby={validationError ? 'diagnosis-error' : undefined}
-            className={`flex-1 min-w-0 bg-transparent outline-none font-baloo-2 font-medium text-slate-800 placeholder-slate-400 ${
-              isMobile ? 'text-base' : 'text-lg'
-            }`}
-            autoComplete="off"
-          />
-
-          <button
-            onClick={handleSubmit}
-            disabled={disabled}
-            className={`flex items-center gap-2 font-baloo-2 font-bold flex-shrink-0 rounded-xl transition-transform active:scale-95 ${
-              isMobile ? 'px-4 py-[9px] text-[15px]' : 'px-[22px] py-[11px] text-[17px]'
-            } ${disabled ? 'bg-gray-500 text-gray-300 cursor-not-allowed' : 'text-black'}`}
-            style={disabled ? undefined : ACCENT_STYLE}
-          >
-            Submit
-            <Send size={isMobile ? 16 : 18} />
-          </button>
-        </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Validation error message */}
-      {validationError && (
-        <div
-          id="diagnosis-error"
-          role="alert"
-          className="mt-2 px-3 py-2 rounded-lg text-[13px] font-baloo-2 flex items-center gap-2 text-[#ffd9d4] border border-[rgba(196,115,107,0.45)] bg-[rgba(196,115,107,0.18)]"
-        >
-          <svg
-            className="w-4 h-4 flex-shrink-0"
-            fill="currentColor"
-            viewBox="0 0 20 20"
-            aria-hidden="true"
-          >
-            <path
-              fillRule="evenodd"
-              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-              clipRule="evenodd"
-            />
-          </svg>
-          {validationError}
+      {/* Result count indicator */}
+      {filteredConditions.length === 40 && (
+        <div className="px-4 py-2 text-center text-xs text-muted border-t-2 border-line">
+          Showing first 40 results. Type more to narrow down.
         </div>
       )}
+    </Panel>
+  );
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div className="flex items-baseline justify-between gap-3 mb-1.5 text-[13px] leading-4 sm:text-[14px] sm:leading-[1.2] font-semibold text-muted">
+        <label htmlFor={inputProps.id}>{showLabel && `Guess ${current} / ${total}`}</label>
+        {validationError && (
+          <span id={errorId} role="alert" className="text-right text-[#ffb4a8]">
+            {validationError}
+          </span>
+        )}
+      </div>
+      {dropdown}
+      {isOpen && filteredConditions.length === 0 && !validationError && (
+        <Panel floating className={`px-[18px] py-3 text-[15px] text-muted ${position}`}>
+          No matching diagnosis
+        </Panel>
+      )}
+      <div className="flex items-center gap-2 h-[54px] pl-4 pr-[3px] sm:h-[60px] sm:pl-5 sm:pr-1.5 rounded-2xl bg-[#f3f6fc] outline-amber has-[input:focus-visible]:outline-3">
+        <input
+          ref={inputRef}
+          {...inputProps}
+          className="flex-1 min-w-0 h-full bg-transparent outline-none text-[16px] sm:text-[18px] font-medium text-ground placeholder:text-slate-500"
+        />
+        <Button onClick={handleSubmit} disabled={disabled}>
+          <span className="text-[16px] sm:px-2 sm:text-[18px] font-extrabold">Submit</span>
+        </Button>
+      </div>
     </div>
   );
 }

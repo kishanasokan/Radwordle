@@ -12,11 +12,22 @@ RadWordle is a medical diagnosis guessing game where players identify radiologic
 cd radwordle              # Main application directory
 pnpm install              # Install dependencies
 pnpm dev                  # Start development server (http://localhost:3000)
+pnpm dev:fake             # The same, on made-up data: no database, no keys, nothing saved
+pnpm dev:phone            # The same, for a phone on the same Wi-Fi. Prints the address to open
+pnpm dev:google           # dev:fake with the real Google sign-in, set up in .env.local
 pnpm build                # Production build
 pnpm lint                 # Run ESLint
 pnpm test                 # Run all tests (vitest)
 pnpm test:watch           # Run tests in watch mode
 pnpm test:coverage        # Run tests with coverage report
+pnpm speed                # Compare the daily game's speed with main, about ten minutes
+pnpm featured:check all   # Check the local Featured Case files (W01 or c037 for one case). Reads only
+pnpm featured:upload W01     # Upload images to R2 and save the case as a draft (W01, c037 or all)
+pnpm featured:schedule --start 2027-01-03   # Give uploaded cases their Sundays
+pnpm featured:unschedule W05 # Back to draft, before its Sunday only
+pnpm featured:status         # The next 8 Sundays
+pnpm archive:systems check   # Compare organ_systems.csv with the database (load saves it)
+                             # These five use a local database. --live is for Kishan's launch steps only (plan C17)
 ```
 
 ## Architecture
@@ -34,11 +45,39 @@ pnpm test:coverage        # Run tests with coverage report
 - `lib/playerIdentity.ts` - Player hash management with 3-way redundant storage (localStorage/cookie/IndexedDB)
 - `lib/statsCalculation.ts` - Stats calculation from game results (streaks, distribution) — extracted from player-stats API route
 - `lib/statsRecovery.ts` - Stats recovery from server when localStorage cleared
-- `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection, results modal
+- `lib/featuredRecovery.ts`, `app/api/featured-stats/` - The same for finished Featured Cases, on its own keys. `lib/rateLimit.ts` limits how often a visitor can use a server route
+- `app/fonts/` - Inter and Baloo 2, stored here with their licences, and the letters of the Google button in Google Sans. Don't use `next/font/google`: it makes builds fail at random
+- `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
+- `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics. Once a Featured Case is out, the popup has a switch to its stats
+- `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
+- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button and the results card's link, both with a dot until the case is finished. Without a released case none of it shows
+- `hooks/useWipeLink.tsx` - The circle that covers the page on the way, purple to the Featured Case and navy back. Its cover is outside React, so it starts at the tap and stays while one page replaces the other. Only its scale and opacity may change, or phones lag
+- `hooks/useFeaturedPrompts.ts`, `components/featured/FeaturedPopup.tsx`, `PreviewStrip.tsx` - The popups that tell daily players about the Featured Case: the weekly reminder on arrival, and the one about the Featured Case itself after they close today's results. The Stats popup can turn the reminders off and on. The hook has every rule about who sees one and when. `getCaseIntro()` in `lib/featured.ts` gives them only what is open from the start
+- `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
+- `components/GuessBubbles.tsx` - The five guesses, each with the hint it was made from. Under 1024px the ones not reached yet are left out, and phones have no blank ones at all. Phones also leave out the guesses and the first bubble, to give the hints room. Screen readers still get them
+- `hooks/usePhoneKeyboard.ts` - Fits the phone game to what the on-screen keyboard leaves, so the picture and guess bar stay on screen. Needed on iPhones before Safari 27.3
+- `components/PageBackground.tsx` - The light scan layer at the sides of the desktop game pages, for the daily and the Featured Case
+- `components/PhoneScan.tsx` - The daily's scan layer on phones: rulers, R and L in the margins, and a CT table in the space the hints leave free
 - `components/DiagnosisAutocomplete.tsx` - Searchable dropdown for condition selection with keyboard navigation
-- `components/ArchiveBrowser.tsx` - Scrollable list of past puzzles with completion status
-- `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, shows toast on success
+- `components/ArchiveBrowser.tsx`, `components/archive/`, `lib/archive.ts` - The archive: every past daily and Featured Case with how the player did. A list of weeks under 1024px, a sidebar and two months from there. It only reads what is saved
+- `components/StatsRecoveryProvider.tsx` - Auto-recovery on page load, for the daily and the Featured Case. Shows toast on success
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
+- `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
+- `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
+- `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx`, `SystemList.tsx` - Random puzzles and organ systems in the archive (`SystemList` is the one for phones). A system is a hint, so the list is fetched in the browser, never on the server, and no day names its own
+- `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
+- `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
+- `hooks/useFeaturedGame.ts` - The Featured Case's guessing rules: 6 guesses, and stages that open after wrong ones. Picks up a saved game, saves each guess at once, and sends a finished game once. Shares only `checkAnswer` and the player hash with the daily game
+- `lib/featuredStorage.ts` - What the device keeps about the Featured Case, and how its stats and weekly streak are worked out from the saved cases
+- `lib/sync/combine.ts` - Every rule for combining a player's progress from several devices (plan §9.3). Only calculates: no storage, no network
+- `components/SyncProvider.tsx`, `hooks/useSyncedGame.ts`, `lib/sync/client.ts`, `connect.ts`, `state.ts`, `playLog.ts`, `deviceGames.ts` - Sync on the device (plan §9.6). It sends finished games and guesses and adds what other devices played. `deviceGames.ts` is the only sync code that writes a game day. `lostGames.ts` finds games that a cleared browser had finished but not sent. A cookie that pages can read, `radiordle_connected`, tells it that it was synced
+- `app/sync/`, `components/sync/`, `lib/sync/manage.ts`, `hooks/useConnection.ts` - The Save progress page (plan §9.7): sign in with Google, combine, add or remove an account, remove a device, stop syncing, download, delete. It exists only while sync is on. The header leads to it: Save progress until this device is synced, then a small Sync status button. Try it with `pnpm dev:fake`, also with a phone (`pnpm dev:phone`)
+- `lib/sync/server/google.ts`, `app/api/sync/google/` - Google sign-in, the only way to sync (plan §9.1, §9.5). `next.config.ts` refuses to build with sync on and a setting missing. Locally, `e2e/fixtures/fakeGoogle.mjs` stands in for Google
+- `lib/sync/display.ts`, `hooks/useDisplayStatistics.ts` - The numbers to show: this device's own, or those of all the player's devices while it is connected. Anything that shows stats reads them here, and not from `getStatistics()`
+- `app/api/sync/`, `lib/sync/server/`, `lib/sync/saved.ts` - The server side of sync (plan §9.4, §9.5). Every route answers 503 unless `NEXT_PUBLIC_SYNC_ENABLED` is `true`. `keys.ts` makes tokens and hashes, `database.ts` is the only way to the `sync_*` functions, `route.ts` has the rules for every route. Never log a token or request body
+- `components/featured/FeaturedGame.tsx` - The Featured Case page, with `ClueList`, `GuessBar`, and `PicturePath` or from 1024px `StudyRow`. `app/featured/renderCase.tsx` loads the case for `/featured` and `/featured/[n]`. `FeaturedResultsModal` is its results card, with `GuessPath` and `NextCaseCountdown`. `lib/share.ts` has its share text
+- `components/featured/LabPanel.tsx`, `lib/labs.ts` - The Featured Case lab results card, and how a result is read as low, normal or high. Try it at `/dev/labs` in development
+- `components/PrivacyPolicyContent.tsx` - The one copy of the privacy policy, for `/privacy` and the About popup. Update it in any change to what is saved, sent or shared
 
 ### Puzzle Scheduling System
 
@@ -69,7 +108,7 @@ The game uses a schedule-based puzzle selection system instead of modulo calcula
 
 ### Archive Feature
 
-- URL: `/archive` - Browse all past puzzles
+- URL: `/archive` - Browse all past puzzles and Featured Cases. The filter, the chosen months and the chosen organ system last until the site is reloaded, and aren't saved
 - URL: `/archive/[day]` - Play specific day's puzzle
 - Archive games use separate statistics (no streak tracking)
 - Per-day localStorage keys: `radiordle_game_day_0`, `radiordle_game_day_1`, etc.
@@ -80,6 +119,15 @@ Required in `.env.local`:
 ```
 NEXT_PUBLIC_SUPABASE_URL=<supabase-url>
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key>
+```
+
+For sync, which is off without them:
+```
+NEXT_PUBLIC_SYNC_ENABLED=true
+# Needed as soon as it is on. All three are server only
+SYNC_PEPPER=<at least 32 random characters. Changing it breaks every sign-in and connection>
+GOOGLE_CLIENT_ID=<from Google Cloud>
+GOOGLE_CLIENT_SECRET=<from Google Cloud>
 ```
 
 Note: `NEXT_PUBLIC_GAME_EPOCH` is no longer used. The epoch is hardcoded in `lib/gameLogic.ts`.
@@ -187,7 +235,7 @@ When a game ends (win or loss), `GameClient.tsx` calls `submitGameResult()` with
 
 ### Global Stats Functions (`lib/supabase.ts`)
 
-- `getGlobalStats()` - Fetches overall stats and guess distribution from views
+- `getGlobalStats()` - Fetches the overall guess distribution. Doesn't use `game_stats_overall`, which often passes the 3 second request limit
 - `calculatePercentileBeat()` - Compares user's avg guesses to global distribution, returns percentage of players beaten
 
 ### StatsModal "How You Compare" Section
@@ -212,24 +260,24 @@ Each guess is evaluated and returns one of three results:
    - Common medical terms filtered out: of, the, a, an, with, disease, syndrome, disorder, condition, injury
 3. **`incorrect`** - No match
 
-### Color Feedback System (`components/GamePage.tsx`)
+### Color Feedback System (`components/GuessBubbles.tsx`, `components/GamePage.tsx`)
 
 **Hint Colors** - Each hint is colored based on the *next* guess after it was revealed:
 - Green (`#407763`) - Next guess was correct
 - Yellow (`#f6d656`) - Next guess was partial match
 - Red (`#9e4a4a`) - Next guess was incorrect
-- Blue (`#6b89b8`) - No next guess yet (default)
+- Navy with an amber border - No next guess yet (default)
 
-**Image Border** - The image gets a colored border/glow based on the *first* guess:
+**Image Border** - The image gets a colored border based on the *first* guess:
 - The first guess is made with only the image as context (no hints yet)
 - Border reflects how helpful the image alone was for diagnosis
 - Same color scheme: green (correct), yellow (partial), red (incorrect)
-- No border until first guess is made
+- A plain navy border until the first guess is made
 
 ### Game Flow
 
 1. Player sees image only, makes first guess
-2. If wrong, first hint reveals → hint stays blue until next guess
+2. If wrong, first hint reveals → hint keeps its default color until next guess
 3. Each subsequent wrong guess reveals another hint
 4. Previous hint gets colored based on the guess that followed it
 5. Maximum 5 guesses, 4 hints total
@@ -250,21 +298,61 @@ Each guess is evaluated and returns one of three results:
 ```
 __tests__/
   setup.ts                              # Global setup (jest-dom matchers, scrollIntoView polyfill)
+  statsGuard.test.tsx                   # Players' existing data must not change (see below)
+  fixtures/
+    playerData.ts                       # A long-time player's saved data, for both stats guards
+    sync/                               # A real Postgres with the sync migration, a stand-in for Google, made-up players and their browsers. site.ts runs the site's code in them
   unit/
     gameLogic.test.ts                   # checkAnswer, getDayNumber, dayNumberToDate
     supabase.pure.test.ts              # getHintsFromPuzzle, calculatePercentileBeat
     statsCalculation.test.ts           # calculateStatsFromResults (extracted from API route)
+    checkMigrations.test.ts            # scripts/check-migrations.mjs
+    featuredPuzzles.test.ts            # scripts/featured: reading and checking the puzzle files
+    organSystems.test.ts               # scripts/archive: the organ system list
+    viewer.test.ts                     # Image viewer: moving, zooming, download order
+    useFeaturedGame.test.ts            # Featured Case: winning, losing, repeats, stages, coming back, sending the result
+    featuredStorage.test.ts            # Featured Case: saved games, stats and the weekly streak
+    useFeaturedPrompts.test.ts         # Featured Case popups: who sees one, when, and what is remembered
+    archive.test.ts                    # Archive calendar: dates, weeks, months
+    archiveSystems.test.ts             # Archive: loading the organ systems, which days are left to pick
+    labs.test.ts                       # Lab results: low, normal or high, ranges, units
+    studyNames.test.ts                 # Featured Case: short names such as CT, MR and Slide
+    syncCombine.test.ts                # Combining devices: the plan's examples and each rule
+    syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
+    syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
+    useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
+    syncServer.test.ts                 # Sync: keys, device names, reading what a device sent
+    syncGoogle.test.ts                 # Google sign-in: what the site sends, which answers it refuses, shortened addresses
   integration/
     localStorage.test.ts              # All localStorage functions
+    statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
+    featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
+    syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
+    syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock, cleared by Safari
+    syncDevice.generated.test.ts      # Made-up players with the site's own code on each device: every game counts once
+    syncFirstTime.generated.test.ts   # Players with games who continue with Google: the same numbers and data as a twin who never does
+    syncPlayers.generated.test.ts     # Made-up players on several devices through the sync routes: nothing is lost
     api/
       feedback.test.ts                 # POST /api/feedback
       player-stats.test.ts             # GET /api/player-stats
+      featured-stats.test.ts           # GET /api/featured-stats
       set-player-id.test.ts            # POST/GET /api/set-player-id
+      sync.test.ts                     # Every route under /api/sync
+      syncGoogle.test.ts               # The Google routes: every way a sign-in can fail, a second account, combining, nothing readable kept
   component/
     DiagnosisAutocomplete.test.tsx     # Filtering, keyboard nav, validation
-    GameClient.test.tsx                # Guess flow, win/loss, persistence
-    ArchiveBrowser.test.tsx            # Day list, status badges
+    GameClient.test.tsx                # Guess flow, win/loss, persistence, sounds, results timing
+    GuessBubbles.test.tsx              # What each of the five bubbles shows
+    ArchiveBrowser.test.tsx            # Weeks, months, sidebar, filter, no cases yet
+    ArchiveSystems.test.tsx            # The archive's random puzzle button and organ systems
     CookieConsent.test.tsx             # Consent flow
+    LabPanel.test.tsx                  # Lab results card
+    SavePage.test.tsx                  # The Save progress page: every step, every failure, focus
+    ResultsModal.test.tsx              # Results card and stats popup: numbers, Featured Case switch, Learn More, share text, links
+    featuredLink.test.tsx              # The links between the daily and the Featured Case: name, dot, both wipes, prefetching
+    ClueList.test.tsx                  # Featured Case clues: order, guesses, empty stages
+    FeaturedPopup.test.tsx             # Featured Case popups: wording, buttons, the moving strip
+    FeaturedResultsModal.test.tsx      # Featured Case results card: numbers, path of stages, share text, credits, countdown
 ```
 
 ### Config
@@ -278,6 +366,7 @@ __tests__/
 | Dependency | Mock approach |
 |---|---|
 | **Supabase** | `vi.mock('@supabase/supabase-js')` with chainable `.from().select()` |
+| **Sync database** | `openDatabase()` in `fixtures/sync/database.ts`: PGlite, a real Postgres inside the test, with the real migration |
 | **localStorage** | jsdom's built-in `localStorage` with `clear()` in `beforeEach` |
 | **Environment vars** | `vi.hoisted()` to set `process.env` before module-level Supabase client init |
 | **Next.js Image/Link** | Simple HTML element mocks |
@@ -286,18 +375,25 @@ __tests__/
 ### Key Testing Notes
 
 - **`vi.hoisted()`** is required for setting env vars and declaring mock variables — `vi.mock()` factories are hoisted above `const` declarations
-- **GameClient renders dual layouts** (desktop + mobile) — use `getAllBy*` queries and index `[0]` for the desktop input
 - **jsdom lacks `scrollIntoView`** — polyfilled as a no-op in `setup.ts`
 - **`lib/statsCalculation.ts`** was extracted from `app/api/player-stats/route.ts` to enable unit testing of streak/distribution calculation
 
+### Stats Guard
+
+`__tests__/statsGuard.test.tsx` and `e2e/tests/stats-guard.spec.ts` seed a long-time player's data, use the whole site, and compare every existing key byte for byte. The expected values are what the live site does today. If a guard fails, fix the change, not the expected values.
+
 ### CI Pipeline
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every PR:
-- **Lint & Type Check** — `pnpm lint` + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (154 tests across 11 files)
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
+- **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
+- **Tests** — `pnpm test` (1220 tests across 57 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
+
+### Speed Check
+
+`pnpm speed` (`scripts/speed/`) builds this folder and `origin/main`, serves both on the same made-up puzzle, and checks the limits of plan §11.10, D08: downloads, JavaScript, layout shift, how soon a guess shows its result on a slowed-down processor, and Lighthouse. It isn't part of CI, because timings need a quiet machine. Run it after a change to the daily page. `--only downloads`, `--only games` and `--only lighthouse` run one part.
 
 ### E2E Tests (Playwright)
 
@@ -307,34 +403,58 @@ pnpm e2e:headed           # Run E2E tests with browser visible
 pnpm e2e:ui               # Open Playwright's interactive UI
 ```
 
-**Stack**: Playwright with Chromium, tests against running dev server.
+**Stack**: Playwright with Chromium, tests against a dev server on made-up data.
 
-**Config**: `playwright.config.ts` — auto-starts `pnpm dev`, runs on `http://localhost:3000`.
+**Config**: `playwright.config.ts` — auto-starts `pnpm dev:fake` on `http://localhost:3000`. Stop your own dev server first: the tests refuse to use one that is already running, because it may be connected to the live database.
 
-**Test Structure** (55 tests across 10 files):
+**Test Structure** (259 tests across 32 files):
 ```
 e2e/
   fixtures/
     helpers.ts                        # Shared utilities, selectors, mocks
+    fakeSupabase.mjs                  # Stands in for Supabase with invented puzzles
+    syncDatabase.mjs                  # The Postgres for sync, also used by the unit tests
+    syncDevices.ts                    # A laptop and a phone, and syncing them on the Save progress page
+    globalTeardown.ts                 # Fails the run on a forbidden write or an outside address
+    productionSite.ts                 # Builds and serves the site for page-speed.spec.ts
   tests/
+    stats-guard.spec.ts              # Players' existing data must not change, desktop and phone
+    page-speed.spec.ts               # What a visit downloads, on a production build
     first-time-user.spec.ts          # Cookie consent, full game flow, persistence
+    daily-desktop.spec.ts            # The daily page from 640px: wins, loss, refreshes, nothing moves, window sizes
+    daily-phone.spec.ts              # The daily page on phones: full games, no blank bubbles, keyboard open and closed
     losing-game.spec.ts              # 5 incorrect guesses, hints, game over
     archive-mode.spec.ts             # Archive browsing, separate stats, WON badge
+    archive-page.spec.ts             # The archive page: fits at every size, statuses, filter, changes nothing
+    archive-random.spec.ts           # Random puzzles of one system, what they save, nothing in the page source
     autocomplete.spec.ts             # Dropdown, keyboard nav, validation
     toast-notifications.spec.ts      # Correct/incorrect/partial toasts
-    mobile-responsive.spec.ts        # iPhone 12 viewport (390x844), fixed input
+    mobile-responsive.spec.ts        # iPhone 12 viewport (390x844)
     stats-recovery.spec.ts           # localStorage recovery from cookie/IndexedDB
     network-failure.spec.ts          # Supabase down, graceful degradation
     multi-day-progression.spec.ts    # Per-day state, streaks, guess distribution
     guess-time-tracking.spec.ts      # Time tracking in localStorage
+    viewer.spec.ts                   # Image viewer with mouse, keyboard and touch
+    labs.spec.ts                     # Lab results card fits at every width
+    results-and-pages.spec.ts        # Both results cards, popups and pages in the new look, at 1440 and 390px
+    featured-frame.spec.ts           # The Featured Case page's header, colours and scan layer
+    featured-phone.spec.ts           # The Featured Case on a phone: a loss, a win, timings, sizes, keyboard open and closed
+    featured-desktop.spec.ts         # The Featured Case from 1024px: a loss, a win, window sizes, nothing moves
+    featured-link.spec.ts            # From the daily to the Featured Case and back: button, dot, both wipes, results card links
+    featured-popup.spec.ts           # The popups before and after the daily: once, turned off, sizes, first visit, less motion
+    featured-recovery.spec.ts        # Lost Featured Cases come back, alone or with the daily's stats
+    google-sign-in.spec.ts           # Signing in with Google: save, connect, a second account, combine, cancel, everything lost, delete and bring back
+    save-progress.spec.ts            # The Save progress page with two browsers: combine, shared computer, remove, stop syncing, delete, server down
+    sync.spec.ts                     # Two browsers: win or start on one and see it on the other, offline, recovered, server down
+    featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
 
 **Key Patterns**:
-- **Dual layout handling**: App renders desktop + mobile layouts simultaneously. Helpers use Playwright's `:visible` pseudo-class (e.g., `page.locator('input[placeholder="Diagnosis..."]:visible')`) to automatically select the correct layout for the active viewport.
+- **One layout for every width**: the game has a single guess box, restyled per width. The header still has parts that are hidden at some widths, so the helpers use Playwright's `:visible`.
 - **Answer extraction**: `extractCorrectAnswer()` parses the RSC flight data from `document.documentElement.innerHTML`. RSC uses escaped quotes (`\"answer\":\"...\"`) on initial page load.
 - **Archive page navigation**: Use `page.goto(href)` (full page load) instead of clicking archive links (client-side navigation) to ensure answer data is embedded in HTML.
-- **Supabase mocking**: `mockSupabaseClientCalls()` intercepts client-side REST calls to prevent real DB writes during tests.
-- **CI Workflow**: `.github/workflows/e2e.yml` — requires Supabase secrets, installs Chromium, uploads HTML report artifacts on failure.
+- **No real database**: `fakeSupabase.mjs` answers every Supabase call, from the server and the browser. `mockSupabaseClientCalls()` in the older specs doesn't intercept anything, because it looks for the Supabase address where Next.js doesn't put it.
+- **CI Workflow**: `.github/workflows/e2e.yml` — needs no secrets, installs Chromium, uploads HTML report artifacts on failure.
 
 ## Dev Testing
 
@@ -355,7 +475,7 @@ Anonymous player identification for stats recovery. Hash stored in 3 locations f
 3. **IndexedDB** (`radiordle_identity`) - Separate storage, often survives when localStorage cleared
 
 **Key Functions:**
-- `getOrCreatePlayerHash()` - Main entry point, async, uses singleton pattern to prevent race conditions
+- `getOrCreatePlayerHash()` - Main entry point, async, uses singleton pattern to prevent race conditions. Returns a hash that is only in the backups without putting it back in localStorage: only the stats recovery does that
 - `checkBackupStorageOnly()` - Check backup locations WITHOUT restoring (used before recovery)
 - `syncExistingHashToBackups()` - Ensures existing users get their hash backed up
 - `storePlayerHash()` - Saves to all 3 locations
@@ -366,13 +486,18 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 
 **Flow:**
 1. `StatsRecoveryProvider` runs on every page load (in `layout.tsx`)
-2. Checks if stats empty but backup hash exists
+2. A hash in the backups but not in localStorage means the data was lost and recovery hasn't finished
 3. Fetches stats from `/api/player-stats?hash=xxx`
-4. Restores to localStorage, shows success toast
+4. Restores to localStorage, adds guess time and dailies played since the loss, then puts the hash back and shows success toast
+5. If the server can't answer, the hash stays out of localStorage, so a later page (offline) or visit (429, 5xx) tries again
 
 **Key Functions:**
-- `attemptStatsRecovery()` - Auto-runs on load, session-limited
+- `attemptStatsRecovery()` - Auto-runs on load, not again in a session after a 429 or 5xx
 - `forceStatsRecovery()` - Manual trigger (for future "Recover Stats" button)
+
+### Featured Case recovery (`lib/featuredRecovery.ts`)
+
+Runs beside the daily's recovery, and neither waits for or touches the other. It restores the finished cases, and the stats are worked out from them. Each device with a player ID asks once, because lost cases look the same as none. It must only read the player ID, never create or restore it: the daily's recovery runs only while the ID is missing from localStorage.
 
 ### Recovery API (`/api/player-stats`)
 
@@ -397,9 +522,41 @@ Recovers player statistics from server when localStorage is cleared but cookie/I
 | `radiordle_game_day_[N]` | Per-day game state |
 | `radiordle_cookie_consent` | Consent status |
 | `radiordle_feedback_cooldown` | Feedback rate limiting |
+| `radiordle_sound` | Sound `on` or `off` (a device setting, not player data) |
+| `radiordle_viewer_hint` | `seen` once the image viewer's zoom hint has shown (a device setting) |
+| `radiordle_featured_case_[N]` | One Featured Case: guesses, pictures, result |
+| `radiordle_featured_statistics` | Featured Case stats and weekly streak. Read them with `getFeaturedStatistics()` |
+| `radiordle_featured_prompts` | Which Featured Case popups were seen or turned off |
+| `radiordle_featured_looked_up` | `true` once this device has asked the server for lost Featured Cases |
+| `radiordle_play_log` | Every game finished on this device since sync came out: how it was played and when. Only added to, for every player |
+| `radiordle_sync_state` | Whether this device is connected, and its copy of what is saved |
+| `radiordle_sync_backup` | Everything from before the first connection. Never changed or removed |
 
 ### Known Limitations
 
 1. **Streaks not perfectly recoverable** - Server has game results but not original streak state
 2. **Archive stats not recovered** - Only daily statistics restored
 3. **`totalGuessTime` not recovered** - Server doesn't store per-guess timing
+
+## Next launch: Featured Case, sync, archive and redesign (in progress)
+
+The weekly Radiopaedia Featured Case (C chunks), progress sync (S), archive additions (A) and the site redesign (D) are being built on `feature/featured-case` and go live together. The plan lists the effort level for each chunk. Before any work on it, read `design-reference/FEATURED_PLAN.md` in full, then `design-reference/featured/README.md`. The plan wins over any other note. Each chunk is a branch `fc/NN-slug` with a PR into `feature/featured-case`, never into `main`. Summarize each step for Kishan, wait for approval, then squash-merge it.
+
+The limits below repeat plan §2.1 and §2.2. They apply to every chunk. Sync has one exception, for `radiordle_game_day_*`, described in plan §9.2. No player may ever lose progress: follow plan §9.9.
+
+### 2.1 Never touch
+| Area | Limit |
+|---|---|
+| Player data in the browser | Featured code never writes or deletes any existing `radiordle_*` key: `radiordle_statistics`, `radiordle_archive_statistics`, `radiordle_game_day_*`, `radiordle_player_hash`, `radiordle_cookie_consent`, `radiordle_feedback_cooldown`, `radiordle_recovery_attempted`, the `radiordle_pid` cookie and the `radiordle_identity` IndexedDB. It may read the hash through `getOrCreatePlayerHash()` and read the daily stats for the archive page |
+| Existing database tables and views | `game_results`, `puzzles`, `puzzle_schedule`, `hints` and every existing view: no schema change, and no insert, update or delete from featured code. `conditions` may only receive **new rows** |
+| Daily scheduling | Featured code never calls `getPuzzleForDay`, `getTodaysPuzzle`, `createScheduleEntry` or `updatePuzzleLastShown`. The first two write to `puzzle_schedule` and `puzzles` when a day has no entry |
+| Daily game code | `lib/gameLogic.ts` existing functions, `lib/localStorage.ts`, `lib/playerIdentity.ts`, `lib/statsRecovery.ts`, `lib/statsCalculation.ts` and the game loop in `components/GameClient.tsx` keep their behaviour. The only daily files that change are listed in plan §2.3 |
+| `main` and the live site | No push or PR to `main` except C19. Claude Code merges chunk PRs into `feature/featured-case` only, after Kishan approves that step (plan §2.4). **Claude never merges anything into `main`, by any command,** and never changes the live website's settings. The live database may only receive a create-only migration, after a fresh backup and Kishan's approval of that step (plan §4.4). C17 live steps and the C19 merge are Kishan's |
+| Cloudflare R2 | Write only new objects under `featured/`. Never list-and-delete, overwrite, rename or change settings of anything else in the bucket |
+
+### 2.2 The repository is public
+Anyone can read every file, branch, commit message and PR on GitHub.
+- **Never commit** keys or `.env` files, the catalog CSV (it holds Radiopaedia's text), or case images.
+- Puzzle content (`puzzles.json`) lives next to the images in Kishan's local folder, where the commands read it, so it isn't needed in the repo. Kishan is fine with future answers being readable, so naming one in a test or PR is not a problem.
+- The local folder's path is `FEATURED_DATA_DIR` in `.env.local`.
+- Tests and demos use invented cases (`__tests__/fixtures/featured/`), so they don't break when a puzzle is edited.

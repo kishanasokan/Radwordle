@@ -75,17 +75,16 @@ test.describe('Guess Time Tracking', () => {
 
     // Win the game
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // The results modal should show average guess time
     const modal = page.locator('[data-testid="results-modal"]');
 
-    // Look for the "Avg Time" label — use .first() since desktop+mobile layouts both render it
-    const avgTimeLabel = modal.getByText('Avg Time').first();
+    const avgTimeLabel = modal.getByText('Avg Time');
     await expect(avgTimeLabel).toBeVisible();
 
     // The value should show a time (e.g., "2.0s")
-    const avgTimeValue = avgTimeLabel.locator('..').locator('p.font-bold');
+    const avgTimeValue = avgTimeLabel.locator('..').locator('p').first();
     const timeText = await avgTimeValue.textContent();
     expect(timeText).toMatch(/\d+\.\d+s/);
   });
@@ -120,7 +119,7 @@ test.describe('Guess Time Tracking', () => {
     // Wait and win
     await page.waitForTimeout(1500);
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // Close the results modal
     await page.getByRole('button', { name: 'Close' }).first().click();

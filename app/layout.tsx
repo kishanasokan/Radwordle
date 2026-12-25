@@ -1,24 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, Baloo_2 } from "next/font/google";
 import "./globals.css";
+import { inter, baloo2 } from "./fonts";
 import CookieConsent from "@/components/CookieConsent";
 import StatsRecoveryProvider from "@/components/StatsRecoveryProvider";
-
-// Body font (design system)
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// Display font — headings, wordmark, buttons
-const baloo2 = Baloo_2({
-  variable: "--font-baloo-2",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
+import SyncProvider from "@/components/SyncProvider";
 
 export const metadata: Metadata = {
   title: {
@@ -41,7 +26,7 @@ export const metadata: Metadata = {
     // google: "your-google-verification-code",
   },
   other: {
-    "theme-color": "#1a2e5a",
+    "theme-color": "#111b38",
     "apple-mobile-web-app-capable": "yes",
     "apple-mobile-web-app-status-bar-style": "black-translucent",
   },
@@ -70,10 +55,8 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [
-      { url: "/favicon.png", type: "image/png" },
-      { url: "/radle_icon.svg", type: "image/svg+xml" },
-    ],
+    // Not radle_icon.svg: Chrome would download its 197 KB just for the tab icon.
+    icon: { url: "/favicon.png", type: "image/png" },
     apple: "/apple-touch-icon.png",
   },
 };
@@ -194,6 +177,7 @@ export default function RootLayout({
       >
         {children}
         <StatsRecoveryProvider />
+        <SyncProvider />
         <CookieConsent />
       </body>
     </html>

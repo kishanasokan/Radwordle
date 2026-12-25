@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Archive, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.ar-cell{transition:transform .12s ease, filter .12s ease}
+.ar-cell:hover{filter:brightness(1.15)}
+.ar-cell:active{transform:scale(.95)}
+.ar-scroll::-webkit-scrollbar{width:4px}.ar-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
+</style>
+</helmet>
+<div style="position: relative; isolation: isolate; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #fff; background: #070c18; display: flex; flex-direction: column">
+  <div aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; pointer-events: none"><dc-import name="PacsBg" w="390" h="844" variant="plain" mobile="true" hint-size="390px,844px"></dc-import></div>
+  <div style="flex-shrink: 0; padding: 14px 20px 10px; display: flex; flex-direction: column; gap: 12px; background: rgba(255,255,255,.06); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid rgba(255,255,255,.14); box-shadow: 0 4px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16)">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a class="ar-cell" href="DailyMobile.dc.html" aria-label="Back to the daily puzzle" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.08); color: #fff; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      </a>
+      <span style="font: 800 28px 'Baloo 2', sans-serif">Archive</span>
+      <span style="width: 44px"></span>
+    </div>
+    <div role="tablist" aria-label="Show" style="display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.06)">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+        <button type="button" role="tab" aria-selected="{{f.sel}}" onClick="{{f.pick}}" style="flex: 1; height: 34px; border-radius: 9px; border: 0; background: {{f.bg}}; color: {{f.color}}; font: 700 13px 'Baloo 2', sans-serif; cursor: pointer">{{f.label}}</button>
+      </sc-for>
+    </div>
+    <p style="margin: 0; text-align: center; font-size: 13px; color: #b8c2d8">Daily 212/341 · <span style="color: #c9b2f5">Featured Case 10/12</span></p>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 10px; color: #8f9bb6; text-align: center">
+      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+    </div>
+  </div>
+  <div class="ar-scroll" style="flex: 1; min-height: 0; overflow-y: auto; padding: 10px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+    <sc-for list="{{weeks}}" as="w" hint-placeholder-count="4">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 11px; color: #8f9bb6; padding: 0 2px">{{w.range}}</div>
+        <sc-if value="{{w.hasCase}}" hint-placeholder-val="{{ true }}">
+          <a class="ar-cell" href="Challenge.dc.html" aria-label="{{w.caseAria}}" style="height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 6px; border-radius: 12px; text-decoration: none; color: #fff; background: linear-gradient(90deg, #4b2a80, #6a3fb0); border: 1px solid rgba(255,255,255,.16)">
+            <span style="font: 700 13px 'Baloo 2', sans-serif; white-space: nowrap">Radiopaedia Featured Case · #{{w.caseNo}}</span>
+            <span style="font: 700 11px Inter, sans-serif; padding: 3px 7px; border-radius: 8px; white-space: nowrap; background: {{w.statusBg}}; color: {{w.statusColor}}">{{w.status}}</span>
+          </a>
+        </sc-if>
+        <sc-if value="{{w.showDays}}" hint-placeholder-val="{{ true }}">
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+            <sc-for list="{{w.days}}" as="d" hint-placeholder-count="7">
+              <a class="ar-cell" href="DailyMobile.dc.html" aria-label="{{d.aria}}" style="height: 46px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: #fff; background: {{d.bg}}; border: 1px solid {{d.border}}; opacity: {{d.op}}; pointer-events: {{d.pe}}; font: 700 13px 'Baloo 2', sans-serif">
+                <span>{{d.num}}</span>
+                <span style="font: 600 10px Inter, sans-serif; opacity: .85">{{d.mark}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { filter: 'all' }; }
+  renderVals() {
+    const today = 340;
+    const epoch = Date.UTC(2025, 11, 29);
+    const fmt = (day) => new Date(epoch + day * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const pattern = ['won', 'won', 'lost', 'won', 'none', 'won', 'won', 'lost', 'won', 'won', 'none', 'won'];
+    const caseSt = { 12: null, 11: 3, 10: 'missed', 9: 2, 8: 5, 7: 4, 6: 'unplayed', 5: 1, 4: 3, 3: 6, 2: 'missed', 1: 2 };
+    const filter = this.state.filter;
+    const weeks = [];
+    for (let start = 335; start >= -1; start -= 7) {
+      const caseNo = start >= 258 ? (start - 258) / 7 + 1 : 0;
+      const st = caseSt[caseNo];
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const day = start + i;
+        const pre = day < 0;
+        const future = day > today;
+        const s = future || pre ? 'future' : pattern[(day * 5) % pattern.length];
+        days.push({
+          num: pre ? '' : day + 1,
+          mark: pre || future ? '' : day === today ? 'Today' : s === 'won' ? 'Won' : s === 'lost' ? 'Lost' : '',
+          bg: pre || future ? 'transparent' : s === 'won' ? 'rgba(64,119,99,.85)' : s === 'lost' ? 'rgba(158,74,74,.7)' : 'rgba(61,77,104,.85)',
+          border: day === today ? '#f6d656' : pre ? 'transparent' : 'rgba(255,255,255,.08)',
+          op: future ? '.35' : '1', pe: future || pre ? 'none' : 'auto',
+          aria: pre ? '' : 'Day ' + (day + 1) + (future ? ', not released' : ', ' + (s === 'none' ? 'not played' : s))
+        });
+      }
+      const status = !caseNo ? '' : st === null ? 'Play' : st === 'missed' ? 'Missed' : st === 'unplayed' ? 'Play' : '✓ ' + st + '/6';
+      const w = {
+        range: fmt(Math.max(start, 0)) + ' – ' + fmt(start + 6),
+        hasCase: !!caseNo && filter !== 'daily', caseNo,
+        showDays: filter !== 'challenge',
+        status,
+        statusBg: status === 'Play' ? '#f6d656' : status === 'Missed' ? '#9e4a4a' : '#407763',
+        statusColor: status === 'Play' ? '#1a1a1a' : '#fff',
+        caseAria: 'Featured Case #' + caseNo + ', ' + status,
+        days
+      };
+      if (filter === 'challenge' && !caseNo) continue;
+      weeks.push(w);
+    }
+    const fdefs = [{ k: 'all', l: 'All' }, { k: 'daily', l: 'Daily' }, { k: 'challenge', l: 'Featured Case' }];
+    return {
+      weeks,
+      filters: fdefs.map((f) => ({
+        label: f.l, sel: filter === f.k,
+        bg: filter === f.k ? (f.k === 'challenge' ? 'linear-gradient(#8f63dc, #6a3fb0)' : 'rgba(255,255,255,.16)') : 'transparent',
+        color: filter === f.k ? '#fff' : '#b8c2d8',
+        pick: () => this.setState({ filter: f.k })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

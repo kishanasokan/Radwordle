@@ -22,7 +22,9 @@ describe('CookieConsent', () => {
       vi.advanceTimersByTime(150)
     })
 
-    expect(screen.getByText(/Radiordle uses local storage/)).toBeInTheDocument()
+    expect(screen.getByText(/Radiordle uses local storage/)).toHaveTextContent(
+      'Finished games are sent to our database with a random player ID.'
+    )
     expect(screen.getByText('Got it')).toBeInTheDocument()
   })
 

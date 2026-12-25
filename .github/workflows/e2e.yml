@@ -2,25 +2,23 @@ name: E2E Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/featured-case]
   pull_request:
-    branches: [main]
+    branches: [main, feature/featured-case]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+# No Supabase secrets here, on purpose. The tests finish daily games, and a finished game writes a
+# real row to game_results. playwright.config.ts answers every database call with made-up data.
 
 jobs:
   e2e:
     name: E2E Tests (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
-    runs-on: ubuntu-latest
+    # ubuntu-latest is now 26.04, which this Playwright version (1.58) can't install Chromium on.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Only run if Supabase secrets are available
-    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     strategy:
       fail-fast: false
       matrix:

@@ -145,18 +145,28 @@ export function getHintsFromPuzzle(puzzle: Puzzle): Hint[] {
   return hints;
 }
 
+// Supabase returns at most 1,000 rows per request and leaves out the rest without an error.
+const CONDITIONS_PAGE_SIZE = 1000;
+
 export async function getAllConditions(): Promise<Condition[]> {
-  const { data, error } = await supabase
-    .from('conditions')
-    .select('*')
-    .order('name', { ascending: true });
+  const conditions: Condition[] = [];
 
-  if (error) {
-    console.error('Error getting conditions:', error);
-    throw error;
+  for (;;) {
+    const { data, error } = await supabase
+      .from('conditions')
+      .select('*')
+      .order('name', { ascending: true })
+      .range(conditions.length, conditions.length + CONDITIONS_PAGE_SIZE - 1);
+
+    if (error) {
+      console.error('Error getting conditions:', error);
+      throw error;
+    }
+
+    const page = data || [];
+    conditions.push(...page);
+    if (page.length < CONDITIONS_PAGE_SIZE) return conditions;
   }
-
-  return data || [];
 }
 
 // ============================================
@@ -335,13 +345,14 @@ export interface GameResultOutput {
  */
 export async function submitGameResult(result: GameResultInput): Promise<GameResultOutput> {
   // Check if anyone has already solved this puzzle (won = true)
-  const { count, error: countError } = await supabase
-    .from('game_results')
-    .select('*', { count: 'exact', head: true })
+  const { data: totals, error: totalsError } = await supabase
+    .from('game_stats_by_puzzle')
+    .select('wins')
     .eq('puzzle_number', result.puzzle_number)
-    .eq('won', true);
+    .maybeSingle();
 
-  const isFirstSolver = result.won && !countError && count === 0;
+  // No row means nobody has finished this puzzle yet
+  const isFirstSolver = result.won && !totalsError && (totals?.wins ?? 0) === 0;
 
   // Insert the new game result
   const { error } = await supabase
@@ -378,31 +389,16 @@ export async function submitGameResult(result: GameResultInput): Promise<GameRes
 }
 
 export interface GlobalStats {
-  totalGames: number;
-  totalWins: number;
-  winRate: number;
-  avgGuesses: number;
   guessDistribution: { [key: number]: number };
 }
 
 /**
- * Fetches global statistics from all players.
+ * Fetches how many guesses all players' wins took.
  * Used to compare individual performance against the community.
  */
 export async function getGlobalStats(): Promise<GlobalStats | null> {
   try {
-    // Get overall stats
-    const { data: overall, error: overallError } = await supabase
-      .from('game_stats_overall')
-      .select('*')
-      .single();
-
-    if (overallError) {
-      console.error('Error fetching global stats:', overallError);
-      return null;
-    }
-
-    // Get guess distribution
+    // Not game_stats_overall: it groups every player, which often passes the 3 second limit on requests
     const { data: distribution, error: distError } = await supabase
       .from('game_stats_guess_distribution')
       .select('*');
@@ -418,13 +414,7 @@ export async function getGlobalStats(): Promise<GlobalStats | null> {
       guessDistribution[row.guess_count] = row.wins;
     });
 
-    return {
-      totalGames: overall?.total_games || 0,
-      totalWins: overall?.total_wins || 0,
-      winRate: Number(overall?.win_rate) || 0,
-      avgGuesses: Number(overall?.avg_guesses) || 0,
-      guessDistribution,
-    };
+    return { guessDistribution };
   } catch (error) {
     console.error('Error fetching global stats:', error);
     return null;

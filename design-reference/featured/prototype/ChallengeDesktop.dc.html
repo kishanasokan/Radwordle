@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Featured Case, desktop (playable)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#c9b2f5}a:hover{color:#fff}
+.cd-btn{transition:filter .15s ease, transform .15s ease, background-color .2s ease, border-color .2s ease}
+.cd-btn:hover{filter:brightness(1.1)}
+.cd-btn:active{transform:scale(.98)}
+.cd-new{animation:cdNew .35s ease-out both}
+@keyframes cdNew{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.cd-toast{animation:cdToast .25s ease-out both}
+@keyframes cdToast{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+.cd-fade{animation:cdFade .2s ease-out both}
+@keyframes cdFade{from{opacity:0}to{opacity:1}}
+.cd-scroll::-webkit-scrollbar{width:6px}.cd-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
+@media (prefers-reduced-motion: reduce){.cd-new,.cd-toast,.cd-fade{animation:none}}
+.fw-enter{animation:fwEnter .5s cubic-bezier(.4,0,.2,1) .05s both;pointer-events:none}
+@keyframes fwEnter{from{opacity:1}to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion: reduce){.fw-enter{animation-duration:.12s}}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #fff; background: #070c18; isolation: isolate">
+  <div aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; pointer-events: none"><dc-import name="PacsBg" w="1440" h="900" variant="featured" mobile="false" hint-size="1440px,900px"></dc-import></div>
+  <header style="flex-shrink: 0">
+    <div style="height: 84px; display: flex; align-items: center; padding: 0 32px; background: rgba(255,255,255,.06); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid rgba(255,255,255,.14); box-shadow: 0 4px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16)">
+      <div style="flex: 1; display: flex; gap: 8px">
+        <button type="button" class="cd-btn" onClick="{{openStats}}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 700 15px 'Baloo 2', sans-serif; cursor: pointer">Stats</button>
+        <button type="button" class="cd-btn" aria-label="About" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 700 15px Inter, sans-serif; cursor: pointer">i</button>
+        <button type="button" class="cd-btn" aria-label="Feedback" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+        </button>
+        <a class="cd-btn" href="ArchiveDesktop.dc.html" style="height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #f59e0b; background: rgba(245,158,11,.12); color: #fbbf24; display: flex; align-items: center; gap: 6px; font: 700 15px 'Baloo 2', sans-serif; text-decoration: none; box-sizing: border-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10h14V9M10 13h4"></path></svg>Archive
+        </a>
+      </div>
+      <a href="DailyDesktop.dc.html" style="display: flex; align-items: center; gap: 4px; color: #fff; text-decoration: none; font: 800 30px/1 'Baloo 2', sans-serif; letter-spacing: -0.4px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5))"><img src="radle_icon.svg" alt="" width="46" height="46" style="display: block; object-fit: contain">Radiordle</a>
+      <div style="flex: 1; display: flex; justify-content: flex-end">
+        <a class="cd-btn" href="DailyDesktop.dc.html" style="height: 44px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center; text-decoration: none; color: {{P.dailyFg}}; font: 700 16px 'Baloo 2', sans-serif; background: {{P.dailyBg}}; border: {{P.dailyBorder}}">Daily puzzle</a>
+      </div>
+    </div>
+    <div style="height: 34px; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(90deg, #3f2470, #6a3fb0 50%, #3f2470); font: 700 15px 'Baloo 2', sans-serif">
+      <span style="width: 18px; height: 18px; border-radius: 4px; background: #fff; color: #5b2d91; font: 800 11px Inter, sans-serif; display: flex; align-items: center; justify-content: center" aria-hidden="true">R</span>
+      <span>Radiopaedia Featured Case</span><span style="opacity: .55">·</span><span>#12</span>
+    </div>
+  </header>
+
+  <main style="flex: 1; min-height: 0; display: flex; justify-content: center; gap: 40px; padding: 22px 40px 20px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <dc-import name="Viewer" series="{{series}}" label="{{seriesLabel}}" size="650" ring-color="{{ringColor}}" hint-size="650px,650px"></dc-import>
+      <div style="width: 650px; display: flex; flex-direction: column">
+        <div aria-hidden="true" style="position: relative; height: 18px">
+          <div style="position: absolute; left: {{filmInset}}px; right: {{filmInset}}px; top: 4px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12)">
+            <div style="height: 2px; border-radius: 1px; width: {{filmFill}}%; background: {{P.line}}; transition: width .45s cubic-bezier(.2,.8,.2,1)"></div>
+          </div>
+          <div style="position: absolute; inset: 0; display: flex; gap: 10px">
+            <sc-for list="{{film}}" as="f" hint-placeholder-count="4">
+              <div style="flex: 1; display: flex; flex-direction: column; align-items: center">
+                <span style="width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; background: {{f.dotBg}}; border: {{f.dotBorder}}; box-shadow: {{f.dotGlow}}; transition: all .25s ease"></span>
+                <span style="width: 2px; height: 8px; background: {{f.stub}}; transition: background-color .25s ease"></span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div role="tablist" aria-label="Studies" style="display: flex; gap: 10px">
+          <sc-for list="{{film}}" as="f" hint-placeholder-count="4">
+            <button type="button" class="cd-btn" role="tab" aria-selected="{{f.selected}}" aria-label="{{f.aria}}" disabled="{{f.locked}}" onClick="{{f.pick}}" style="flex: 1; height: 58px; border-radius: 12px; border: 2px {{f.borderStyle}} {{f.border}}; background: {{f.bg}}; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: {{f.cursor}}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{f.lockDisplay}}"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+              <span style="display: {{f.textDisplay}}; font: 700 16px 'Baloo 2', sans-serif; align-items: center; gap: 6px">{{f.label}}<span style="width: 7px; height: 7px; border-radius: 4px; background: #f6d656; opacity: {{f.newOp}}"></span></span>
+              <span style="display: {{f.subDisplay}}; font-size: 11px; color: #d6c8f2">{{f.sub}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <section style="width: 520px; min-height: 0; display: flex; flex-direction: column; gap: 14px">
+      <div class="cd-scroll" aria-live="polite" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px">
+        <sc-if value="{{hasPills}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{pills}}" as="p" hint-placeholder-count="2">
+              <span class="cd-new" style="padding: 6px 12px; border-radius: 999px; background: {{p.bg}}; color: {{p.color}}; font: 600 13px Inter, sans-serif">{{p.text}}</span>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-for list="{{hints}}" as="h" hint-placeholder-count="1">
+          <div class="cd-new" style="display: flex; gap: 12px; padding: 13px 16px; border-radius: 12px; background: {{h.bg}}; box-shadow: inset 3px 0 0 {{h.edge}}; color: {{h.color}}; border: 1px solid rgba(255,255,255,.1); transition: background-color .3s ease">
+            <span style="font-size: 16px; line-height: 1.45">{{h.text}}<span style="display: {{h.srcDisplay}}; margin-top: 4px; font-size: 13px; opacity: .75; font-style: italic">{{h.source}}</span></span>
+          </div>
+        </sc-for>
+        <sc-if value="{{showLabs}}" hint-placeholder-val="{{ false }}">
+          <div class="cd-new"><dc-import name="LabPanel" width="510" set="{{labsSet}}" hint-size="510px,406px"></dc-import></div>
+        </sc-if>
+        <sc-for list="{{captions}}" as="cp" hint-placeholder-count="1">
+          <div class="cd-new" style="display: flex; gap: 12px; padding: 13px 16px; border-radius: 12px; background: {{cp.bg}}; box-shadow: inset 3px 0 0 {{cp.edge}}; color: {{cp.color}}; border: 1px solid rgba(255,255,255,.1); transition: background-color .3s ease">
+            <span style="font-size: 16px; line-height: 1.45">{{cp.text}}<span style="display: {{cp.srcDisplay}}; margin-top: 4px; font-size: 13px; opacity: .75; font-style: italic">{{cp.source}}</span></span>
+          </div>
+        </sc-for>
+        <sc-if value="{{emptyState}}" hint-placeholder-val="{{ true }}">
+          <div style="padding: 18px; border-radius: 14px; border: 1px dashed rgba(255,255,255,.16); color: #b9a8d9; font-size: 14px; line-height: 1.5">{{emptyText}}</div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{playing}}" hint-placeholder-val="{{ true }}">
+        <dc-import name="GuessBar" submit-bg="{{P.submit}}" submit-fg="{{P.submitFg}}" submit-glow="{{P.submitGlow}}" width="520" desktop="true" guess-no="{{guessNo}}" note="{{note}}" used="{{used}}" conditions="{{conditions}}" on-submit="{{onGuess}}" hint-size="520px,76px"></dc-import>
+      </sc-if>
+      <sc-if value="{{over}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 10px; align-items: center">
+          <span style="flex: 1"></span>
+          <button type="button" class="cd-btn" onClick="{{openResults}}" style="height: 52px; padding: 0 26px; border-radius: 12px; border: 0; background: {{P.cta}}; color: {{P.ctaFg}}; font: 800 18px 'Baloo 2', sans-serif; cursor: pointer">See results</button>
+        </div>
+      </sc-if>
+      <p style="margin: 0; font-size: 12px; color: #a995cc">Case courtesy of [contributor], <a href="https://radiopaedia.org" target="_blank" rel="noopener">Radiopaedia.org</a>, rID [00000] · CC BY-NC-SA 3.0 · <button type="button" onClick="{{resetGame}}" style="border: 0; background: none; padding: 0; font: inherit; color: #c9b2f5; text-decoration: underline; cursor: pointer">Restart demo</button></p>
+    </section>
+  </main>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div class="cd-toast" role="status" style="position: absolute; left: 440px; top: 150px; transform: translateX(-50%); padding: 12px 20px; border-radius: 14px; background: {{toastBg}}; color: {{toastColor}}; font: 700 16px Inter, sans-serif; box-shadow: 0 12px 36px rgba(0,0,0,.5); white-space: nowrap; z-index: 4">{{toastText}}</div>
+  </sc-if>
+
+  <sc-if value="{{resultsOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="cd-fade" onClick="{{backdrop}}" style="position: absolute; inset: 0; background: rgba(6,3,14,.82); overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; padding: 40px 0; z-index: 8">
+      <div onClick="{{stop}}"><dc-import name="ChallengeResults" width="440" won="{{won}}" results="{{results}}" path="{{resultPath}}" palette="{{P.name}}" countdown="true" answer="{{answer}}" case-no="12" daily-href="DailyDesktop.dc.html" archive-href="ArchiveDesktop.dc.html" on-close="{{closeResults}}" hint-size="440px,800px"></dc-import></div>
+    </div>
+  </sc-if>
+  <div class="fw-enter" aria-hidden="true" style="position: absolute; inset: 0; z-index: 50; background: radial-gradient(120% 100% at 50% 30%, #3a1f6b 0%, #1d0f38 58%, #0b0616 100%)"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"caseType":{"editor":"enum","options":["progression","open"],"default":"progression"},"start":{"editor":"enum","options":["fresh","midway","finished"],"default":"fresh"},"palette":{"editor":"enum","options":["purple","original","balanced","bold"],"default":"purple"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = Object.assign(this.startState(props), { active: null, seen: {} });
+  }
+  componentDidUpdate(prev) {
+    if (prev.caseType !== this.props.caseType || prev.start !== this.props.start) this.setState(Object.assign(this.startState(this.props), { active: null, seen: {} }));
+  }
+  pal() {
+    const p = this.props.palette ?? 'purple';
+    const base = {
+      original: { clueBg: 'rgba(143,99,220,.3)', clueEdge: 'transparent', line: 'linear-gradient(90deg, #6a3fb0, #b18cf0)', dotOpen: '#b18cf0', dotCur: '#fff', curGlow: 'rgba(177,140,240,.45)', stub: 'rgba(177,140,240,.6)', stubCur: '#c4a6f5', pop: '201,178,245', submit: 'linear-gradient(#a57ce8, #7446c4)', submitFg: '#fff', submitGlow: 'rgba(116,70,196,.45)', cta: 'linear-gradient(90deg, #8a5ad8, #b18cf0)', ctaFg: '#1a0d30', fullCase: 'linear-gradient(90deg, #d9c8fa, #c0a5f2)', fullFg: '#1a0d30', streak: '#fff', tileSel: 'linear-gradient(#8f63dc, #6a3fb0)', tileSelBorder: '#c4a6f5' },
+      balanced: { clueBg: 'rgba(255,255,255,.06)', clueEdge: '#9b6ef0', line: 'linear-gradient(90deg, #3f8a74, #5fc2a2)', dotOpen: '#5fc2a2', dotCur: '#fbbf24', curGlow: 'rgba(251,191,36,.35)', stub: 'rgba(95,194,162,.6)', stubCur: '#fbbf24', pop: '251,191,36', submit: 'linear-gradient(#a57ce8, #7446c4)', submitFg: '#fff', submitGlow: 'rgba(116,70,196,.45)', cta: 'linear-gradient(90deg, #8a5ad8, #b18cf0)', ctaFg: '#1a0d30', fullCase: 'linear-gradient(#fbbf24, #f59e0b)', fullFg: '#000', streak: '#fbbf24', tileSel: 'linear-gradient(#8f63dc, #6a3fb0)', tileSelBorder: '#fbbf24' },
+      bold: { clueBg: 'rgba(255,255,255,.06)', clueEdge: '#5fc2a2', line: 'linear-gradient(90deg, #3f8a74, #5fc2a2)', dotOpen: '#5fc2a2', dotCur: '#fff', curGlow: 'rgba(95,194,162,.45)', stub: 'rgba(95,194,162,.6)', stubCur: '#5fc2a2', pop: '95,194,162', submit: 'linear-gradient(#fbbf24, #f59e0b)', submitFg: '#000', submitGlow: 'rgba(245,158,11,.45)', cta: 'linear-gradient(#fbbf24, #f59e0b)', ctaFg: '#000', fullCase: 'linear-gradient(#fbbf24, #f59e0b)', fullFg: '#000', streak: '#fbbf24', tileSel: 'linear-gradient(#8f63dc, #6a3fb0)', tileSelBorder: '#5fc2a2' }
+    };
+    base.purple = Object.assign({}, base.original, { line: base.balanced.line, dotOpen: base.balanced.dotOpen, dotCur: base.balanced.dotCur, curGlow: base.balanced.curGlow, stub: base.balanced.stub, stubCur: base.balanced.stubCur, submit: 'linear-gradient(#fbbf24, #f59e0b)', submitFg: '#000', submitGlow: 'rgba(245,158,11,.45)', dailyBg: 'linear-gradient(#fbbf24, #f59e0b)', dailyFg: '#000', dailyBorder: '1px solid rgba(251,191,36,.6)' });
+    return Object.assign({ name: p, dailyBg: 'rgba(255,255,255,.08)', dailyFg: '#fff', dailyBorder: '1px solid rgba(255,255,255,.16)' }, base[p] || base.purple);
+  }
+  conditions() {
+    return ['Pulmonary tuberculosis', 'Miliary tuberculosis', 'Tuberculoma', 'Nontuberculous mycobacterial infection', 'Community-acquired pneumonia', 'Aspiration pneumonia', 'Lung abscess', 'Aspergilloma', 'Invasive aspergillosis', 'Histoplasmosis', 'Sarcoidosis', 'Silicosis', 'Lymphoma', 'Lung adenocarcinoma', 'Squamous cell carcinoma of the lung', 'Pulmonary metastases', 'Septic pulmonary emboli', 'Granulomatosis with polyangiitis', 'Organizing pneumonia', 'Pulmonary embolism', 'Pneumothorax', 'Pleural effusion', 'Empyema', 'Acute ischemic stroke', 'Lacunar infarct', 'Watershed infarct', 'Transient ischemic attack', 'Intracerebral hemorrhage', 'Subarachnoid hemorrhage', 'Subdural hematoma', 'Cerebral venous thrombosis', 'Glioblastoma', 'Brain metastases', 'Brain abscess', 'Meningioma', 'Multiple sclerosis', 'Herpes simplex encephalitis', 'Posterior reversible encephalopathy syndrome', 'Hypoglycemia', 'Todd paresis'];
+  }
+  caseDef(type) {
+    if (type === 'open') {
+      return {
+        answer: 'Acute ischemic stroke', partial: ['Lacunar infarct', 'Watershed infarct', 'Transient ischemic attack'],
+        clue: '[Sample clue] 71-year-old with sudden right arm weakness and slurred speech, starting 2 hours ago. Atrial fibrillation, not anticoagulated.',
+        labsSet: 'stroke', open: true,
+        series: [{ k: 't1', l: 'Sag T1', sub: '24 images' }, { k: 't2', l: 'Ax T2', sub: '24 images' }, { k: 'flair', l: 'FLAIR', sub: '24 images' }, { k: 'dwi', l: 'DWI', sub: '24 images' }],
+        stages: [
+          { short: '', label: 'Start' },
+          { label: 'Clue', hint: '[Sample clue] Symptoms were worst on waking and have not improved', note: 'clue' },
+          { label: 'Labs', labs: true, note: 'labs' },
+          { label: 'Clue', hint: '[Sample clue] A brief, similar episode last month resolved within an hour', note: 'clue' },
+          { label: 'Clue', hint: '[Sample clue] Compare the DWI and FLAIR series', note: 'clue' },
+          { label: 'Clue', hint: '[Sample clue] Think about which artery supplies this region', note: 'final clue' }
+        ]
+      };
+    }
+    return {
+      answer: 'Pulmonary tuberculosis', partial: ['Miliary tuberculosis', 'Tuberculoma', 'Nontuberculous mycobacterial infection'],
+      clue: '[Sample clue] 34-year-old with 3 weeks of fever, night sweats and dry cough. Non-smoker, no past medical history.',
+      labsSet: 'infection', open: false,
+      stages: [
+        { short: 'XR', label: 'XR', series: 'xr', sl: 'XR chest PA', sub: 'PA chest' },
+        { short: 'C1', label: 'Clue', hint: '[Sample clue] Moved from a high-incidence region 6 months ago', note: 'clue' },
+        { short: 'CT', label: 'CT', series: 'ct', sl: 'CT chest, lung window', sub: '120 images', note: 'CT' },
+        { short: 'Lab', label: 'Labs', labs: true, note: 'labs' },
+        { short: 'C+', label: 'CT C+', series: 'cta', sl: 'CT chest with contrast', sub: '90 images', note: 'contrast CT' },
+        { short: 'Path', label: 'Path', series: 'path', sl: 'Lung biopsy, H&E', sub: 'Pathology', caption: '[Sample pathology] Lung biopsy: caseating granulomas with Langhans-type giant cells.', note: 'pathology' }
+      ]
+    };
+  }
+  initialGuesses(type, start) {
+    const def = this.caseDef(type);
+    const early = type === 'open'
+      ? ['Glioblastoma', 'Lacunar infarct', 'Multiple sclerosis']
+      : ['Community-acquired pneumonia', 'Sarcoidosis', 'Miliary tuberculosis'];
+    if (start === 'early') return early.slice(0, 1).map((name) => ({ name, result: this.judge(def, name) }));
+    if (start === 'midway') return early.map((name) => ({ name, result: this.judge(def, name) }));
+    if (start === 'finished') return early.concat([def.answer]).map((name) => ({ name, result: this.judge(def, name) }));
+    return [];
+  }
+  judge(def, name) {
+    const n = name.toLowerCase();
+    if (n === def.answer.toLowerCase()) return 'correct';
+    if (def.partial.some((p) => p.toLowerCase() === n)) return 'partial';
+    return 'incorrect';
+  }
+  derive() {
+    const type = this.props.caseType ?? 'progression';
+    const def = this.caseDef(type);
+    const g = this.state.guesses;
+    const n = g.length;
+    const won = n > 0 && g[n - 1].result === 'correct';
+    const over = won || n >= 6;
+    const actual = over ? 5 : Math.min(n, 5);
+    const shown = this.state.shown;
+    const unlocked = shown != null ? Math.min(actual, shown) : actual;
+    return { type, def, g, n, won, over, unlocked, actual };
+  }
+  startState(props) {
+    const type = props.caseType ?? 'progression';
+    const start = props.start ?? 'fresh';
+    return { guesses: this.initialGuesses(type, start), shown: null, fresh: null, freshN: 0, shakeN: 0, view: null, chip: 'dwi', toast: null, resultsOpen: start === 'finished', caseOpen: false, menuOpen: false };
+  }
+  submitGuess(name) {
+    const d = this.derive();
+    if (d.over) return;
+    const result = this.judge(d.def, name);
+    const guesses = d.g.concat([{ name, result }]);
+    const n = guesses.length;
+    let toast;
+    if (result === 'correct') toast = { text: 'Correct!', kind: 'correct' };
+    else if (n >= 6) toast = { text: result === 'partial' ? 'Close! You’re on the right track' : 'Not quite - try again', kind: result };
+    else toast = { text: result === 'partial' ? 'Close! You’re on the right track' : 'Not quite - try again', kind: result };
+    const id = (this.toastId || 0) + 1;
+    this.toastId = id;
+    const over = result === 'correct' || n >= 6;
+    const after = over ? 5 : Math.min(n, 5);
+    const gained = after > d.unlocked;
+    // Unlock sequence: the result shows first (shake + toast), then ~380 ms later the new step unlocks.
+    const next = { guesses, view: null, active: null, toast: Object.assign({ id }, toast), shown: gained ? d.unlocked : null, shakeN: result === 'correct' ? this.state.shakeN : (this.state.shakeN || 0) + 1 };
+    this.setState(next);
+    if (gained) {
+      const seq = (this.seq || 0) + 1;
+      this.seq = seq;
+      setTimeout(() => { if (this.seq === seq) this.setState({ shown: null, fresh: over ? null : after, freshN: (this.state.freshN || 0) + 1 }); }, 380);
+      setTimeout(() => { if (this.seq === seq) this.setState({ fresh: null }); }, 2200);
+    }
+    setTimeout(() => { if (this.toastId === id) this.setState({ toast: null }); }, 2600);
+    if (result === 'correct' || n >= 6) setTimeout(() => this.setState({ resultsOpen: true }), 1200);
+  }
+  common() {
+    const d = this.derive();
+    const { def, g, n, over, won, unlocked } = d;
+    const C = { correct: '#407763', partial: '#f6d656', incorrect: '#9e4a4a', neutral: '#4b2a80' };
+    const RING = { correct: '#5a9d86', partial: '#e6c84f', incorrect: '#c4736b' };
+    const hints = [];
+    const clueItems = [{ i: 0, text: def.clue }];
+    def.stages.forEach((st, i) => {
+      if (st.hint && i <= unlocked) clueItems.push({ i, text: st.hint });
+    });
+    clueItems.forEach((it) => {
+      const nx = g[it.i];
+      hints.push({
+        text: it.text, source: it.source || '', srcDisplay: it.source ? 'block' : 'none',
+        bg: nx ? C[nx.result] : this.pal().clueBg, edge: nx ? 'transparent' : this.pal().clueEdge,
+        color: nx && nx.result === 'partial' ? '#1a1a1a' : '#fff',
+        badgeBg: nx && nx.result === 'partial' ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.2)'
+      });
+    });
+    const captions = [];
+    def.stages.forEach((st, i) => {
+      if (!st.caption || i > unlocked) return;
+      const nx = g[i];
+      captions.push({ text: st.caption, source: st.source || '', srcDisplay: st.source ? 'block' : 'none', bg: nx ? C[nx.result] : this.pal().clueBg, edge: nx ? 'transparent' : this.pal().clueEdge, color: nx && nx.result === 'partial' ? '#1a1a1a' : '#fff' });
+    });
+    const fresh = this.state.fresh;
+    const items = [];
+    def.stages.forEach((st, i) => {
+      if (i > unlocked) return;
+      const nx = g[i];
+      const bg = nx ? C[nx.result] : this.pal().clueBg;
+      const edge = nx ? 'transparent' : this.pal().clueEdge;
+      const color = nx && nx.result === 'partial' ? '#1a1a1a' : '#fff';
+      const isFresh = fresh === i;
+      const cls = isFresh ? 'ch-in' + (this.state.freshN % 2) : '';
+      const push = (o) => items.push(Object.assign({ isText: false, isLabs: false, text: '', source: '', srcDisplay: 'none', bg, edge, color, cls, ring: isFresh ? '0 0 0 2px rgba(' + this.pal().pop + ',.9), 0 0 18px rgba(' + this.pal().pop + ',.45)' : 'none' }, o));
+      if (i === 0) push({ isText: true, text: def.clue });
+      if (st.hint) push({ isText: true, text: st.hint });
+      if (st.labs) push({ isLabs: true });
+      if (st.caption) push({ isText: true, text: st.caption, source: st.source || '', srcDisplay: st.source ? 'block' : 'none' });
+    });
+    const resultPath = def.stages.slice(0, Math.max(1, Math.min(n, 6))).map((st, i) => (def.open && i === 0 ? 'MRI' : st.label));
+    const pills = g.map((x, i) => ({
+      text: (i + 1) + '. ' + x.name,
+      bg: C[x.result], color: x.result === 'partial' ? '#1a1a1a' : '#fff',
+      mark: x.result === 'correct' ? '✓' : x.result === 'partial' ? '~' : '✕'
+    }));
+    const showLabs = def.stages.some((st, i) => st.labs && i <= unlocked);
+    const nextSt = def.stages[n + 1];
+    const note = over || nextSt ? '' : 'last guess';
+    const last = g[n - 1];
+    const t = this.state.toast;
+    return {
+      P: this.pal(), d, hints, captions, items: items.slice().reverse(), resultPath, pills, hasPills: pills.length > 0, showLabs, labsSet: def.labsSet,
+      ringColor: last ? RING[last.result] : '#5b4a86',
+      clue: def.clue, answer: def.answer,
+      guessNo: Math.min(n + 1, 6), note, over, playing: !over, won,
+      conditions: this.conditions(), used: g.map((x) => x.name),
+      onGuess: (name) => this.submitGuess(name),
+      hasToast: !!t, toastText: t ? t.text : '', toastBg: t ? C[t.kind] : 'transparent', toastColor: t && t.kind === 'partial' ? '#1a1a1a' : '#fff',
+      toastKey: t ? t.id : 0,
+      results: g.map((x) => x.result),
+      resultsOpen: this.state.resultsOpen,
+      openResults: () => this.setState({ resultsOpen: true }),
+      closeResults: () => this.setState({ resultsOpen: false }),
+      resetGame: () => this.setState(Object.assign(this.startState({ caseType: this.props.caseType, start: 'fresh' }), { resultsOpen: false }))
+    };
+  }
+  renderVals() {
+    const c = this.common();
+    const { def, unlocked, n } = c.d;
+    const open = def.open;
+    let film;
+    let cur;
+    if (open) {
+      const sel = this.state.chip;
+      film = def.series.map((s) => ({
+        label: s.l, sub: s.sub, locked: false, selected: sel === s.k,
+        border: sel === s.k ? '#c4a6f5' : 'rgba(255,255,255,.12)',
+        bg: sel === s.k ? 'linear-gradient(#8f63dc, #6a3fb0)' : 'rgba(255,255,255,.06)',
+        cursor: 'pointer', op: '1', newOp: '0',
+        pick: () => this.setState({ chip: s.k })
+      }));
+      const s = def.series.find((x) => x.k === sel) || def.series[0];
+      cur = { series: s.k, sl: s.l };
+    } else {
+      const defs = [];
+      def.stages.forEach((st, i) => { if (st.series) defs.push({ k: st.series, l: st.label, sub: st.sub, need: i, sl: st.sl }); });
+      let latest = defs[0];
+      defs.forEach((f) => { if (f.need <= unlocked) latest = f; });
+      const activeK = this.state.active && defs.some((f) => f.k === this.state.active && f.need <= unlocked) ? this.state.active : latest.k;
+      const seen = this.state.seen;
+      film = defs.map((f) => {
+        const locked = unlocked < f.need;
+        const sel = activeK === f.k;
+        return {
+          label: f.l, sub: locked ? 'After guess ' + f.need : f.sub, locked, selected: sel,
+          border: sel ? c.P.tileSelBorder : 'rgba(255,255,255,.12)',
+          bg: sel ? c.P.tileSel : 'rgba(255,255,255,.06)',
+          cursor: locked ? 'default' : 'pointer', op: '1',
+          newOp: !locked && !sel && f.need > 0 && !seen[f.k] ? '1' : '0',
+          pick: () => { if (!locked) this.setState({ active: f.k, seen: Object.assign({}, this.state.seen, { [f.k]: true }) }); }
+        };
+      });
+      cur = defs.find((f) => f.k === activeK);
+      cur = { series: cur.k, sl: cur.sl };
+    }
+    const fk = film.length;
+    const lastOpenF = film.reduce((m, f, j) => (f.locked ? m : j), 0);
+    film.forEach((f) => Object.assign(f, {
+      aria: f.locked ? 'Locked study' : f.label,
+      lockDisplay: f.locked ? 'block' : 'none', textDisplay: f.locked ? 'none' : 'flex', subDisplay: f.locked ? 'none' : 'block',
+      borderStyle: f.locked ? 'dashed' : 'solid',
+      border: f.locked ? 'rgba(255,255,255,.16)' : f.border,
+      bg: f.locked ? 'rgba(255,255,255,.03)' : f.bg,
+      dotBg: f.locked ? 'transparent' : f.selected ? c.P.dotCur : c.P.dotOpen,
+      dotBorder: f.locked ? '1.5px solid rgba(255,255,255,.28)' : '0',
+      dotGlow: f.selected ? '0 0 0 3px ' + c.P.curGlow : 'none',
+      stub: f.locked ? 'rgba(255,255,255,.12)' : f.selected ? c.P.stubCur : c.P.stub
+    }));
+    const filmCell = (650 - 10 * (fk - 1)) / fk;
+    const empty = c.d.n === 0;
+    return Object.assign(c, {
+      film, filmInset: Math.round(filmCell / 2), filmFill: fk > 1 ? Math.round((lastOpenF / (fk - 1)) * 100) : 100, series: cur.series, seriesLabel: cur.sl,
+      emptyState: empty,
+      emptyText: 'Each wrong guess unlocks more: a clue, new imaging, labs or a pathology slide.',
+      openStats: () => { if (c.over) this.setState({ resultsOpen: true }); else { const id = (this.toastId || 0) + 1; this.toastId = id; this.setState({ toast: { id, text: 'Your stats will appear once you finish the case', kind: 'neutral' } }); setTimeout(() => { if (this.toastId === id) this.setState({ toast: null }); }, 2200); } },
+      backdrop: () => this.setState({ resultsOpen: false }),
+      stop: (e) => e.stopPropagation()
+    });
+  }
+}
+</script>
+</body>
+</html>

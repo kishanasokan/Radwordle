@@ -1,171 +1,68 @@
-'use client';
-
-import { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 
 /**
- * Ambient page background — the "Classic" annotated DICOM/PACS treatment from
- * the redesign prototype (radiordle-core.jsx `PageBackground`, `bg='annotated'`).
- * A subtle PACS overlay (side rails by the R / L markers, corner metadata,
- * couch curve, scale ruler) over a dark radial base, finished with film grain +
- * a center-focusing vignette.
+ * PageBackground: a light scan layer for the desktop game pages, so their sides don't look empty.
+ * Rulers, R and L, and a short label in each corner, on the flat page colour. A single still layer.
+ * Any page under 1330px wide has none. The daily has `PhoneScan` on phones.
  *
- * Purely decorative: pointer-events-none, aria-hidden. The whole thing renders
- * as a single static paint — no blur filters, no animation, no promoted layers —
- * so the background stays cheap and never re-rasterizes. Sizing/position values
- * that differed between the prototype's desktop and mobile frames are expressed
- * here as responsive Tailwind classes.
+ * Its colours follow `data-mode`. `featured` is the Featured Case's version: it starts below the
+ * purple sub bar, has no curve because the study boxes are there, and its labels never name a kind
+ * of picture, which would be a hint.
  */
-
-const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-const RADBG =
-  'radial-gradient(120% 100% at 50% 34%, #0f1c3a 0%, #0a1226 60%, #070c18 100%)';
-
-// Teal glow as a full-height vertical column down the middle of the screen: an
-// even, uniform shade across the middle that fans out only at the left/right
-// ends (a flat "plateau" rather than a single bright center line), composited
-// over the base behind the PACS annotations. Static — no blur, no animation.
-const TEAL_GLOW =
-  'linear-gradient(90deg, transparent 8%, rgba(90,157,134,0.085) 42%, rgba(90,157,134,0.085) 58%, transparent 92%)';
-
-// --- DICOM/PACS overlay brightness ---------------------------------------
-// Single knob for how strongly the annotation lines & text read against the
-// dark background (the vignette darkens the corners where most of them sit, so
-// they need a little lift). 1.0 = original prototype (dim). Presets to try:
-//   1.6 = medium · 2.1 = bright · 2.7 = brightest
-const DICOM_INTENSITY = 1.6;
-
-const lift = (alpha: number) => Math.min(alpha * DICOM_INTENSITY, 1);
-const META_COLOR = `rgba(170, 200, 255, ${lift(0.17)})`;
-const ORIENT_COLOR = `rgba(170, 200, 255, ${lift(0.22)})`;
-const RAIL_COLOR = `rgba(150, 185, 255, ${lift(0.1)})`;
-const CURVE_COLOR = `rgba(160, 195, 255, ${lift(0.22)})`;
-const TICK = `rgba(160, 195, 255, ${lift(0.2)})`;
-
-// Fine film grain — the detail that separates premium dark UIs from flat ones.
-function Grain({ opacity = 0.05 }: { opacity?: number }) {
-  const n = encodeURIComponent(
-    "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"
-  );
-  return (
-    <div
-      className="absolute inset-0"
-      style={{
-        backgroundImage: `url("data:image/svg+xml,${n}")`,
-        backgroundSize: '180px 180px',
-        opacity,
-        mixBlendMode: 'overlay',
-      }}
-    />
-  );
+interface PageBackgroundProps {
+  /** Names the puzzle in the top left corner, such as "Day 360" or "Case 12". */
+  label: string;
+  featured?: boolean;
 }
 
-// Center-focusing vignette so content stays legible over any texture.
-function Vignette({ strength = 0.5 }: { strength?: number }) {
-  return (
-    <div
-      className="absolute inset-0"
-      style={{
-        background: `radial-gradient(ellipse 115% 90% at 50% 42%, transparent 46%, rgba(3,6,15,${strength}) 100%)`,
-      }}
-    />
-  );
-}
+const TEXT = 'absolute whitespace-nowrap font-mono text-[var(--scan-text)]';
 
-export default function PageBackground() {
-  // Constant portions of the corner-metadata / orientation styles (font size is
-  // applied responsively via className below).
-  const meta: CSSProperties = {
-    fontFamily: MONO,
-    lineHeight: 1.7,
-    letterSpacing: '0.04em',
-    color: META_COLOR,
-    whiteSpace: 'pre',
-  };
-  const orient: CSSProperties = {
-    fontFamily: MONO,
-    fontSize: 15,
-    fontWeight: 700,
-    letterSpacing: '0.1em',
-    color: ORIENT_COLOR,
-  };
-  const ruler = Array.from({ length: 31 });
+const Side = ({ className, children }: { className: string; children: ReactNode }) => (
+  <span className={`${TEXT} top-1/2 text-[17px] font-bold leading-none ${className}`}>{children}</span>
+);
+
+export default function PageBackground({ label, featured = false }: PageBackgroundProps) {
+  const ruler = `absolute w-3 border-[var(--scan-line)] ${featured ? 'top-[126px] bottom-7' : 'top-[84px] bottom-16'}`;
+  const ticks = { background: 'repeating-linear-gradient(180deg, var(--scan-line) 0 1px, transparent 1px 24px)' };
+  // On two lines where one would run behind the game: always on the Featured page, and in a low
+  // window on the daily. Where even that would reach the game, there are none.
+  const corner =
+    `${TEXT} flex gap-x-[22px] text-[12px] font-medium leading-[1.6] ` +
+    (featured ? 'flex-col max-[1419px]:[@media(min-height:796px)]:hidden' : 'low:flex-col low:max-[1408px]:[@media(min-height:701px)]:hidden');
+  const top = featured ? 'top-[122px]' : 'top-[88px]';
+  const bottom = featured ? 'bottom-[26px]' : 'bottom-[30px]';
 
   return (
     <div
       aria-hidden="true"
-      className="absolute sm:fixed inset-0 overflow-hidden pointer-events-none"
-      style={{ background: `${TEAL_GLOW}, ${RADBG}` }}
+      data-testid="scan-layer"
+      className="actual-size hidden min-[1330px]:block fixed inset-0 overflow-hidden pointer-events-none"
     >
-      {/* Side rails flanking the R / L orientation markers */}
-      <div className="absolute top-[6%] bottom-[6%] w-px" style={{ left: '5%', background: RAIL_COLOR }} />
-      <div className="absolute top-[6%] bottom-[6%] w-px" style={{ right: '5%', background: RAIL_COLOR }} />
-
-      {/* Corner metadata — authentic PACS/DICOM fields.
-          Top blocks use a fixed px offset so they always clear the glass navbar
-          (56px mobile / 84px desktop) instead of tucking under it. */}
-      <div className="absolute text-[8.5px] sm:text-[11px] top-[68px] sm:top-[96px]" style={{ left: '6%', ...meta }}>
-        {'Im: 24/512\nSe: 3\nJPEG Lossy 20:1'}
+      <div className={`${ruler} left-[26px] border-l`} style={ticks} />
+      <div className={`${ruler} right-[26px] border-r`} style={ticks} />
+      <div className={`${corner} left-[52px] ${top}`}>
+        <span>{label}</span>
+        {!featured && <span>Im 1/1</span>}
       </div>
-      <div
-        className="absolute text-[8.5px] sm:text-[11px] text-right top-[68px] sm:top-[96px]"
-        style={{ right: '6%', ...meta }}
-      >
-        {'Study ID: 100482\nCT ABDOMEN W/CONTRAST\nAXIAL 2.0MM SOFT TISSUE\nFlip H'}
+      <div className={`${corner} right-[52px] text-right ${top}`}>
+        {!featured && <span>Axial</span>}
+        <span>2.0 mm</span>
       </div>
-      <div className="absolute text-[8.5px] sm:text-[11px]" style={{ bottom: '24%', left: '6%', ...meta }}>
-        {'X: 256  Y: 198   HU: 42\nWL: 40  WW: 400   [Soft Tissue]\nThk: 2.0mm   Loc: -84.5mm'}
+      <div className={`${corner} left-[52px] ${bottom}`}>
+        <span>WL 40</span>
+        <span>WW 400</span>
       </div>
-      <div
-        className="absolute text-[8.5px] sm:text-[11px] text-right"
-        style={{ bottom: '24%', right: '6%', ...meta }}
-      >
-        {'kVp: 120\nmA: 200\n2024-03-12  14:22:05'}
+      <div className={`${corner} right-[52px] text-right ${bottom}`}>
+        <span>kVp 120</span>
+        <span>mA 200</span>
       </div>
-
-      {/* R / L orientation markers */}
-      <div className="absolute" style={{ top: '49%', left: '6.5%', ...orient }}>
-        R
-      </div>
-      <div className="absolute" style={{ top: '49%', right: '6.5%', ...orient }}>
-        L
-      </div>
-
-      {/* Curved couch line, like a real CT table edge */}
-      <svg
-        className="absolute bottom-[18%] sm:bottom-[11%]"
-        style={{ left: '20%', width: '60%', height: '5%', overflow: 'visible' }}
-        viewBox="0 0 800 60"
-        preserveAspectRatio="none"
-      >
-        <path
-          d="M0 44 Q400 6 800 44"
-          fill="none"
-          stroke={CURVE_COLOR}
-          strokeWidth="1.2"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      {/* Scale ruler with hash ticks */}
-      <div
-        className="absolute bottom-[15%] sm:bottom-[8%]"
-        style={{ left: '20%', width: '60%', height: 1, background: TICK }}
-      />
-      {ruler.map((_, i) => (
-        <div
-          key={i}
-          className="absolute bottom-[15%] sm:bottom-[8%]"
-          style={{
-            left: 20 + i * 2 + '%',
-            width: 1,
-            height: i % 5 === 0 ? 11 : 6,
-            background: TICK,
-          }}
-        />
-      ))}
-
-      <Grain opacity={0.05} />
-      <Vignette strength={0.5} />
+      <Side className="left-[52px]">R</Side>
+      <Side className="right-[52px]">L</Side>
+      {!featured && (
+        <svg viewBox="0 0 800 40" preserveAspectRatio="none" className="absolute left-1/4 bottom-[22px] low:bottom-1.5 w-1/2 h-[26px]">
+          <path d="M0 32Q400 2 800 32" fill="none" stroke="var(--scan-line)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </svg>
+      )}
     </div>
   );
 }

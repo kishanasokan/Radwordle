@@ -21,37 +21,26 @@ test.describe('Archive Mode', () => {
 
     // Verify archive title
     await expect(page.getByRole('heading', { name: 'Archive' })).toBeVisible();
-    await expect(page.getByText('Play any past puzzle!')).toBeVisible();
 
-    // Verify days are listed as grid links
-    const dayLinks = page.locator('a[href^="/archive/"], a[href="/"]').filter({
-      has: page.locator('.font-bold'),
-    });
-    const count = await dayLinks.count();
-    expect(count).toBeGreaterThan(0);
+    // Verify days are listed as links
+    await expect(page.locator('a[href^="/archive/"]:visible').first()).toBeVisible();
 
     // Verify TODAY badge exists on the current day
-    await expect(page.getByText('TODAY')).toBeVisible();
+    await expect(page.locator('a:visible').getByText('TODAY')).toBeVisible();
   });
 
   test('should show unplayed days with default styling', async ({ page }) => {
     await page.goto('/archive');
 
-    // Unplayed days use bg-surface styling (no success/error color)
-    const dayLinks = page.locator('a[href^="/archive/"]');
-    const count = await dayLinks.count();
-    expect(count).toBeGreaterThan(0);
-
-    // At least one link should have bg-surface (unplayed default)
-    const firstLink = dayLinks.first();
-    await expect(firstLink).toHaveClass(/bg-surface/);
+    // Unplayed days have the neutral fill (no success/error color)
+    await expect(page.locator('a[href^="/archive/"]:visible').first()).toHaveClass(/bg-panel/);
   });
 
   test('should navigate to archive game when clicking a past day', async ({ page }) => {
     await page.goto('/archive');
 
     // Find archive links (not the TODAY link which goes to /)
-    const archiveLinks = page.locator('a[href^="/archive/"]');
+    const archiveLinks = page.locator('a[href^="/archive/"]:visible');
     const linkCount = await archiveLinks.count();
 
     if (linkCount === 0) {
@@ -68,7 +57,7 @@ test.describe('Archive Mode', () => {
 
   test('should use separate stats for archive games', async ({ page }) => {
     await page.goto('/archive');
-    const archiveLinks = page.locator('a[href^="/archive/"]');
+    const archiveLinks = page.locator('a[href^="/archive/"]:visible');
     const linkCount = await archiveLinks.count();
 
     if (linkCount === 0) {
@@ -87,7 +76,7 @@ test.describe('Archive Mode', () => {
 
     // Win the archive game
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // Check that archive stats are separate from daily stats
     const archiveStats = await page.evaluate(() => {
@@ -112,7 +101,7 @@ test.describe('Archive Mode', () => {
 
   test('should show WON badge after completing archive game', async ({ page }) => {
     await page.goto('/archive');
-    const archiveLinks = page.locator('a[href^="/archive/"]');
+    const archiveLinks = page.locator('a[href^="/archive/"]:visible');
     const linkCount = await archiveLinks.count();
 
     if (linkCount === 0) {
@@ -129,13 +118,13 @@ test.describe('Archive Mode', () => {
 
     const correctAnswer = await extractCorrectAnswer(page);
     await submitGuess(page, correctAnswer);
-    await expect(page.getByText('Congratulations!').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('🎉 Congratulations!')).toBeVisible({ timeout: 3000 });
 
     // Navigate back to archive
     await page.goto('/archive');
 
     // The played day should now show success styling (green bg with checkmark SVG)
-    const wonLink = page.locator('a[class*="bg-success"]');
+    const wonLink = page.locator('a[class*="bg-success"]:visible');
     await expect(wonLink.first()).toBeVisible({ timeout: 3000 });
   });
 
@@ -143,7 +132,7 @@ test.describe('Archive Mode', () => {
     await page.goto('/archive');
 
     // The TODAY entry links to '/' (home)
-    const todayEntry = page.locator('a').filter({ hasText: 'TODAY' });
+    const todayEntry = page.locator('a:visible').filter({ hasText: 'TODAY' });
     const href = await todayEntry.getAttribute('href');
     expect(href).toBe('/');
   });

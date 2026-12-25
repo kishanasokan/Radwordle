@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily desktop, results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0b1328}
+a{color:#fbbf24}a:hover{color:#fcd34d}
+.b{cursor:pointer;transition:transform 80ms,box-shadow 80ms;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.e{box-shadow:0 4px 0 var(--e)}.e:active{transform:translateY(4px);box-shadow:0 0 0 var(--e)}
+.f:hover{background:#22315a!important}.f:active{transform:translateY(1px)}
+.b:focus-visible,input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.o:hover{background:#2a3b69!important}
+.node+.node::before{content:'';position:absolute;left:-50%;right:50%;top:6px;height:2px;background:#5fc2a2}
+@keyframes nudge{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes fill{from{opacity:0;transform:scale(.96)}}
+@keyframes pop{0%{transform:scale(.95)}55%{transform:scale(1.025)}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes flip{from{transform:rotateX(90deg)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fade{from{opacity:0}}
+.nudge{animation:nudge .28s ease}.fill{animation:fill .22s cubic-bezier(.3,1.4,.5,1)}.pop{animation:pop .32s cubic-bezier(.3,1.4,.5,1)}
+.up{animation:up .26s cubic-bezier(.2,.9,.3,1.1)}.fade{animation:fade .14s ease-out}.flip{animation:flip .26s ease-out backwards}.grow{animation:grow .45s cubic-bezier(.2,.8,.2,1) backwards;transform-origin:left}
+@media (prefers-reduced-motion:reduce){.nudge,.fill,.pop,.up,.flip,.grow{animation:none}}
+
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; overflow: hidden; background: #0b1328"><dc-import name="Main" preset="Renal cell carcinoma|Acute pyelonephritis|Emphysematous pyelonephritis" results="yes" hint-size="1440px,900px"></dc-import></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

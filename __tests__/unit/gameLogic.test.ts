@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { checkAnswer, getDayNumber, dayNumberToDate, MAX_GUESSES } from '@/lib/gameLogic'
+import {
+  checkAnswer,
+  getDayNumber,
+  dayNumberToDate,
+  easternDay,
+  isFeaturedLive,
+  MAX_GUESSES,
+  msUntilNextSundayEastern,
+  nextSundayDay,
+  weekStart,
+} from '@/lib/gameLogic'
 
 describe('MAX_GUESSES', () => {
   it('is 5', () => {
@@ -187,5 +197,78 @@ describe('getDayNumber', () => {
     const first = getDayNumber()
     const second = getDayNumber()
     expect(first).toBe(second)
+  })
+})
+
+describe('Featured Case week', () => {
+  const SUNDAY = 342 // December 6, 2026
+
+  it('starts on Sunday and ends on Saturday', () => {
+    expect(weekStart(SUNDAY - 1)).toBe(SUNDAY - 7)
+    for (let day = SUNDAY; day < SUNDAY + 7; day++) {
+      expect(weekStart(day)).toBe(SUNDAY)
+      expect(nextSundayDay(day)).toBe(SUNDAY + 7)
+    }
+    expect(weekStart(6)).toBe(6)
+    expect(weekStart(0)).toBe(-1) // day 0 is a Monday
+    expect(dayNumberToDate(SUNDAY).toISOString()).toBe('2026-12-06T05:00:00.000Z')
+  })
+
+  it('keeps a case live for seven days', () => {
+    expect(isFeaturedLive(SUNDAY, SUNDAY - 1)).toBe(false)
+    expect(isFeaturedLive(SUNDAY, SUNDAY)).toBe(true)
+    expect(isFeaturedLive(SUNDAY, SUNDAY + 6)).toBe(true)
+    expect(isFeaturedLive(SUNDAY, SUNDAY + 7)).toBe(false)
+  })
+})
+
+describe('msUntilNextSundayEastern', () => {
+  const HOUR = 60 * 60 * 1000
+  const WEEK = 7 * 24 * HOUR
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ['one second before Sunday', '2026-12-05T23:59:59-05:00', 1000],
+    ['with milliseconds', '2026-12-05T23:59:59.250-05:00', 750],
+    ['exactly at Sunday midnight', '2026-12-06T00:00:00-05:00', WEEK],
+    ['on a summer Wednesday at noon', '2026-07-15T12:00:00-04:00', 3.5 * 24 * HOUR],
+    ['on the Sunday clocks go forward', '2027-03-14T00:00:00-05:00', WEEK - HOUR],
+    ['the week before clocks go forward', '2027-03-13T12:00:00-05:00', 12 * HOUR],
+    ['on the Sunday clocks go back', '2027-11-07T00:00:00-04:00', WEEK + HOUR],
+  ])('%s', (_, now, expected) => {
+    for (const deviceTimeZone of ['America/New_York', 'Asia/Tokyo', 'Pacific/Honolulu']) {
+      vi.stubEnv('TZ', deviceTimeZone)
+      expect(msUntilNextSundayEastern(new Date(now))).toBe(expected)
+    }
+  })
+
+  it('agrees with the daily day number all year', () => {
+    vi.useFakeTimers()
+    const start = Date.parse('2026-12-23T00:30:00Z')
+    for (let time = start; time < start + 53 * WEEK; time += 7 * HOUR) {
+      vi.setSystemTime(time)
+      const expected = nextSundayDay(getDayNumber())
+      const sunday = time + msUntilNextSundayEastern(new Date(time))
+      vi.setSystemTime(sunday)
+      expect(getDayNumber()).toBe(expected)
+      vi.setSystemTime(sunday - 1)
+      expect(getDayNumber()).toBe(expected - 1)
+    }
+  })
+})
+
+describe('easternDay', () => {
+  it('gives the day number of any moment, on both sides of midnight and of a clock change', () => {
+    expect(easternDay(Date.parse('2025-12-29T00:00:00-05:00'))).toBe(0)
+    expect(easternDay(Date.parse('2025-12-28T23:59:59.999-05:00'))).toBe(-1)
+    vi.useFakeTimers()
+    for (let time = Date.parse('2026-01-01T03:30:00Z'); time < Date.parse('2027-01-02T00:00:00Z'); time += 5 * 60 * 60 * 1000) {
+      vi.setSystemTime(time)
+      expect(easternDay(time)).toBe(getDayNumber())
+    }
   })
 })

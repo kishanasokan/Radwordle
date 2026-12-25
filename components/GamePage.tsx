@@ -1,16 +1,29 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { startTransition, useState, useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ZoomIn } from 'lucide-react';
 import { Puzzle, Hint, Condition } from '@/lib/supabase';
 import GameClient from './GameClient';
+import GuessBubbles from './GuessBubbles';
 import PageBackground from './PageBackground';
+import { PhoneScanRulers, PhoneScanSpace } from './PhoneScan';
 import TopBar from './TopBar';
+import SoundButton from './ui/SoundButton';
 import StatsModal from './StatsModal';
 import FeedbackModal from './FeedbackModal';
 import ImageZoomModal from './ImageZoomModal';
-import { GameState, getStatistics, Statistics } from '@/lib/localStorage';
+import FeaturedPopup from './featured/FeaturedPopup';
+import { useSyncChanges } from '@/hooks/useDisplayStatistics';
+import { useFeaturedLink } from '@/hooks/useFeaturedLink';
+import { useFeaturedPrompts } from '@/hooks/useFeaturedPrompts';
+import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
+import { useSound } from '@/hooks/useSound';
+import { useSyncedGame } from '@/hooks/useSyncedGame';
+import { GameState, Statistics } from '@/lib/localStorage';
+import { getDisplayStatistics } from '@/lib/sync/display';
+import type { CaseIntro, NewestCase } from '@/types/featured';
 
 interface GamePageProps {
   puzzle: Puzzle;
@@ -18,19 +31,42 @@ interface GamePageProps {
   conditions: Condition[];
   dayNumber: number;
   isArchive: boolean;
+  /** The Featured Case to link to. Without one, nothing on the page mentions it. */
+  newestCase?: NewestCase | null;
+  /** This week's case, for the popups that tell daily players about it. */
+  caseIntro?: CaseIntro | null;
 }
 
-export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive }: GamePageProps) {
+export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive, newestCase, caseIntro }: GamePageProps) {
+  const featured = useFeaturedLink(newestCase);
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [showStats, setShowStats] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showZoom, setShowZoom] = useState(false);
   const [zoomKey, setZoomKey] = useState(0);
   const zoomClosedAt = useRef(0);
+  const { play } = useSound();
+  const [resultsClosed, setResultsClosed] = useState(false);
+  const handleResultsClose = useCallback(() => setResultsClosed(true), []);
+  const closeStats = () => {
+    play('tap');
+    setShowStats(false);
+  };
+  const closeFeedback = () => {
+    play('tap');
+    setShowFeedback(false);
+  };
+  const openZoom = () => {
+    if (!puzzle.image_url) return;
+    play('tap');
+    setZoomKey((k) => k + 1);
+    setShowZoom(true);
+  };
   const handleZoomClose = useCallback(() => {
+    play('tap');
     zoomClosedAt.current = Date.now();
     setShowZoom(false);
-  }, []);
+  }, [play]);
   const [stats, setStats] = useState<Statistics>({
     gamesPlayed: 0,
     gamesWon: 0,
@@ -39,69 +75,52 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
     guessDistribution: {},
   });
 
-  // Load stats on mount and when game state changes
+  // Load stats on mount and when game state changes, here or on another device
+  const syncChanges = useSyncChanges();
   useEffect(() => {
-    // Wrap in Promise to avoid synchronous setState in effect
+    // Wrap in Promise to avoid synchronous setState in effect. The transition lets the result of the
+    // last guess show first.
     Promise.resolve().then(() => {
-      setStats(getStatistics());
+      startTransition(() => setStats(getDisplayStatistics()));
     });
-  }, [gameState?.isComplete]);
+  }, [gameState?.isComplete, syncChanges]);
 
-  // Track initial hint count so only newly revealed hints animate (not restored from save)
-  const [baseHintCount, setBaseHintCount] = useState<number | null>(null);
-  const baseHintCaptured = useRef(false);
-  // The mobile hints scroll region — auto-scrolled to the newest hint on reveal.
-  const hintsScrollRef = useRef<HTMLDivElement>(null);
+  // How many guesses a restored game already had, so only new ones animate and are read out
+  const [restoredGuesses, setRestoredGuesses] = useState<number | null>(null);
+  const { reloads, onChange: onSyncedChange } = useSyncedGame(dayNumber, isArchive);
+  /** Which start of the game that was: it starts over when it arrives from another device. */
+  const loadedGame = useRef<number | null>(null);
 
-  // Track whether the image border has appeared (for pulse animation)
-  const [showImagePulse, setShowImagePulse] = useState(false);
-  const prevHadBorder = useRef(false);
+  // The annotated image is only downloaded once the player is about to guess
+  const [guessBoxFocused, setGuessBoxFocused] = useState(false);
 
   const handleGameStateChange = useCallback((state: GameState) => {
     setGameState(state);
-
-    // Capture the hint count on first game state load (one-shot)
-    if (!baseHintCaptured.current) {
-      setBaseHintCount(state.revealedHints);
-      baseHintCaptured.current = true;
+    if (loadedGame.current !== reloads) {
+      setRestoredGuesses(state.guesses.length);
+      loadedGame.current = reloads;
     }
+    onSyncedChange(state);
+  }, [reloads, onSyncedChange]);
 
-    // Trigger pulse animation when image border first appears
-    const hasBorder = !!(state.guessResults[0]);
-    if (hasBorder && !prevHadBorder.current) {
-      setShowImagePulse(true);
-      prevHadBorder.current = true;
-    }
-  }, []);
+  const guessCount = gameState?.guesses.length ?? 0;
+  const hasNewGuess = restoredGuesses !== null && guessCount > restoredGuesses;
 
-  // When a new hint is revealed during play, scroll the mobile hints region to
-  // the newest one so a hint that lands below the fold isn't missed. The
-  // baseHintCount guard keeps it from firing on initial load of a restored
-  // mid-game. No-op on desktop, where this container isn't the scroll parent
-  // (sm:overflow-visible), so scrollTo has no range.
-  useEffect(() => {
-    if (baseHintCount === null) return;
-    const revealed = gameState?.revealedHints ?? 0;
-    if (revealed <= baseHintCount) return;
-    const el = hintsScrollRef.current;
-    // scrollTo is unimplemented in jsdom — call defensively to keep tests green.
-    el?.scrollTo?.({ top: el.scrollHeight, behavior: 'smooth' });
-  }, [gameState?.revealedHints, baseHintCount]);
+  const pageRef = useRef<HTMLDivElement>(null);
+  usePhoneKeyboard(pageRef, gameState?.isComplete ?? false);
 
-  // Determine which hints to show based on game state
-  // Show all hints when game is complete, otherwise only show revealed hints
-  const visibleHints = gameState
-    ? (gameState.isComplete ? hints : hints.slice(0, gameState.revealedHints))
-    : [];
+  // When a popup about the Featured Case may come. Never while the player is guessing
+  const isUncovered = !showStats && !showFeedback && !showZoom && !featured.isLeaving;
+  const isUntouched = gameState !== null && !gameState.isComplete && !hasNewGuess && !guessBoxFocused;
+  const moment = resultsClosed ? 'results' : isUntouched ? 'arrival' : null;
+  const prompts = useFeaturedPrompts(caseIntro, !isArchive && isUncovered ? moment : null);
+  // The daily can arrive finished from another device while the popup is open. Its results come first then
+  const isBehindResults = !!gameState?.isComplete && !resultsClosed;
 
   // Determine image border color based on first guess result
   // The first guess is made with only the image, so it reflects how helpful the image was
   const firstGuessResult = gameState?.guessResults[0];
-  // Result-colored border on the X-ray card (design: XrayCard). A subtle neutral
-  // border shows before the first guess, then transitions to the softer
-  // success/warning/error ring color. Border-color only — a static paint with no
-  // glow filter — so the feedback stays cheap.
-  let imageBorderColor = 'border-white/[0.12]';
+  let imageBorderColor = 'border-line';
   if (firstGuessResult === 'correct') {
     imageBorderColor = 'border-ring-success';
   } else if (firstGuessResult === 'partial') {
@@ -114,171 +133,182 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
   const annotatedImageUrl = puzzle.annotated_image_url?.startsWith('http')
     ? puzzle.annotated_image_url
     : null;
-  const showAnnotated = !!annotatedImageUrl && (gameState?.guesses.length ?? 0) >= 1;
+  const showAnnotated = !!annotatedImageUrl && guessCount >= 1;
 
   // Active image URL for zoom modal — show whichever version is currently displayed
   const activeImageUrl = showAnnotated && annotatedImageUrl
     ? annotatedImageUrl
     : puzzle.image_url;
 
-  return (
-    <div
-      className="relative overflow-x-hidden h-[100dvh] overflow-y-hidden sm:h-auto sm:min-h-screen-safe sm:overflow-y-auto"
-      style={{ minHeight: 'var(--full-vh)' }}
-    >
-      {/* Animated DICOM/PACS background (fixed on desktop so it doesn't scroll) */}
-      <PageBackground />
+  // The hint this player just unlocked, for screen readers
+  const newHint = hasNewGuess && !gameState?.isComplete ? hints[guessCount - 1] : undefined;
 
-      {/* Content. On mobile this is a locked viewport-height flex column (image
-          pinned top, input in-flow at bottom, hints scroll between) so the
-          keyboard can't push the image out of frame; desktop keeps its natural
-          scrolling min-height layout. */}
-      <div className="relative z-10 flex flex-col h-full sm:h-auto sm:min-h-screen-safe" style={{ minHeight: 'var(--full-vh)' }}>
-        {/* Glass top navigation bar */}
+  return (
+    <div className="relative min-h-[var(--full-vh)] sm:overflow-x-clip">
+      <PageBackground label={`Day ${dayNumber + 1}`} />
+
+      {/* On phones this is exactly as tall as the screen, or as what the keyboard leaves of it
+          (usePhoneKeyboard). The picture, title and guess bar stay put, and only the bubbles scroll.
+          If even the smallest picture doesn't fit, such as on a split screen, all of it scrolls. */}
+      <div
+        ref={pageRef}
+        className={
+          'group/page relative z-10 flex flex-col sm:min-h-[var(--full-vh)] ' +
+          'max-sm:top-[var(--visible-top,0px)] max-sm:h-[var(--visible-height,var(--full-vh))] ' +
+          'max-sm:overflow-x-hidden max-sm:overflow-y-auto data-typing:touch-pinch-zoom data-typing:[&>header]:hidden'
+        }
+      >
+        {/* Top navigation bar */}
         <TopBar
           onStats={() => setShowStats(true)}
           onFeedback={() => setShowFeedback(true)}
+          action={featured.action}
         />
 
-        {/* Main Content — mobile: the locked flex column (min-h-0 lets the hints
-            region below scroll instead of pushing the input off-screen). */}
-        <div className="flex-1 min-h-0 flex flex-col items-center justify-start px-4 pt-2 pb-0 sm:pb-4 sm:pt-4">
+        {/* From 1024px: the picture on the left, and on the right a column of the same height with
+            the title, the five guesses and the guess bar. It fits a 1280 × 720 window; a lower one
+            scrolls instead of squeezing the picture. Narrower: the same parts in one column.
+            Sizes here are final on-screen sizes, so plain vh and vw are right. */}
+        <main
+          className={
+            'actual-size flex-1 min-h-0 flex flex-col items-center px-5 pt-[18px] ' +
+            'group-data-typing/page:pt-[max(10px,env(safe-area-inset-top))] group-data-typing/page:pb-2 ' +
+            'sm:px-7 sm:pt-6 sm:justify-center ' +
+            (isArchive ? 'pb-[max(24px,env(safe-area-inset-bottom))] sm:max-lg:pb-0 lg:pb-6' : '')
+          }
+          onFocus={(e) => { if (e.target instanceof HTMLInputElement) setGuessBoxFocused(true); }}
+        >
+          <div
+            className={
+              'relative flex flex-col gap-[18px] w-full max-sm:flex-1 max-sm:min-h-0 group-data-typing/page:gap-2.5 ' +
+              'sm:gap-4 max-w-[660px] ' +
+              'lg:grid lg:w-auto lg:max-w-none lg:h-[var(--picture)] lg:gap-x-11 ' +
+              'lg:grid-cols-[var(--picture)_minmax(0,520px)] lg:grid-rows-[auto_minmax(0,1fr)_auto] ' +
+              '[--picture:min(49vw,640px,max(100vh,640px)-136px)]'
+            }
+          >
+            <PhoneScanRulers />
 
-          {/* Medical Image Display — pinned at the top of the mobile column
-              (shrink-0 keeps it full-size; it never scrolls away). */}
-          <div className="w-full max-w-3xl lg:max-w-4xl mb-3 sm:mb-6 shrink-0 pb-2">
+            {/* The picture. On phones it is 4:3, and gives up height first when the screen is low, so
+                there is always room to read a hint. */}
             <div
-              className={`relative w-full aspect-[16/9] bg-black rounded-lg overflow-hidden border-2 ${imageBorderColor} shadow-[0_10px_34px_rgba(0,0,0,0.5)] transition-colors duration-300 cursor-pointer${showImagePulse ? ' animate-image-pulse' : ''}`}
-              onClick={() => { if (puzzle.image_url && Date.now() - zoomClosedAt.current > 300) { setZoomKey(k => k + 1); setShowZoom(true); } }}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && puzzle.image_url) { e.preventDefault(); setZoomKey(k => k + 1); setShowZoom(true); } }}
-              aria-label="Click to zoom image"
+              className={
+                'max-sm:w-full max-sm:aspect-[4/3] max-sm:shrink-[999] max-sm:min-h-[110px] group-data-typing/page:min-h-[88px] ' +
+                'sm:shrink-0 sm:w-[max(320px,min(100%,100vh-400px))] sm:self-center lg:w-auto lg:self-auto lg:row-span-3'
+              }
             >
-              {puzzle.image_url ? (
-                <Image
-                  src={puzzle.image_url}
-                  alt={`Puzzle ${puzzle.puzzle_number}`}
-                  fill
-                  className="object-contain"
-                  priority
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 896px"
-                />
-              ) : (
-                <div className="flex items-center justify-center h-full text-white">
-                  <p>No image available</p>
-                </div>
-              )}
-              {/* Annotated image overlay — fades in after first guess */}
-              {annotatedImageUrl && (
-                <div className={`absolute inset-0 transition-opacity duration-300 ${showAnnotated ? 'opacity-100' : 'opacity-0'}`}>
+              <div
+                className={`relative w-full max-sm:h-full sm:aspect-square bg-black rounded-[18px] overflow-hidden border-3 ${imageBorderColor} cursor-pointer`}
+                onClick={() => { if (Date.now() - zoomClosedAt.current > 300) openZoom(); }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoom(); } }}
+                aria-label="Click to zoom image"
+              >
+                {puzzle.image_url ? (
                   <Image
-                    src={annotatedImageUrl}
-                    alt={`Puzzle ${puzzle.puzzle_number} annotated`}
+                    src={puzzle.image_url}
+                    alt={`Puzzle ${puzzle.puzzle_number}`}
                     fill
                     className="object-contain"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 896px"
+                    priority
+                    sizes="(max-width: 639px) 100vw, 660px"
                   />
-                </div>
-              )}
-              {/* Zoom indicator icon */}
-              {puzzle.image_url && (
-                <div className="absolute bottom-3 right-3 bg-black/50 rounded-full p-1.5 text-white/80 pointer-events-none">
-                  <ZoomIn size={20} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Question */}
-          <h2 className="shrink-0 text-xl sm:text-2xl md:text-[1.75rem] text-white font-bold font-baloo-2 mb-2 sm:mb-4 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
-            What&apos;s the Diagnosis?
-          </h2>
-
-          {/* Hints Display — only show revealed hints. On mobile this is the
-              flex-1 scroll region: it takes the slack between the pinned image
-              and the bottom input, and scrolls internally once the revealed
-              hints outgrow that space (keeping image + input fixed in frame).
-              Desktop keeps its natural page-scrolling flow via the sm: resets. */}
-          {visibleHints.length > 0 && (
-            <div ref={hintsScrollRef} className="w-full max-w-2xl mx-auto space-y-2.5 mb-4 sm:mb-6 flex-1 min-h-0 overflow-y-auto sm:flex-none sm:overflow-visible">
-              {visibleHints.map((hint, index) => {
-                // Hints are revealed after a guess. The guess that revealed this hint is at index.
-                // To color the hint based on the NEXT guess after it was revealed, we look at index + 1.
-                // If there's no next guess yet, the hint stays blue.
-                const nextGuessResult = gameState?.guessResults[index + 1];
-
-                // Determine the color and text color based on the next guess result
-                let hintStyle = '';
-                let textColor = 'text-white';
-
-                if (nextGuessResult === 'correct') {
-                  // Green for correct guess
-                  hintStyle = 'bg-success';
-                  textColor = 'text-white';
-                } else if (nextGuessResult === 'partial') {
-                  // Yellow for partial match
-                  hintStyle = 'bg-warning';
-                  textColor = 'text-black';
-                } else if (nextGuessResult === 'incorrect') {
-                  // Red for incorrect guess
-                  hintStyle = 'bg-error';
-                  textColor = 'text-white';
-                } else {
-                  // Default blue if no next guess yet
-                  hintStyle = 'bg-hint-default/70';
-                  textColor = 'text-white';
-                }
-
-                // Only animate hints that were revealed after the initial load
-                const isNewHint = baseHintCount !== null && index >= baseHintCount;
-
-                return (
-                  <div
-                    key={hint.id}
-                    className={`relative ${hintStyle} ${textColor} rounded-xl px-5 py-3.5 transition-colors duration-300 border border-white/10 shadow-md${isNewHint ? ' animate-hint-reveal' : ''}`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold font-baloo-2">
-                        {index + 1}
-                      </span>
-                      <p className="text-base sm:text-lg leading-snug pt-0.5">
-                        {hint.hint_text || hint.image_caption || `Hint ${index + 1}`}
-                      </p>
-                    </div>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-white">
+                    <p>No image available</p>
                   </div>
-                );
-              })}
+                )}
+                {/* Annotated image overlay — requested when the guess box is first
+                    focused (or the game already has a guess), fades in after first guess */}
+                {annotatedImageUrl && (guessBoxFocused || showAnnotated) && (
+                  <div className={`absolute inset-0 bg-black transition-opacity duration-300 ${showAnnotated ? 'opacity-100' : 'opacity-0'}`}>
+                    <Image
+                      src={annotatedImageUrl}
+                      alt={`Puzzle ${puzzle.puzzle_number} annotated`}
+                      fill
+                      loading="eager"
+                      className="object-contain"
+                      sizes="(max-width: 639px) 100vw, 660px"
+                    />
+                  </div>
+                )}
+                {/* Zoom indicator icon */}
+                {puzzle.image_url && (
+                  <div className="absolute bottom-[11px] right-[11px] flex items-center justify-center w-[34px] h-[34px] rounded-[10px] bg-[rgba(10,14,28,0.8)] text-white pointer-events-none">
+                    <ZoomIn size={19} />
+                  </div>
+                )}
+              </div>
             </div>
-          )}
 
-          {/* Input and Submit */}
-          <GameClient
-            conditions={conditions}
-            dayNumber={dayNumber}
-            puzzleNumber={puzzle.puzzle_number}
-            correctAnswer={puzzle.answer}
-            citation={puzzle.citation}
-            learnLink={puzzle.learn_link}
-            description={puzzle.condition_description}
-            isArchive={isArchive}
-            onGameStateChange={handleGameStateChange}
-          />
-        </div>
+            {/* Question. On phones the sound button shares its line; wider screens have it in the header.
+                Its negative margins keep the line as tall as the text. */}
+            <div className="shrink-0 flex items-center justify-between w-full gap-3 group-data-typing/page:hidden">
+              <h2 className="text-[22px] sm:text-[30px] leading-[1.1] text-white font-extrabold font-baloo-2">
+                What&apos;s the Diagnosis?
+              </h2>
+              <span className="sm:hidden -my-2 -mr-2.5">
+                <SoundButton plain />
+              </span>
+            </div>
+
+            {/* On phones this is the room between the title and the guess bar, never less than two or three
+                lines of a hint. It reaches the edges of the screen, so a nudge isn't cut off. */}
+            <div className="sm:contents relative flex flex-col flex-[1_1_96px] min-h-12 -mx-5">
+              <GuessBubbles
+                game={gameState}
+                hints={hints}
+                answer={puzzle.answer}
+                restoredGuesses={restoredGuesses ?? 0}
+              />
+              <PhoneScanSpace label={`Day ${dayNumber + 1}`} />
+            </div>
+            <p className="sr-only" aria-live="polite">
+              {newHint && `Hint ${guessCount}: ${newHint.hint_text || newHint.image_caption}`}
+            </p>
+
+            {/* Input and Submit */}
+            <GameClient
+              key={reloads}
+              conditions={conditions}
+              dayNumber={dayNumber}
+              puzzleNumber={puzzle.puzzle_number}
+              correctAnswer={puzzle.answer}
+              citation={puzzle.citation}
+              learnLink={puzzle.learn_link}
+              description={puzzle.condition_description}
+              isArchive={isArchive}
+              featuredLink={featured.cardLink}
+              onResultsClose={handleResultsClose}
+              onGameStateChange={handleGameStateChange}
+            />
+          </div>
+        </main>
+
+        {/* Google shows Radiordle's name and logo when players sign in only if the home page has this link.
+            It is as high as the space that other games have there. */}
+        {!isArchive && (
+          <footer className="actual-size shrink-0 flex justify-center pb-[max(0px,env(safe-area-inset-bottom)-14px)] sm:pb-0 group-data-typing/page:hidden">
+            <Link href="/privacy" prefetch={false} className="px-3 text-[13px] leading-6 max-sm:pt-1.5 max-sm:leading-[18px] text-muted underline-offset-2 hover:underline">
+              Privacy Policy
+            </Link>
+          </footer>
+        )}
       </div>
-
 
       {/* Stats Modal - Rendered outside z-10 content container to ensure it overlays everything */}
       <StatsModal
         isOpen={showStats}
-        onClose={() => setShowStats(false)}
+        onClose={closeStats}
         stats={stats}
+        hasFeatured={!!newestCase}
       />
 
       {/* Feedback Modal */}
       <FeedbackModal
         isOpen={showFeedback}
-        onClose={() => setShowFeedback(false)}
+        onClose={closeFeedback}
         pageContext={isArchive ? `archive/day-${dayNumber}` : `day-${dayNumber}`}
       />
 
@@ -291,6 +321,19 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
           altText={`Puzzle ${puzzle.puzzle_number}${showAnnotated ? ' annotated' : ''}`}
         />
       )}
+
+      {prompts.prompt && !isBehindResults && caseIntro && featured.link && (
+        <FeaturedPopup
+          variant={prompts.prompt}
+          intro={caseIntro}
+          link={featured.link}
+          weeklyStreak={prompts.weeklyStreak}
+          remindersOff={prompts.remindersOff}
+          onToggleReminders={prompts.toggleReminders}
+          onClose={prompts.close}
+        />
+      )}
+
     </div>
   );
 }

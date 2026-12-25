@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Featured Case, mobile (playable)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#c9b2f5}a:hover{color:#fff}
+.ch-btn{transition:filter .15s ease, transform .15s ease, background-color .2s ease}
+.ch-btn:hover{filter:brightness(1.1)}
+.ch-btn:active{transform:scale(.97)}
+.ch-new{animation:chNew .35s ease-out both}
+@keyframes chNew{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ch-toast{animation:chToast .25s ease-out both}
+@keyframes chToast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.ch-fade{animation:chFade .2s ease-out both}
+@keyframes chFade{from{opacity:0}to{opacity:1}}
+.ch-menu{animation:chMenu .18s ease-out both;transform-origin:top left}
+@keyframes chMenu{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+.ch-item:hover{background:rgba(255,255,255,.07)}
+.ch-zoom{animation:chZoom .24s cubic-bezier(.2,.8,.2,1) both}
+@keyframes chZoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.ch-shake0{animation:chShake0 .32s cubic-bezier(.36,.07,.19,.97) both}
+.ch-shake1{animation:chShake1 .32s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes chShake0{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes chShake1{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.ch-xf0{animation:chXf0 .34s cubic-bezier(.2,.8,.2,1) both}
+.ch-xf1{animation:chXf1 .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes chXf0{from{opacity:.12;transform:scale(1.02)}to{opacity:1;transform:none}}
+@keyframes chXf1{from{opacity:.12;transform:scale(1.02)}to{opacity:1;transform:none}}
+.ch-pop0{animation:chPop0 .5s cubic-bezier(.2,.8,.2,1) both}
+.ch-pop1{animation:chPop1 .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes chPop0{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(201,178,245,.9)}55%{transform:scale(1.14)}100%{transform:none;box-shadow:0 0 0 8px rgba(201,178,245,0)}}
+@keyframes chPop1{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(201,178,245,.9)}55%{transform:scale(1.14)}100%{transform:none;box-shadow:0 0 0 8px rgba(201,178,245,0)}}
+.ch-in0{animation:chIn0 .36s cubic-bezier(.2,.8,.2,1) both}
+.ch-in1{animation:chIn1 .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes chIn0{from{opacity:0;transform:translateY(-12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes chIn1{from{opacity:0;transform:translateY(-12px) scale(.98)}to{opacity:1;transform:none}}
+.ch-card{transition:box-shadow .6s ease, background-color .3s ease}
+.ch-path:focus-visible{outline:2px solid #c9b2f5;outline-offset:-2px;border-radius:8px}
+.ch-scroll::-webkit-scrollbar{width:4px}.ch-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
+@media (prefers-reduced-motion: reduce){.ch-new,.ch-toast,.ch-fade,.ch-menu,.ch-zoom,.ch-shake0,.ch-shake1,.ch-pop0,.ch-pop1{animation:none}.ch-xf0,.ch-xf1,.ch-in0,.ch-in1{animation-name:chFade;animation-duration:.12s}}
+.fw-enter{animation:fwEnter .5s cubic-bezier(.4,0,.2,1) .05s both;pointer-events:none}
+@keyframes fwEnter{from{opacity:1}to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion: reduce){.fw-enter{animation-duration:.12s}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #fff; background: #070c18; isolation: isolate">
+  <div aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; pointer-events: none"><dc-import name="PacsBg" w="390" h="844" variant="featured-plain" mobile="true" hint-size="390px,844px"></dc-import></div>
+  <header style="flex-shrink: 0">
+    <div style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: rgba(255,255,255,.06); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid rgba(255,255,255,.14); box-shadow: 0 4px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16)">
+      <button type="button" class="ch-btn" onClick="{{toggleMenu}}" aria-label="Menu" aria-expanded="{{menuOpen}}" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: {{menuBtnBg}}; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+      </button>
+      <a href="DailyMobile.dc.html" style="display: flex; align-items: center; gap: 4px; color: #fff; text-decoration: none; font: 800 23px/1 'Baloo 2', sans-serif; letter-spacing: -0.4px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5))"><img src="radle_icon.svg" alt="" width="34" height="34" style="display: block; object-fit: contain">Radiordle</a>
+      <a class="ch-btn" href="DailyMobile.dc.html" style="height: 44px; padding: 0 14px; border-radius: 12px; display: flex; align-items: center; font: 700 14px 'Baloo 2', sans-serif; color: #fff; text-decoration: none; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16)">Daily</a>
+    </div>
+    <div style="height: 30px; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(90deg, #3f2470, #6a3fb0 50%, #3f2470); font: 700 13px 'Baloo 2', sans-serif">
+      <span style="width: 16px; height: 16px; border-radius: 4px; background: #fff; color: #5b2d91; font: 800 10px Inter, sans-serif; display: flex; align-items: center; justify-content: center" aria-hidden="true">R</span>
+      <span>Radiopaedia Featured Case</span><span style="opacity: .55">·</span><span style="opacity: .9">#12</span>
+    </div>
+  </header>
+
+  <main style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 24px 0; gap: 6px">
+    <nav aria-label="Studies" style="position: relative; width: 342px; height: 32px; flex-shrink: 0">
+      <div style="position: absolute; left: {{pathInset}}px; right: {{pathInset}}px; top: 7px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12)">
+        <div style="height: 2px; border-radius: 1px; width: {{pathFill}}%; background: {{P.line}}; transition: width .45s cubic-bezier(.2,.8,.2,1)"></div>
+      </div>
+      <div style="position: absolute; inset: 0; display: flex">
+        <sc-for list="{{pathSteps}}" as="p" hint-placeholder-count="4">
+          <button type="button" class="ch-path" onClick="{{p.pick}}" disabled="{{p.locked}}" aria-label="{{p.aria}}" aria-current="{{p.current}}" style="flex: 1; height: 32px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: {{p.cursor}}">
+            <span style="height: 16px; display: flex; align-items: center; justify-content: center">
+              <span class="{{p.cls}}" style="display: {{p.dotDisplay}}; width: {{p.size}}px; height: {{p.size}}px; border-radius: 50%; box-sizing: border-box; background: {{p.bg}}; border: {{p.border}}; box-shadow: {{p.glow}}; transition: all .25s ease"></span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="#1a0e30" stroke="rgba(255,255,255,.45)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{p.lockDisplay}}"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none"></path></svg>
+            </span>
+            <span style="font: 600 10px Inter, sans-serif; letter-spacing: .2px; color: {{p.color}}; transition: color .25s ease">{{p.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </nav>
+    <div class="{{xfCls}}" style="width: 342px; height: 342px; flex-shrink: 0"><dc-import name="Viewer" series="{{series}}" label="{{seriesLabel}}" size="342" expandable="true" vertical="true" on-expand="{{openZoom}}" ring-color="{{ringColor}}" hint-size="342px,342px"></dc-import></div>
+
+    <section class="ch-scroll" aria-label="Clues and labs, newest first" aria-live="polite" style="width: 342px; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 0 8px">
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="2">
+        <div class="ch-card {{it.cls}}" style="border-radius: 12px; box-shadow: {{it.ring}}; flex-shrink: 0">
+          <sc-if value="{{it.isText}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: {{it.bg}}; box-shadow: inset 3px 0 0 {{it.edge}}; color: {{it.color}}; border: 1px solid rgba(255,255,255,.1); transition: background-color .3s ease">
+              <span style="font-size: 14px; line-height: 1.4">{{it.text}}<span style="display: {{it.srcDisplay}}; margin-top: 4px; font-size: 12px; opacity: .75; font-style: italic">{{it.source}}</span></span>
+            </div>
+          </sc-if>
+          <sc-if value="{{it.isLabs}}" hint-placeholder-val="{{ false }}">
+            <dc-import name="LabPanel" width="342" set="{{labsSet}}" hint-size="342px,406px"></dc-import>
+          </sc-if>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+
+  <footer style="flex-shrink: 0; padding: 8px 24px 14px; display: flex; flex-direction: column; gap: 6px; background: linear-gradient(rgba(11,6,22,0), rgba(11,6,22,.7) 40%); border-top: 0">
+    <sc-if value="{{playing}}" hint-placeholder-val="{{ true }}">
+      <div class="{{shakeCls}}">
+      <dc-import name="GuessBar" width="342" submit-bg="{{P.submit}}" submit-fg="{{P.submitFg}}" submit-glow="{{P.submitGlow}}" guess-no="{{guessNo}}" note="{{note}}" used="{{used}}" conditions="{{conditions}}" on-submit="{{onGuess}}" hint-size="342px,70px"></dc-import></div>
+    </sc-if>
+    <sc-if value="{{over}}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="ch-btn" onClick="{{openResults}}" style="height: 48px; border-radius: 12px; border: 0; background: {{P.cta}}; color: {{P.ctaFg}}; font: 800 17px 'Baloo 2', sans-serif; cursor: pointer">See results</button>
+    </sc-if>
+    <p style="margin: 0; font-size: 10px; color: #a995cc; text-align: center">Case courtesy of [contributor], <a href="https://radiopaedia.org" target="_blank" rel="noopener">Radiopaedia.org</a>, rID [00000] · <button type="button" onClick="{{resetGame}}" style="border: 0; background: none; padding: 0; font: inherit; color: #c9b2f5; text-decoration: underline; cursor: pointer">Restart demo</button></p>
+  </footer>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div class="ch-toast" role="status" style="position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); max-width: 330px; padding: 10px 16px; border-radius: 12px; background: {{toastBg}}; color: {{toastColor}}; font: 700 14px Inter, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.5); white-space: nowrap; z-index: 4">{{toastText}}</div>
+  </sc-if>
+
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{closeMenu}}" style="position: absolute; inset: 56px 0 0 0; background: rgba(0,0,0,.3); z-index: 5"></div>
+    <nav class="ch-menu" aria-label="Menu" style="position: absolute; left: 12px; top: 62px; width: 220px; border-radius: 14px; overflow: hidden; background: rgba(36,20,64,.92); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 36px rgba(0,0,0,.45); z-index: 6">
+      <a class="ch-item" href="Archive.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 13px 16px; color: #fbbf24; text-decoration: none; font: 700 16px 'Baloo 2', sans-serif; border-bottom: 1px solid rgba(255,255,255,.1)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10h14V9M10 13h4"></path></svg>Archive
+      </a>
+      <a class="ch-item" href="#" style="display: flex; padding: 13px 16px; color: #fbbf24; text-decoration: none; font: 700 16px 'Baloo 2', sans-serif; border-bottom: 1px solid rgba(255,255,255,.1)">Install</a>
+      <a class="ch-item" href="#" style="display: flex; padding: 13px 16px; color: #fff; text-decoration: none; font: 600 16px 'Baloo 2', sans-serif; border-bottom: 1px solid rgba(255,255,255,.1)">About</a>
+      <a class="ch-item" href="#" style="display: flex; padding: 13px 16px; color: #fff; text-decoration: none; font: 600 16px 'Baloo 2', sans-serif; border-bottom: 1px solid rgba(255,255,255,.1)">Feedback</a>
+      <button type="button" class="ch-item" onClick="{{openStats}}" style="width: 100%; text-align: left; display: flex; padding: 13px 16px; color: #fff; border: 0; background: none; font: 600 16px 'Baloo 2', sans-serif; cursor: pointer">Stats</button>
+    </nav>
+  </sc-if>
+
+  <sc-if value="{{zoomOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="ch-zoom" role="dialog" aria-modal="true" aria-label="Full-screen image" onClick="{{closeZoom}}" style="position: absolute; inset: 0; z-index: 7; background: #000; display: flex; flex-direction: column">
+      <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px">
+        <span></span>
+        <button type="button" class="ch-btn" onClick="{{closeZoom}}" aria-label="Close full screen" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,.12); color: #fff; font: 500 22px Inter, sans-serif; cursor: pointer">×</button>
+      </div>
+      <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px">
+        <div onClick="{{stop}}"><dc-import name="Viewer" series="{{series}}" label="{{zoomCount}}" size="390" expanded="true" ring-color="#000" hint-size="390px,390px"></dc-import></div>
+        <sc-if value="{{hasZoomChips}}" hint-placeholder-val="{{ true }}">
+          <div onClick="{{stop}}" role="tablist" aria-label="Series" style="display: flex; gap: 6px; justify-content: center; padding: 0 16px; flex-wrap: wrap">
+            <sc-for list="{{zoomChips}}" as="z" hint-placeholder-count="3">
+              <button type="button" class="ch-btn" role="tab" aria-selected="{{z.selected}}" onClick="{{z.pick}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid {{z.border}}; background: {{z.bg}}; color: #fff; font: 700 13px 'Baloo 2', sans-serif; cursor: pointer">{{z.label}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+      <div style="height: 56px; flex-shrink: 0"></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{resultsOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="ch-fade" style="position: absolute; inset: 0; background: rgba(6,3,14,.86); overflow-y: auto; display: flex; justify-content: center; padding: 18px 0; z-index: 8">
+      <dc-import name="ChallengeResults" width="358" won="{{won}}" results="{{results}}" path="{{resultPath}}" palette="{{P.name}}" answer="{{answer}}" case-no="12" daily-href="DailyMobile.dc.html" archive-href="Archive.dc.html" on-close="{{closeResults}}" hint-size="358px,780px"></dc-import>
+    </div>
+  </sc-if>
+  <div class="fw-enter" aria-hidden="true" style="position: absolute; inset: 0; z-index: 50; background: radial-gradient(120% 100% at 50% 30%, #3a1f6b 0%, #1d0f38 58%, #0b0616 100%)"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"caseType":{"editor":"enum","options":["progression","open"],"default":"progression"},"start":{"editor":"enum","options":["fresh","early","midway","finished"],"default":"fresh"},"palette":{"editor":"enum","options":["purple","original","balanced","bold"],"default":"purple"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.startState(props);
+  }
+  componentDidUpdate(prev) {
+    if (prev.caseType !== this.props.caseType || prev.start !== this.props.start) this.setState(this.startState(this.props));
+  }
+  pal() {
+    const p = this.props.palette ?? 'purple';
+    const base = {
+      original: { clueBg: 'rgba(143,99,220,.3)', clueEdge: 'transparent', line: 'linear-gradient(90deg, #6a3fb0, #b18cf0)', dotOpen: '#b18cf0', dotCur: '#fff', curGlow: 'rgba(177,140,240,.45)', stub: 'rgba(177,140,240,.6)', stubCur: '#c4a6f5', pop: '201,178,245', submit: 'linear-gradient(#a57ce8, #7446c4)', submitFg: '#fff', submitGlow: 'rgba(116,70,196,.45)', cta: 'linear-gradient(90deg, #8a5ad8, #b18cf0)', ctaFg: '#1a0d30', fullCase: 'linear-gradient(90deg, #d9c8fa, #c0a5f2)', fullFg: '#1a0d30', streak: '#fff', tileSel: 'linear-gradient(#8f63dc, #6a3fb0)', tileSelBorder: '#c4a6f5' },
+      balanced: { clueBg: 'rgba(255,255,255,.06)', clueEdge: '#9b6ef0', line: 'linear-gradient(90deg, #3f8a74, #5fc2a2)', dotOpen: '#5fc2a2', dotCur: '#fbbf24', curGlow: 'rgba(251,191,36,.35)', stub: 'rgba(95,194,162,.6)', stubCur: '#fbbf24', pop: '251,191,36', submit: 'linear-gradient(#a57ce8, #7446c4)', submitFg: '#fff', submitGlow: 'rgba(116,70,196,.45)', cta: 'linear-gradient(90deg, #8a5ad8, #b18cf0)', ctaFg: '#1a0d30', fullCase: 'linear-gradient(#fbbf24, #f59e0b)', fullFg: '#000', streak: '#fbbf24', tileSel: 'linear-gradient(#8f63dc, #6a3fb0)', tileSelBorder: '#fbbf24' },
+      bold: { clueBg: 'rgba(255,255,255,.06)', clueEdge: '#5fc2a2', line: 'linear-gradient(90deg, #3f8a74, #5fc2a2)', dotOpen: '#5fc2a2', dotCur: '#fff', curGlow: 'rgba(95,194,162,.45)', stub: 'rgba(95,194,162,.6)', stubCur: '#5fc2a2', pop: '95,194,162', submit: 'linear-gradient(#fbbf24, #f59e0b)', submitFg: '#000', submitGlow: 'rgba(245,158,11,.45)', cta: 'linear-gradient(#fbbf24, #f59e0b)', ctaFg: '#000', fullCase: 'linear-gradient(#fbbf24, #f59e0b)', fullFg: '#000', streak: '#fbbf24', tileSel: 'linear-gradient(#8f63dc, #6a3fb0)', tileSelBorder: '#5fc2a2' }
+    };
+    base.purple = Object.assign({}, base.original, { line: base.balanced.line, dotOpen: base.balanced.dotOpen, dotCur: base.balanced.dotCur, curGlow: base.balanced.curGlow, stub: base.balanced.stub, stubCur: base.balanced.stubCur, submit: 'linear-gradient(#fbbf24, #f59e0b)', submitFg: '#000', submitGlow: 'rgba(245,158,11,.45)', dailyBg: 'linear-gradient(#fbbf24, #f59e0b)', dailyFg: '#000', dailyBorder: '1px solid rgba(251,191,36,.6)' });
+    return Object.assign({ name: p, dailyBg: 'rgba(255,255,255,.08)', dailyFg: '#fff', dailyBorder: '1px solid rgba(255,255,255,.16)' }, base[p] || base.purple);
+  }
+  conditions() {
+    return ['Pulmonary tuberculosis', 'Miliary tuberculosis', 'Tuberculoma', 'Nontuberculous mycobacterial infection', 'Community-acquired pneumonia', 'Aspiration pneumonia', 'Lung abscess', 'Aspergilloma', 'Invasive aspergillosis', 'Histoplasmosis', 'Sarcoidosis', 'Silicosis', 'Lymphoma', 'Lung adenocarcinoma', 'Squamous cell carcinoma of the lung', 'Pulmonary metastases', 'Septic pulmonary emboli', 'Granulomatosis with polyangiitis', 'Organizing pneumonia', 'Pulmonary embolism', 'Pneumothorax', 'Pleural effusion', 'Empyema', 'Acute ischemic stroke', 'Lacunar infarct', 'Watershed infarct', 'Transient ischemic attack', 'Intracerebral hemorrhage', 'Subarachnoid hemorrhage', 'Subdural hematoma', 'Cerebral venous thrombosis', 'Glioblastoma', 'Brain metastases', 'Brain abscess', 'Meningioma', 'Multiple sclerosis', 'Herpes simplex encephalitis', 'Posterior reversible encephalopathy syndrome', 'Hypoglycemia', 'Todd paresis'];
+  }
+  caseDef(type) {
+    if (type === 'open') {
+      return {
+        answer: 'Acute ischemic stroke', partial: ['Lacunar infarct', 'Watershed infarct', 'Transient ischemic attack'],
+        clue: '[Sample clue] 71-year-old with sudden right arm weakness and slurred speech, starting 2 hours ago. Atrial fibrillation, not anticoagulated.',
+        labsSet: 'stroke', open: true,
+        series: [{ k: 't1', l: 'Sag T1', sub: '24 images' }, { k: 't2', l: 'Ax T2', sub: '24 images' }, { k: 'flair', l: 'FLAIR', sub: '24 images' }, { k: 'dwi', l: 'DWI', sub: '24 images' }],
+        stages: [
+          { short: '', label: 'Start' },
+          { label: 'Clue', hint: '[Sample clue] Symptoms were worst on waking and have not improved', note: 'clue' },
+          { label: 'Labs', labs: true, note: 'labs' },
+          { label: 'Clue', hint: '[Sample clue] A brief, similar episode last month resolved within an hour', note: 'clue' },
+          { label: 'Clue', hint: '[Sample clue] Compare the DWI and FLAIR series', note: 'clue' },
+          { label: 'Clue', hint: '[Sample clue] Think about which artery supplies this region', note: 'final clue' }
+        ]
+      };
+    }
+    return {
+      answer: 'Pulmonary tuberculosis', partial: ['Miliary tuberculosis', 'Tuberculoma', 'Nontuberculous mycobacterial infection'],
+      clue: '[Sample clue] 34-year-old with 3 weeks of fever, night sweats and dry cough. Non-smoker, no past medical history.',
+      labsSet: 'infection', open: false,
+      stages: [
+        { short: 'XR', label: 'XR', series: 'xr', sl: 'XR chest PA', sub: 'PA chest' },
+        { short: 'C1', label: 'Clue', hint: '[Sample clue] Moved from a high-incidence region 6 months ago', note: 'clue' },
+        { short: 'CT', label: 'CT', series: 'ct', sl: 'CT chest, lung window', sub: '120 images', note: 'CT' },
+        { short: 'Lab', label: 'Labs', labs: true, note: 'labs' },
+        { short: 'C+', label: 'CT C+', series: 'cta', sl: 'CT chest with contrast', sub: '90 images', note: 'contrast CT' },
+        { short: 'Path', label: 'Path', series: 'path', sl: 'Lung biopsy, H&E', sub: 'Pathology', caption: '[Sample pathology] Lung biopsy: caseating granulomas with Langhans-type giant cells.', note: 'pathology' }
+      ]
+    };
+  }
+  initialGuesses(type, start) {
+    const def = this.caseDef(type);
+    const early = type === 'open'
+      ? ['Glioblastoma', 'Lacunar infarct', 'Multiple sclerosis']
+      : ['Community-acquired pneumonia', 'Sarcoidosis', 'Miliary tuberculosis'];
+    if (start === 'early') return early.slice(0, 1).map((name) => ({ name, result: this.judge(def, name) }));
+    if (start === 'midway') return early.map((name) => ({ name, result: this.judge(def, name) }));
+    if (start === 'finished') return early.concat([def.answer]).map((name) => ({ name, result: this.judge(def, name) }));
+    return [];
+  }
+  judge(def, name) {
+    const n = name.toLowerCase();
+    if (n === def.answer.toLowerCase()) return 'correct';
+    if (def.partial.some((p) => p.toLowerCase() === n)) return 'partial';
+    return 'incorrect';
+  }
+  derive() {
+    const type = this.props.caseType ?? 'progression';
+    const def = this.caseDef(type);
+    const g = this.state.guesses;
+    const n = g.length;
+    const won = n > 0 && g[n - 1].result === 'correct';
+    const over = won || n >= 6;
+    const actual = over ? 5 : Math.min(n, 5);
+    const shown = this.state.shown;
+    const unlocked = shown != null ? Math.min(actual, shown) : actual;
+    return { type, def, g, n, won, over, unlocked, actual };
+  }
+  startState(props) {
+    const type = props.caseType ?? 'progression';
+    const start = props.start ?? 'fresh';
+    return { guesses: this.initialGuesses(type, start), shown: null, fresh: null, freshN: 0, shakeN: 0, view: null, chip: 'dwi', toast: null, resultsOpen: start === 'finished', caseOpen: false, menuOpen: false };
+  }
+  submitGuess(name) {
+    const d = this.derive();
+    if (d.over) return;
+    const result = this.judge(d.def, name);
+    const guesses = d.g.concat([{ name, result }]);
+    const n = guesses.length;
+    let toast;
+    if (result === 'correct') toast = { text: 'Correct!', kind: 'correct' };
+    else if (n >= 6) toast = { text: result === 'partial' ? 'Close! You’re on the right track' : 'Not quite - try again', kind: result };
+    else toast = { text: result === 'partial' ? 'Close! You’re on the right track' : 'Not quite - try again', kind: result };
+    const id = (this.toastId || 0) + 1;
+    this.toastId = id;
+    const over = result === 'correct' || n >= 6;
+    const after = over ? 5 : Math.min(n, 5);
+    const gained = after > d.unlocked;
+    // Unlock sequence: the result shows first (shake + toast), then ~380 ms later the new step unlocks.
+    const next = { guesses, view: null, active: null, toast: Object.assign({ id }, toast), shown: gained ? d.unlocked : null, shakeN: result === 'correct' ? this.state.shakeN : (this.state.shakeN || 0) + 1 };
+    this.setState(next);
+    if (gained) {
+      const seq = (this.seq || 0) + 1;
+      this.seq = seq;
+      setTimeout(() => { if (this.seq === seq) this.setState({ shown: null, fresh: over ? null : after, freshN: (this.state.freshN || 0) + 1 }); }, 380);
+      setTimeout(() => { if (this.seq === seq) this.setState({ fresh: null }); }, 2200);
+    }
+    setTimeout(() => { if (this.toastId === id) this.setState({ toast: null }); }, 2600);
+    if (result === 'correct' || n >= 6) setTimeout(() => this.setState({ resultsOpen: true }), 1200);
+  }
+  common() {
+    const d = this.derive();
+    const { def, g, n, over, won, unlocked } = d;
+    const C = { correct: '#407763', partial: '#f6d656', incorrect: '#9e4a4a', neutral: '#4b2a80' };
+    const RING = { correct: '#5a9d86', partial: '#e6c84f', incorrect: '#c4736b' };
+    const hints = [];
+    const clueItems = [{ i: 0, text: def.clue }];
+    def.stages.forEach((st, i) => {
+      if (st.hint && i <= unlocked) clueItems.push({ i, text: st.hint });
+    });
+    clueItems.forEach((it) => {
+      const nx = g[it.i];
+      hints.push({
+        text: it.text, source: it.source || '', srcDisplay: it.source ? 'block' : 'none',
+        bg: nx ? C[nx.result] : this.pal().clueBg, edge: nx ? 'transparent' : this.pal().clueEdge,
+        color: nx && nx.result === 'partial' ? '#1a1a1a' : '#fff',
+        badgeBg: nx && nx.result === 'partial' ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.2)'
+      });
+    });
+    const captions = [];
+    def.stages.forEach((st, i) => {
+      if (!st.caption || i > unlocked) return;
+      const nx = g[i];
+      captions.push({ text: st.caption, source: st.source || '', srcDisplay: st.source ? 'block' : 'none', bg: nx ? C[nx.result] : this.pal().clueBg, edge: nx ? 'transparent' : this.pal().clueEdge, color: nx && nx.result === 'partial' ? '#1a1a1a' : '#fff' });
+    });
+    const fresh = this.state.fresh;
+    const items = [];
+    def.stages.forEach((st, i) => {
+      if (i > unlocked) return;
+      const nx = g[i];
+      const bg = nx ? C[nx.result] : this.pal().clueBg;
+      const edge = nx ? 'transparent' : this.pal().clueEdge;
+      const color = nx && nx.result === 'partial' ? '#1a1a1a' : '#fff';
+      const isFresh = fresh === i;
+      const cls = isFresh ? 'ch-in' + (this.state.freshN % 2) : '';
+      const push = (o) => items.push(Object.assign({ isText: false, isLabs: false, text: '', source: '', srcDisplay: 'none', bg, edge, color, cls, ring: isFresh ? '0 0 0 2px rgba(' + this.pal().pop + ',.9), 0 0 18px rgba(' + this.pal().pop + ',.45)' : 'none' }, o));
+      if (i === 0) push({ isText: true, text: def.clue });
+      if (st.hint) push({ isText: true, text: st.hint });
+      if (st.labs) push({ isLabs: true });
+      if (st.caption) push({ isText: true, text: st.caption, source: st.source || '', srcDisplay: st.source ? 'block' : 'none' });
+    });
+    const resultPath = def.stages.slice(0, Math.max(1, Math.min(n, 6))).map((st, i) => (def.open && i === 0 ? 'MRI' : st.label));
+    const pills = g.map((x, i) => ({
+      text: (i + 1) + '. ' + x.name,
+      bg: C[x.result], color: x.result === 'partial' ? '#1a1a1a' : '#fff',
+      mark: x.result === 'correct' ? '✓' : x.result === 'partial' ? '~' : '✕'
+    }));
+    const showLabs = def.stages.some((st, i) => st.labs && i <= unlocked);
+    const nextSt = def.stages[n + 1];
+    const note = over || nextSt ? '' : 'last guess';
+    const last = g[n - 1];
+    const t = this.state.toast;
+    return {
+      P: this.pal(), d, hints, captions, items: items.slice().reverse(), resultPath, pills, hasPills: pills.length > 0, showLabs, labsSet: def.labsSet,
+      ringColor: last ? RING[last.result] : '#5b4a86',
+      clue: def.clue, answer: def.answer,
+      guessNo: Math.min(n + 1, 6), note, over, playing: !over, won,
+      conditions: this.conditions(), used: g.map((x) => x.name),
+      onGuess: (name) => this.submitGuess(name),
+      hasToast: !!t, toastText: t ? t.text : '', toastBg: t ? C[t.kind] : 'transparent', toastColor: t && t.kind === 'partial' ? '#1a1a1a' : '#fff',
+      toastKey: t ? t.id : 0,
+      results: g.map((x) => x.result),
+      resultsOpen: this.state.resultsOpen,
+      openResults: () => this.setState({ resultsOpen: true }),
+      closeResults: () => this.setState({ resultsOpen: false }),
+      resetGame: () => this.setState(Object.assign(this.startState({ caseType: this.props.caseType, start: 'fresh' }), { resultsOpen: false }))
+    };
+  }
+  renderVals() {
+    const c = this.common();
+    const { def, g, unlocked } = c.d;
+    const open = def.open;
+    const viewStage = this.state.view == null ? unlocked : Math.min(this.state.view, unlocked);
+    let seriesStage = 0;
+    def.stages.forEach((st, i) => { if (st.series && i <= viewStage) seriesStage = i; });
+    const chipSel = open ? (def.series.find((x) => x.k === this.state.chip) || def.series[0]) : null;
+    const fresh = this.state.fresh;
+    const pop = 'ch-pop' + (this.state.freshN % 2);
+    const tabSrc = open
+      ? def.series.map((x) => ({ label: x.l, locked: false, selected: chipSel.k === x.k, isFresh: false, pick: () => this.setState({ chip: x.k }) }))
+      : def.stages.map((st, i) => ({ st, i })).filter((o) => o.st.series).map((o) => {
+        const locked = o.i > unlocked;
+        return { label: o.st.label, locked, selected: o.i === seriesStage, isFresh: fresh === o.i, i: o.i, pick: () => { if (!locked) this.setState({ view: o.i }); } };
+      });
+    const k = tabSrc.length;
+    const lastOpen = tabSrc.reduce((m, t, j) => (t.locked ? m : j), 0);
+    const pathSteps = tabSrc.map((t) => Object.assign(t, {
+      label: t.locked ? '' : t.label,
+      cls: t.isFresh ? pop : '',
+      current: t.selected ? 'step' : 'false',
+      aria: t.locked ? 'Locked study' : t.label + (t.selected ? ', showing' : ''),
+      dotDisplay: t.locked ? 'none' : 'block', lockDisplay: t.locked ? 'block' : 'none',
+      size: t.selected ? 12 : t.locked ? 8 : 10,
+      bg: t.locked ? 'transparent' : t.selected ? c.P.dotCur : c.P.dotOpen,
+      border: t.locked ? '1.5px solid rgba(255,255,255,.28)' : '0',
+      glow: t.selected ? '0 0 0 3px ' + c.P.curGlow : 'none',
+      color: t.locked ? 'rgba(255,255,255,.3)' : t.selected ? '#fff' : '#b9a8d9',
+      cursor: t.locked ? 'default' : 'pointer'
+    }));
+    const zoomSrc = open
+      ? def.series.map((x) => ({ label: x.l, selected: this.state.chip === x.k, pick: () => this.setState({ chip: x.k }) }))
+      : def.stages.map((st, i) => ({ st, i })).filter((o) => o.st.series && o.i <= unlocked).map((o) => ({ label: o.st.label, selected: o.i === seriesStage, pick: () => this.setState({ view: o.i }) }));
+    const zoomChips = zoomSrc.map((z) => Object.assign(z, {
+      border: z.selected ? '#c4a6f5' : 'rgba(255,255,255,.16)',
+      bg: z.selected ? 'linear-gradient(#8f63dc, #6a3fb0)' : 'rgba(255,255,255,.06)'
+    }));
+    const curSeries = open ? chipSel.k : def.stages[seriesStage].series;
+    if (curSeries !== this._ls) {
+      if (this._ls !== undefined) { this._xf = 1 - (this._xf || 0); this._xfOn = true; }
+      this._ls = curSeries;
+    }
+    return Object.assign(c, {
+      xfCls: this._xfOn ? 'ch-xf' + this._xf : '',
+      shakeCls: this.state.shakeN ? 'ch-shake' + (this.state.shakeN % 2) : '',
+      zoomOpen: !!this.state.zoom, zoomChips, hasZoomChips: zoomChips.length > 1,
+      zoomCount: open ? 'MRI · ' + (chipSel ? chipSel.l : '') : def.stages[seriesStage].sl,
+      openZoom: () => this.setState({ zoom: true, menuOpen: false }),
+      closeZoom: () => this.setState({ zoom: false }),
+      stop: (e) => e.stopPropagation(),
+      pathSteps, pathInset: Math.round(342 / (2 * k)), pathFill: k > 1 ? Math.round((lastOpen / (k - 1)) * 100) : 100,
+      series: open ? chipSel.k : def.stages[seriesStage].series,
+      seriesLabel: open ? chipSel.l : def.stages[seriesStage].sl,
+      caseOpen: this.state.caseOpen,
+      caseWrap: this.state.caseOpen ? 'normal' : 'nowrap',
+      caseToggleText: this.state.caseOpen ? 'Less' : 'More',
+      toggleCase: () => this.setState({ caseOpen: !this.state.caseOpen }),
+      menuOpen: this.state.menuOpen,
+      menuBtnBg: this.state.menuOpen ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.06)',
+      toggleMenu: () => this.setState({ menuOpen: !this.state.menuOpen }),
+      closeMenu: () => this.setState({ menuOpen: false }),
+      openStats: () => { if (c.over) this.setState({ menuOpen: false, resultsOpen: true }); else { const id = (this.toastId || 0) + 1; this.toastId = id; this.setState({ menuOpen: false, toast: { id, text: 'Your stats will appear once you finish the case', kind: 'neutral' } }); setTimeout(() => { if (this.toastId === id) this.setState({ toast: null }); }, 2200); } }
+    });
+  }
+}
+</script>
+</body>
+</html>

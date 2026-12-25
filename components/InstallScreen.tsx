@@ -2,10 +2,11 @@
 
 import { useState, ReactNode, CSSProperties } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import { Download } from 'lucide-react';
+import Panel from './ui/Panel';
 
 /**
- * Install (PWA) instructions screen (design foundation: radiordle-install.jsx).
+ * Install (PWA) instructions screen.
  *
  * A mobile-first "Add to Home Screen" walkthrough with a Safari / Chrome tab
  * switcher and three illustrated step cards per browser. The steps use real
@@ -18,8 +19,6 @@ import Link from 'next/link';
  */
 
 type Browser = 'safari' | 'chrome';
-
-const AMBER_GRADIENT = 'linear-gradient(to bottom, #fbbf24, #f59e0b)';
 
 /* ---- Red hand-drawn pointer arrow ---- */
 function RedArrow({
@@ -73,18 +72,15 @@ function Shot({ src, w, h, arrow }: { src: string; w: number; h: number; arrow?:
 /* ---- Step card ---- */
 function StepCard({ n, title, children }: { n: string; title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl p-4 sm:p-5 bg-white/[0.05] border border-white/10">
+    <Panel card className="p-4 sm:p-5">
       <div className="flex items-center gap-3 mb-3.5">
-        <span
-          className="flex items-center justify-center rounded-full font-baloo-2 font-extrabold text-black flex-shrink-0 w-[34px] h-[34px] text-[17px]"
-          style={{ background: AMBER_GRADIENT, boxShadow: '0 3px 10px rgba(245,158,11,0.4)' }}
-        >
+        <span className="flex items-center justify-center flex-shrink-0 w-[34px] h-[34px] rounded-full bg-amber font-baloo-2 font-extrabold text-[17px] leading-none text-ink">
           {n}
         </span>
-        <h3 className="font-baloo-2 font-extrabold text-white leading-tight text-[19px]">{title}</h3>
+        <h3 className="font-baloo-2 font-extrabold text-[19px] leading-tight">{title}</h3>
       </div>
-      <div className="rounded-xl overflow-hidden border border-white/[0.08]">{children}</div>
-    </section>
+      <div className="rounded-xl overflow-hidden border-2 border-line">{children}</div>
+    </Panel>
   );
 }
 
@@ -126,13 +122,12 @@ function TabBtn({ label, icon, active, onClick }: { label: string; icon: ReactNo
     <button
       type="button"
       onClick={onClick}
-      className="flex-1 flex items-center justify-center gap-2 font-baloo-2 font-bold rounded-xl h-11 text-[15px] transition-all"
-      style={{
-        color: active ? '#000' : 'rgba(255,255,255,0.75)',
-        background: active ? AMBER_GRADIENT : 'rgba(255,255,255,0.06)',
-        border: active ? 'none' : '1px solid rgba(255,255,255,0.12)',
-        boxShadow: active ? '0 4px 14px rgba(245,158,11,0.4)' : 'none',
-      }}
+      aria-pressed={active}
+      className={
+        'flex-1 flex items-center justify-center gap-2 h-11 rounded-xl border-2 font-baloo-2 font-bold text-[15px] ' +
+        'cursor-pointer touch-manipulation active:translate-y-px motion-reduce:active:translate-y-0 ' +
+        (active ? 'border-amber bg-amber text-ink' : 'border-line bg-panel text-white hover:bg-hover')
+      }
     >
       {icon}
       {label}
@@ -144,52 +139,30 @@ export default function InstallScreen() {
   const [tab, setTab] = useState<Browser>('safari');
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      {/* Header */}
-      <div className="flex justify-between items-center p-4">
-        <Link
-          href="/"
-          aria-label="Back to game"
-          className="flex items-center justify-center rounded-xl text-white w-11 h-11 bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] transition-colors"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
-        </Link>
-        <Link href="/" className="flex items-center gap-1 drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
-          <Image src="/radle_icon.svg" alt="" width={36} height={36} className="object-contain" />
-          <span className="text-white font-baloo-2 font-extrabold tracking-tight text-[1.4rem]">Radiordle</span>
-        </Link>
-        <div className="w-11" />
-      </div>
-
-      {/* Hero */}
-      <div className="px-4 pb-2 text-center">
-        <div
-          className="mx-auto mb-3 flex items-center justify-center rounded-2xl w-[62px] h-[62px]"
-          style={{ background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.4)', color: '#fbbf24' }}
-        >
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12" /><path d="m7 12 5 5 5-5" /><path d="M5 21h14" /></svg>
-        </div>
-        <h2 className="text-2xl text-white font-baloo-2 font-extrabold">Install Radiordle</h2>
-        <p className="text-white/60 mt-1 font-baloo-2 text-sm px-4">
+    <main className="w-full max-w-[512px] mx-auto px-4 pt-6 pb-28">
+      <div className="flex flex-col items-center text-center">
+        <span className="flex items-center justify-center w-[62px] h-[62px] mb-3 rounded-2xl border-2 border-line bg-panel text-amber">
+          <Download size={30} aria-hidden="true" />
+        </span>
+        <h2 className="font-baloo-2 font-extrabold text-[27px] sm:text-[32px] leading-[1.05]">Install Radiordle</h2>
+        <p className="mt-2 max-w-[340px] text-[15px] leading-[1.45] text-muted text-balance">
           Add Radiordle to your home screen for a full-screen, app-like experience.
         </p>
       </div>
 
-      {/* Sticky tab switcher */}
-      <div className="px-4 py-4 sticky top-0 z-10" style={{ background: 'linear-gradient(to bottom,#0d1631,rgba(13,22,49,0.92) 70%,transparent)' }}>
-        <div className="flex gap-2.5">
-          <TabBtn label="Safari" active={tab === 'safari'} onClick={() => setTab('safari')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9.5" /><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor" stroke="none" /></svg>} />
-          <TabBtn label="Chrome" active={tab === 'chrome'} onClick={() => setTab('chrome')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="12" r="3.2" /><path d="M12 8.8h8.5M8.8 13.6 4.6 6.7M15.2 13.6l-4.2 7.3" /></svg>} />
-        </div>
+      {/* Stays at the top while the steps scroll */}
+      <div className="sticky top-0 z-10 flex gap-2 -mx-4 px-4 py-3 mt-2 bg-ground">
+        <TabBtn label="Safari" active={tab === 'safari'} onClick={() => setTab('safari')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor" stroke="none" /></svg>} />
+        <TabBtn label="Chrome" active={tab === 'chrome'} onClick={() => setTab('chrome')} icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="12" r="3.2" /><path d="M12 8.8h8.5M8.8 13.6 4.6 6.7M15.2 13.6l-4.2 7.3" /></svg>} />
       </div>
 
       {/* Steps (key re-mounts to replay the fade on tab switch) */}
-      <div key={tab} className="px-4 pb-12 space-y-4" style={{ animation: 'fadeIn 0.25s ease-out' }}>
+      <div key={tab} className="space-y-4 pt-1 animate-backdrop-fade">
         {tab === 'safari' ? <SafariSteps /> : <ChromeSteps />}
-        <p className="text-white/40 text-center text-xs font-baloo-2 pt-2">
+        <p className="pt-1 text-center text-[13px] leading-[1.5] text-muted">
           Once installed, open Radiordle right from your home screen — no browser bars.
         </p>
       </div>
-    </div>
+    </main>
   );
 }

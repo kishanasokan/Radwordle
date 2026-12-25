@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import GameClient from '@/components/GameClient'
 
@@ -43,6 +43,12 @@ vi.mock('@/lib/supabase', async (importOriginal) => {
   }
 })
 
+const mockPlay = vi.fn()
+
+vi.mock('@/hooks/useSound', () => ({
+  useSound: () => ({ soundOn: true, play: mockPlay, toggleSound: vi.fn() }),
+}))
+
 vi.mock('@/lib/playerIdentity', () => ({
   getOrCreatePlayerHash: vi.fn().mockResolvedValue('test-hash-123'),
 }))
@@ -62,9 +68,8 @@ const defaultProps = {
   onGameStateChange: vi.fn(),
 }
 
-// Helper: get the first input (desktop) since component renders desktop + mobile
 function getInput() {
-  return screen.getAllByPlaceholderText('Diagnosis...')[0]
+  return screen.getByPlaceholderText('Diagnosis...')
 }
 
 beforeEach(() => {
@@ -136,7 +141,7 @@ describe('GameClient', () => {
 
       render(<GameClient {...defaultProps} />)
 
-      // Modal heading + desktop/mobile all show "Congratulations"
+      // The results card's heading
       const congratsElements = screen.getAllByText(/Congratulations/)
       expect(congratsElements.length).toBeGreaterThan(0)
     })
@@ -144,7 +149,7 @@ describe('GameClient', () => {
     it('shows guess counter when game is in progress', () => {
       render(<GameClient {...defaultProps} />)
 
-      // Desktop + mobile both render counter (shows next guess number, 1-indexed)
+      // The counter shows the next guess's number, from 1
       const counters = screen.getAllByText(/Guess 1 \/ 5/)
       expect(counters.length).toBeGreaterThan(0)
     })
@@ -310,6 +315,85 @@ describe('GameClient', () => {
       await user.keyboard('{Enter}')
 
       expect(screen.getByRole('status')).toBeInTheDocument()
+    })
+  })
+
+  describe('after a guess', () => {
+    const guess = (name: string) => {
+      fireEvent.change(getInput(), { target: { value: name } })
+      fireEvent.click(screen.getAllByText('Submit')[0])
+    }
+    const results = () => screen.queryByRole('dialog', { name: 'Game results' })
+    const sounds = () => mockPlay.mock.calls.map(([name]) => name)
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('saves and sends a finished game at once, and shows the results 900 ms later', async () => {
+      render(<GameClient {...defaultProps} />)
+      guess('Pneumothorax')
+
+      expect(mockUpdateStatistics).toHaveBeenCalledWith(true, 1, 5)
+      expect(mockSaveGameState).toHaveBeenCalledWith(expect.objectContaining({ isComplete: true, isWon: true }))
+      expect(mockSubmitGameResult).toHaveBeenCalledTimes(1)
+      expect(sounds()).toEqual(['correct'])
+
+      await act(() => vi.advanceTimersByTimeAsync(899))
+      expect(results()).toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(1))
+      expect(results()).not.toBeNull()
+      expect(sounds()).toEqual(['correct', 'results'])
+      expect(mockUpdateStatistics).toHaveBeenCalledTimes(1)
+      expect(mockSubmitGameResult).toHaveBeenCalledTimes(1)
+    })
+
+    it('opens the results once when the player asks for them during the wait', async () => {
+      render(<GameClient {...defaultProps} />)
+      guess('Pneumothorax')
+      fireEvent.click(screen.getAllByText('View Results')[0])
+      expect(results()).not.toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      await act(() => vi.advanceTimersByTimeAsync(2000))
+      expect(results()).toBeNull()
+      expect(sounds()).toEqual(['correct', 'results', 'tap'])
+    })
+
+    it('plays the guess, then the new hint', async () => {
+      render(<GameClient {...defaultProps} />)
+      guess('Fracture')
+      expect(sounds()).toEqual(['wrong'])
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      expect(sounds()).toEqual(['wrong', 'hint'])
+    })
+
+    it('is silent when a finished game is opened again', async () => {
+      mockGetGameState.mockReturnValue({
+        dayNumber: 5,
+        guesses: ['Pneumothorax'],
+        guessResults: ['correct'],
+        revealedHints: 0,
+        isComplete: true,
+        isWon: true,
+        hasPartialMatch: false,
+      })
+      render(<GameClient {...defaultProps} />)
+      await act(() => vi.advanceTimersByTimeAsync(2000))
+      expect(results()).not.toBeNull()
+      expect(mockPlay).not.toHaveBeenCalled()
+      expect(mockSubmitGameResult).not.toHaveBeenCalled()
+    })
+
+    it('leaves nothing running when the player leaves during the wait', async () => {
+      const { unmount } = render(<GameClient {...defaultProps} />)
+      guess('Pneumothorax')
+      unmount()
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(sounds()).toEqual(['correct'])
     })
   })
 })

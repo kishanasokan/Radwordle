@@ -1,23 +1,11 @@
 import { Page, expect, Locator } from '@playwright/test';
 
-/**
- * The game renders dual layouts (desktop + mobile) so many elements appear twice.
- * These helpers use the desktop layout (hidden sm:block) by default.
- * On mobile viewport tests, the mobile layout is visible instead.
- */
-
-/**
- * Gets the visible input field (handles dual desktop/mobile layout).
- * Uses :visible pseudo-class so this works on both desktop and mobile viewports.
- */
+/** The guess box. */
 export function getInput(page: Page): Locator {
   return page.locator('input[placeholder="Diagnosis..."]:visible').first();
 }
 
-/**
- * Gets the visible Submit button (handles dual layout).
- * Uses :visible pseudo-class so this works on both desktop and mobile viewports.
- */
+/** The guess bar's Submit button. */
 export function getSubmitButton(page: Page): Locator {
   return page.locator('button:has-text("Submit"):visible').first();
 }
@@ -27,7 +15,7 @@ export function getSubmitButton(page: Page): Locator {
  * Uses the dropdown's container structure to avoid matching other scrollable elements.
  */
 export function getDropdown(page: Page): Locator {
-  return page.locator('.shadow-2xl .overflow-y-auto').first();
+  return page.locator('.shadow-float .overflow-y-auto').first();
 }
 
 /**
@@ -238,6 +226,25 @@ export const SEARCH_TERMS = [
 export async function waitForGameLoad(page: Page): Promise<void> {
   // Wait for the game image (use .first() since annotated image overlay may also match)
   await page.locator('img[alt*="Puzzle"]').first().waitFor({ state: 'visible', timeout: 15000 });
-  // Wait for a visible input field (uses :visible to handle dual layout on any viewport)
   await page.locator('input[placeholder="Diagnosis..."]:visible').first().waitFor({ state: 'visible', timeout: 5000 });
+}
+
+/**
+ * Makes this test a visitor of its own for /api/featured-stats. All tests come from the same address, and
+ * together they pass its limit.
+ */
+export async function countAsOwnVisitor(page: Page): Promise<void> {
+  const visitor = crypto.randomUUID();
+  await page.route('**/api/featured-stats*', (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': visitor } })
+  );
+}
+
+/** The field that opens the list of organ systems, in the archive under 1024px. */
+export const systemField = (page: Page) => page.locator('button[aria-expanded]:visible', { hasText: 'Organ system' });
+
+/** Chooses an organ system in the archive: from the list on phones, from the ten buttons on desktop. */
+export async function chooseSystem(page: Page, name: string) {
+  if (page.viewportSize()!.width < 1024) await systemField(page).click();
+  await page.locator(`button[aria-label^="${name}, "]:visible`).click();
 }

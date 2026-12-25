@@ -1,45 +1,42 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
+import { recoverFeaturedGames } from '@/lib/featuredRecovery';
 import { attemptStatsRecovery } from '@/lib/statsRecovery';
+import Toast from './ui/Toast';
 
 /**
- * Client component that attempts to recover player statistics on app load.
- * Shows a brief notification if stats were recovered.
+ * Client component that attempts to recover player statistics on app load, for the daily and the
+ * Featured Case. Shows a brief notification if stats were recovered.
  */
 export default function StatsRecoveryProvider() {
-  const [showNotification, setShowNotification] = useState(false);
+  const [notification, setNotification] = useState<string | null>(null);
 
   useEffect(() => {
-    attemptStatsRecovery().then((wasRecovered) => {
-      if (wasRecovered) {
-        setShowNotification(true);
-        // Hide notification after 4 seconds
-        setTimeout(() => setShowNotification(false), 4000);
-      }
+    const notify = (text: string) => {
+      setNotification(text);
+      // Hide notification after 4 seconds
+      setTimeout(() => setNotification(null), 4000);
+    };
+    const daily = attemptStatsRecovery();
+    daily.then((wasRecovered) => {
+      if (wasRecovered) notify('Your statistics have been restored!');
+    });
+    // When both come back, one message is enough
+    Promise.all([daily, recoverFeaturedGames()]).then(([hasDaily, hasFeatured]) => {
+      if (hasFeatured && !hasDaily) notify('Your Featured Case stats have been restored!');
     });
   }, []);
 
-  if (!showNotification) return null;
+  if (!notification) return null;
 
   return (
-    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[300] animate-slide-down">
-      <div className="bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 font-baloo-2">
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 13l4 4L19 7"
-          />
-        </svg>
-        <span>Your statistics have been restored!</span>
-      </div>
+    <div className="actual-size fixed top-20 inset-x-4 z-[300] flex justify-center pointer-events-none">
+      <Toast tone="correct">
+        <Check size={20} strokeWidth={3} aria-hidden="true" className="flex-shrink-0" />
+        {notification}
+      </Toast>
     </div>
   );
 }

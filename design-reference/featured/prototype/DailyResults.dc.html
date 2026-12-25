@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily results card with Featured Case button</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.dr-btn{transition:filter .15s ease, transform .15s ease}
+.dr-btn:hover{filter:brightness(1.08)}
+.dr-btn:active{transform:scale(.98)}
+.dr-in{animation:drIn .28s ease-out both}
+@keyframes drIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.dr-flip{animation:drFlip .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drFlip{0%{opacity:0;transform:perspective(200px) rotateX(-90deg)}60%{opacity:1;transform:perspective(200px) rotateX(12deg)}100%{opacity:1;transform:none}}
+.dr-rise{animation:drRise .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.dr-glow{animation:drRise .36s cubic-bezier(.2,.8,.2,1) both, drGlow 1.4s ease-out both}
+@keyframes drGlow{0%,40%{box-shadow:0 0 0 0 rgba(143,179,230,.7)}100%{box-shadow:0 0 0 14px rgba(143,179,230,0)}}
+@media (prefers-reduced-motion: reduce){.dr-in,.dr-flip,.dr-rise,.dr-glow{animation:none}}
+</style>
+</helmet>
+<section class="dr-in" role="dialog" aria-modal="true" aria-labelledby="dr-title" style="position: relative; width: {{width}}px; box-sizing: border-box; padding: {{pad}}px; border-radius: 20px; background: linear-gradient(#1e3a5f, #0f172a); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 70px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 12px; font-family: Inter, system-ui, sans-serif; color: #fff">
+  <button type="button" class="dr-btn" onClick="{{close}}" aria-label="Close results" style="position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 18px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 600 18px Inter, sans-serif; cursor: pointer">×</button>
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+    <h2 id="dr-title" style="margin: 0; font: 800 28px/1 'Baloo 2', sans-serif">Congratulations!</h2>
+    <div style="display: flex; gap: 5px" aria-label="Guesses: incorrect, partial, correct">
+      <span class="dr-flip" style="width: 30px; height: 30px; border-radius: 7px; background: #9e4a4a; animation-delay: 220ms"></span>
+      <span class="dr-flip" style="width: 30px; height: 30px; border-radius: 7px; background: #f6d656; animation-delay: 360ms"></span>
+      <span class="dr-flip" style="width: 30px; height: 30px; border-radius: 7px; background: #407763; animation-delay: 500ms"></span>
+      <span style="width: 30px; height: 30px; border-radius: 7px; background: rgba(255,255,255,.1)"></span>
+      <span style="width: 30px; height: 30px; border-radius: 7px; background: rgba(255,255,255,.1)"></span>
+    </div>
+    <span class="dr-rise" style="font-size: 13px; color: #b8c2d8; animation-delay: 760ms">The correct answer was</span>
+    <span class="dr-rise" style="font: 800 23px/1.1 Inter, sans-serif; color: #fbbf24; animation-delay: 760ms">[Sample] Pneumothorax</span>
+  </div>
+  <div class="dr-rise" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; animation-delay: 850ms">
+    <div style="padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.05)"><div style="font: 800 22px 'Baloo 2', sans-serif; font-variant-numeric: tabular-nums">{{s0}}</div><div style="font-size: 10px; color: #b8c2d8">Played</div></div>
+    <div style="padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.05)"><div style="font: 800 22px 'Baloo 2', sans-serif; font-variant-numeric: tabular-nums">{{s1}}</div><div style="font-size: 10px; color: #b8c2d8">Win %</div></div>
+    <div style="padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.05)"><div style="font: 800 22px 'Baloo 2', sans-serif; font-variant-numeric: tabular-nums">{{s2}}</div><div style="font-size: 10px; color: #b8c2d8">Streak</div></div>
+    <div style="padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.05)"><div style="font: 800 22px 'Baloo 2', sans-serif; font-variant-numeric: tabular-nums">{{s3}}</div><div style="font-size: 10px; color: #b8c2d8">Max streak</div></div>
+  </div>
+  <div class="dr-rise" style="animation-delay: 930ms; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 4px">
+    <h3 style="margin: 0 0 4px; text-align: center; font: 700 14px Inter, sans-serif">Guess Distribution</h3>
+    <sc-for list="{{dist}}" as="d" hint-placeholder-count="5">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+        <span style="width: 10px; color: #b8c2d8">{{d.n}}</span>
+        <div style="flex: 1; height: 16px"><div style="height: 16px; min-width: 22px; width: {{d.w}}%; border-radius: 5px; background: {{d.bg}}; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; box-sizing: border-box; font: 700 11px Inter, sans-serif">{{d.c}}</div></div>
+      </div>
+    </sc-for>
+  </div>
+  <div class="dr-rise" style="display: flex; gap: 8px; animation-delay: 1010ms">
+    <button type="button" class="dr-btn" onClick="{{copy}}" style="flex: 1; height: 44px; border-radius: 12px; border: 0; background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #000; font: 700 16px Inter, sans-serif; cursor: pointer">Share</button>
+    <button type="button" class="dr-btn" onClick="{{copy}}" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #fff; font: 700 16px Inter, sans-serif; cursor: pointer">{{copyLabel}}</button>
+  </div>
+  <a class="dr-btn dr-glow" href="https://radiopaedia.org" target="_blank" rel="noopener" style="animation-delay: 1100ms, 1100ms; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #10203f; font: 700 16px Inter, sans-serif; background: linear-gradient(90deg, #8fb3e6, #6f97d6)">Learn More</a>
+  <div class="dr-rise" style="height: 1px; background: rgba(255,255,255,.1); margin: 2px 0; animation-delay: 1180ms"></div>
+  <a class="dr-btn dr-rise" href="{{challengeHref}}" style="animation-delay: 1180ms; position: relative; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; text-decoration: none; color: #fff; background: linear-gradient(90deg, #4b2a80, #7a4cc4); box-shadow: 0 6px 20px rgba(106,63,176,.35)">
+    <span style="font: 800 {{bannerSize}}px 'Baloo 2', sans-serif; white-space: nowrap">Radiopaedia Featured Case · #12</span>
+    <span style="font: 700 18px Inter, sans-serif" aria-hidden="true">→</span>
+  </a>
+  <a class="dr-btn dr-rise" href="{{archiveHref}}" style="animation-delay: 1240ms; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #fbbf24; font: 700 15px 'Baloo 2', sans-serif; border: 1px solid rgba(245,158,11,.6); background: rgba(245,158,11,.08)">Play more in the Archive</a>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"width":{"editor":"int","default":362,"min":300,"max":520},"challengeHref":{"editor":"string","default":"Challenge.dc.html"},"archiveHref":{"editor":"string","default":"Archive.dc.html"},"onClose":{"editor":null},"$preview":{"width":362,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { copied: false, t: 0 }; }
+  componentDidMount() {
+    const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { this.setState({ t: 1 }); return; }
+    this.cuT = setTimeout(() => {
+      const t0 = Date.now();
+      this.cu = setInterval(() => { const t = Math.min(1, (Date.now() - t0) / 900); this.setState({ t }); if (t >= 1) clearInterval(this.cu); }, 30);
+    }, 850);
+  }
+  componentWillUnmount() { clearInterval(this.cu); clearTimeout(this.cuT); }
+  renderVals() {
+    const counts = [9, 38, 61, 44, 26];
+    const max = 61;
+    const w = Number(this.props.width ?? 362);
+    const e = 1 - Math.pow(1 - this.state.t, 3);
+    return {
+      width: w, pad: w > 400 ? 24 : 18, bannerSize: w > 400 ? 16 : 14,
+      s0: Math.round(212 * e), s1: Math.round(84 * e), s2: Math.round(17 * e), s3: Math.round(41 * e),
+      dist: counts.map((c, i) => ({ n: i + 1, c: Math.round(c * e), w: Math.round((c / max) * 100 * e), bg: i === 2 ? '#407763' : 'rgba(255,255,255,.16)' })),
+      copyLabel: this.state.copied ? 'Copied!' : 'Copy',
+      copy: () => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1600); },
+      challengeHref: this.props.challengeHref || 'Challenge.dc.html',
+      archiveHref: this.props.archiveHref || 'Archive.dc.html',
+      close: () => { if (this.props.onClose) this.props.onClose(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Featured Case results card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.cr-btn{transition:filter .15s ease, transform .15s ease}
+.cr-btn:hover{filter:brightness(1.08)}
+.cr-btn:active{transform:scale(.98)}
+.cr-in{animation:crIn .28s ease-out both}
+@keyframes crIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.cr-flip{animation:crFlip .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes crFlip{0%{opacity:0;transform:perspective(200px) rotateX(-90deg)}60%{opacity:1;transform:perspective(200px) rotateX(12deg)}100%{opacity:1;transform:none}}
+.cr-draw{animation:crDraw .5s cubic-bezier(.4,0,.2,1) both;transform-origin:left center}
+@keyframes crDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.cr-dot{animation:crDot .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes crDot{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.2)}100%{opacity:1;transform:none}}
+.cr-rise{animation:crRise .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes crRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cr-glow{animation:crRise .36s cubic-bezier(.2,.8,.2,1) both, crGlow 1.4s ease-out both}
+@keyframes crGlow{0%,40%{box-shadow:0 0 0 0 rgba(217,200,250,.7)}100%{box-shadow:0 0 0 14px rgba(217,200,250,0)}}
+.cr-tk0{animation:crTk0 .32s cubic-bezier(.2,.8,.2,1)}
+.cr-tk1{animation:crTk1 .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes crTk0{from{transform:perspective(120px) rotateX(-80deg);opacity:.2}to{transform:none;opacity:1}}
+@keyframes crTk1{from{transform:perspective(120px) rotateX(-80deg);opacity:.2}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.cr-tk0,.cr-tk1,.cr-in,.cr-flip,.cr-draw,.cr-dot,.cr-rise,.cr-glow{animation:none}}
+</style>
+</helmet>
+<section class="cr-in" role="dialog" aria-modal="true" aria-labelledby="cr-title" style="position: relative; width: {{width}}px; box-sizing: border-box; padding: {{pad}}px; border-radius: 20px; background: linear-gradient(#2c1850, #120a22); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 70px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 14px; font-family: Inter, system-ui, sans-serif; color: #fff">
+  <button type="button" class="cr-btn" onClick="{{close}}" aria-label="Close results" style="position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 18px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 600 18px Inter, sans-serif; cursor: pointer">×</button>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+    <span style="font: 700 12px 'Baloo 2', sans-serif; color: #c9b2f5; letter-spacing: .3px">Radiopaedia Featured Case · #{{caseNo}}</span>
+    <h2 id="cr-title" style="margin: 0; font: 800 {{titleSize}}px/1 'Baloo 2', sans-serif">{{title}}</h2>
+    <div style="display: flex; gap: 5px" aria-label="{{marksAria}}">
+      <sc-for list="{{marks}}" as="m" hint-placeholder-count="6">
+        <span class="{{m.cls}}" style="width: 30px; height: 30px; border-radius: 7px; background: {{m.bg}}; animation-delay: {{m.delay}}ms"></span>
+      </sc-for>
+    </div>
+    <div aria-label="{{pathAria}}" style="position: relative; width: {{pathW}}px; height: 40px; margin: 4px 0 2px">
+      <div class="cr-draw" style="position: absolute; left: {{pathInset}}px; right: {{pathInset}}px; top: 6px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, {{pathStartColor}}, {{pathEnd}}); animation-delay: {{pathDelay}}ms"></div>
+      <div style="position: absolute; inset: 0; display: flex; justify-content: space-between">
+        <sc-for list="{{pathSteps}}" as="p" hint-placeholder-count="3">
+          <div class="cr-dot" style="width: {{pathCell}}px; display: flex; flex-direction: column; align-items: center; gap: 6px; animation-delay: {{p.delay}}ms">
+            <span style="width: 14px; height: 14px; border-radius: 7px; box-sizing: border-box; background: {{p.bg}}; border: 2px solid {{p.border}}"></span>
+            <span style="font: 700 11px Inter, sans-serif; color: {{p.color}}; white-space: nowrap">{{p.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{hasCountdown}}" hint-placeholder-val="{{ false }}">
+      <div class="cr-rise" style="display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; animation-delay: {{cdDelay}}ms" aria-label="{{cdAria}}">
+        <span style="font: 700 12px Inter, sans-serif; color: #b9a8d9">Next case in</span>
+        <div style="display: flex; gap: 5px" aria-hidden="true">
+          <sc-for list="{{cd}}" as="u" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+              <span class="{{u.cls}}" style="min-width: 34px; height: 30px; padding: 0 4px; box-sizing: border-box; border-radius: 7px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; font: 800 16px 'Baloo 2', sans-serif; color: {{cdColor}}; font-variant-numeric: tabular-nums">{{u.v}}</span>
+              <span style="font: 600 9px Inter, sans-serif; color: #9584b8; letter-spacing: .4px">{{u.l}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <span class="cr-rise" style="font-size: 13px; color: #b9a8d9; animation-delay: {{d1}}ms">The correct answer was</span>
+    <span class="cr-rise" style="font: 800 {{answerSize}}px/1.1 Inter, sans-serif; color: #d9c2ff; animation-delay: {{d1}}ms">{{answer}}</span>
+    <span class="cr-rise" style="font-size: 11px; font-style: italic; color: #9584b8; animation-delay: {{d1}}ms">Case courtesy of [contributor], Radiopaedia.org, rID [00000]</span>
+  </div>
+
+  <div class="cr-rise" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; animation-delay: {{d2}}ms">
+    <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+      <div style="padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.05)">
+        <div style="font: 800 22px 'Baloo 2', sans-serif; color: {{s.c}}; font-variant-numeric: tabular-nums">{{s.v}}</div>
+        <div style="font-size: 10px; color: #cbbbe8">{{s.l}}</div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div class="cr-rise" style="animation-delay: {{d3}}ms; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 5px">
+    <h3 style="margin: 0 0 4px; text-align: center; font: 700 15px Inter, sans-serif">Guess Distribution</h3>
+    <sc-for list="{{dist}}" as="d" hint-placeholder-count="6">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+        <span style="width: 10px; color: #cbbbe8">{{d.n}}</span>
+        <div style="flex: 1; height: 18px">
+          <div style="height: 18px; min-width: 22px; width: {{d.w}}%; border-radius: 5px; background: {{d.bg}}; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; box-sizing: border-box; font: 700 11px Inter, sans-serif">{{d.c}}</div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <p class="cr-rise" style="margin: 0; text-align: center; font-size: 13px; color: #e3d3ff; animation-delay: {{d3}}ms">{{community}}</p>
+
+  <div class="cr-rise" style="display: flex; gap: 8px; animation-delay: {{d4}}ms">
+    <button type="button" class="cr-btn" onClick="{{share}}" style="flex: 1; height: 44px; border-radius: 12px; border: 0; background: linear-gradient(90deg, #8a5ad8, #b18cf0); color: #1a0d30; font: 700 16px Inter, sans-serif; cursor: pointer">{{shareLabel}}</button>
+    <button type="button" class="cr-btn" onClick="{{copy}}" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #fff; font: 700 16px Inter, sans-serif; cursor: pointer">{{copyLabel}}</button>
+  </div>
+  <a class="cr-btn cr-glow" href="https://radiopaedia.org" target="_blank" rel="noopener" style="animation-delay: {{d5}}ms, {{d5}}ms; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; color: {{fullFg}}; font: 700 16px Inter, sans-serif; background: {{fullBg}}">
+    Full case
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"></path></svg>
+  </a>
+  <div class="cr-rise" style="display: flex; gap: 8px; animation-delay: {{d5}}ms">
+    <a class="cr-btn" href="{{dailyHref}}" style="flex: 1; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #fff; font: 700 15px 'Baloo 2', sans-serif; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04)">Daily puzzle</a>
+    <a class="cr-btn" href="{{archiveHref}}" style="flex: 1; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #fbbf24; font: 700 15px 'Baloo 2', sans-serif; border: 1px solid rgba(245,158,11,.5); background: rgba(245,158,11,.06)">Archive</a>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"width":{"editor":"int","default":362,"min":300,"max":520},"won":{"editor":"boolean","default":true},"results":{"editor":null},"path":{"editor":null},"palette":{"editor":"enum","options":["purple","original","balanced","bold"],"default":"purple"},"countdown":{"editor":"boolean","default":false},"answer":{"editor":"string","default":"Pulmonary tuberculosis"},"caseNo":{"editor":"int","default":12},"dailyHref":{"editor":"string","default":"DailyMobile.dc.html"},"archiveHref":{"editor":"string","default":"Archive.dc.html"},"onClose":{"editor":null},"$preview":{"width":362,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { copied: false, shared: false, t: 0, now: Date.now() };
+  }
+  componentDidMount() {
+    const start = () => {
+      const t0 = Date.now();
+      this.cu = setInterval(() => {
+        const t = Math.min(1, (Date.now() - t0) / 900);
+        this.setState({ t });
+        if (t >= 1) clearInterval(this.cu);
+      }, 30);
+    };
+    const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) this.setState({ t: 1 }); else this.cuT = setTimeout(start, this._d2 || 1000);
+    if (this.props.countdown) this.tick = setInterval(() => this.setState({ now: Date.now() }), 1000);
+  }
+  componentWillUnmount() { clearInterval(this.cu); clearTimeout(this.cuT); clearInterval(this.tick); }
+  renderVals() {
+    const won = this.props.won ?? true;
+    const results = this.props.results || ['incorrect', 'partial', 'correct'];
+    const n = results.length;
+    const colors = { correct: '#407763', partial: '#f6d656', incorrect: '#9e4a4a' };
+    const marks = [];
+    const T0 = 220, STEP = 140;
+    for (let i = 0; i < 6; i++) marks.push({ bg: results[i] ? colors[results[i]] : 'rgba(255,255,255,.1)', cls: results[i] ? 'cr-flip' : '', delay: T0 + i * STEP });
+    const pathLabels = (this.props.path && this.props.path.length ? this.props.path : ['XR', 'Clue', 'CT']).slice(0, Math.max(1, n));
+    const k = pathLabels.length;
+    const pathStart = T0 + n * STEP + 120;
+    const cell = 52;
+    const pathW = Math.min(Number(this.props.width ?? 362) - 40, Math.max(cell * 2, k * (cell + 6)));
+    const endColor = won ? '#5a9d86' : '#c4736b';
+    const palName = this.props.palette || 'purple';
+    const warm = palName === 'balanced' || palName === 'bold';
+    const tealPath = palName !== 'original';
+    const pathSteps = pathLabels.map((label, j) => {
+      const last = j === k - 1;
+      return { label, delay: pathStart + (k > 1 ? Math.round((j / (k - 1)) * 460) : 0), bg: last ? endColor : '#2c1850', border: last ? endColor : (tealPath ? '#5fc2a2' : '#8f63dc'), color: last ? '#fff' : '#cbbbe8' };
+    });
+    const restAt = pathStart + 520 + (this.props.countdown ? 60 : 0);
+    this._d2 = restAt + 90;
+    const ease = 1 - Math.pow(1 - (this.state.t || 0), 3);
+    const now = new Date(this.state.now || Date.now());
+    const next = new Date(now); next.setHours(0, 0, 0, 0); next.setDate(next.getDate() + ((7 - next.getDay()) % 7 || 7));
+    let left = Math.max(0, Math.floor((next - now) / 1000));
+    const parts = [[Math.floor(left / 86400), 'DAYS'], [Math.floor(left / 3600) % 24, 'HRS'], [Math.floor(left / 60) % 60, 'MIN'], [left % 60, 'SEC']];
+    const cdUnits = parts.map(([v, l]) => ({ v: String(v).padStart(2, '0'), l, cls: 'cr-tk' + (v % 2) }));
+    const base = { played: 11, wins: 8, streak: 3, best: 6, dist: [1, 2, 3, 1, 1, 0] };
+    const played = base.played + 1;
+    const wins = base.wins + (won ? 1 : 0);
+    const streak = won ? base.streak + 1 : 0;
+    const best = Math.max(base.best, streak);
+    const dist = base.dist.slice();
+    if (won) dist[n - 1] += 1;
+    const max = Math.max.apply(null, dist);
+    const emoji = results.map((r) => (r === 'correct' ? '🟩' : r === 'partial' ? '🟨' : '🟥')).join('');
+    const text = 'Radiordle · Radiopaedia Featured Case #' + (this.props.caseNo ?? 12) + '\n' + emoji + ' ' + (won ? n : 'X') + '/6\nradiordle.org/featured';
+    const copyIt = () => {
+      try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) {}
+      this.setState({ copied: true });
+      setTimeout(() => this.setState({ copied: false }), 1600);
+    };
+    const pct = [0, 92, 81, 71, 58, 44, 31][won ? n : 0];
+    return {
+      width: Number(this.props.width ?? 362),
+      pad: Number(this.props.width ?? 362) > 400 ? 26 : 18,
+      titleSize: Number(this.props.width ?? 362) > 400 ? 32 : 28,
+      answerSize: Number(this.props.width ?? 362) > 400 ? 26 : 23,
+      caseNo: this.props.caseNo ?? 12,
+      title: won ? 'Congratulations!' : 'Game Over',
+      fullBg: warm ? 'linear-gradient(#fbbf24, #f59e0b)' : 'linear-gradient(90deg, #d9c8fa, #c0a5f2)', fullFg: warm ? '#000' : '#1a0d30',
+      pathStartColor: tealPath ? '#3f8a74' : '#8f63dc',
+      hasCountdown: !!this.props.countdown, cdDelay: pathStart + 380, cd: cdUnits, cdAria: 'Next case in ' + cdUnits.map((u) => u.v + ' ' + u.l).join(' '), cdColor: warm ? '#fbbf24' : '#fff',
+      marks, pathSteps, pathW, pathCell: cell, pathInset: cell / 2, pathDelay: pathStart, pathEnd: endColor,
+      pathAria: 'Studies seen: ' + pathLabels.join(', '),
+      d1: restAt, d2: restAt + 90, d3: restAt + 170, d4: restAt + 250, d5: restAt + 340,
+      marksAria: results.join(', '),
+      answer: this.props.answer || 'Pulmonary tuberculosis',
+      stats: [
+        { v: Math.round(played * ease), l: 'Played', c: '#fff' },
+        { v: Math.round(Math.round((wins / played) * 100) * ease), l: 'Win %', c: '#fff' },
+        { v: Math.round(streak * ease), l: 'Weekly streak', c: warm ? '#fbbf24' : '#fff' },
+        { v: Math.round(best * ease), l: 'Best streak', c: '#fff' }
+      ],
+      dist: dist.map((c, i) => ({ n: i + 1, c: Math.round(c * ease), w: Math.round((c / max) * 100 * ease), bg: won && i === n - 1 ? '#407763' : 'rgba(255,255,255,.16)' })),
+      community: won ? 'You beat ' + pct + '% of players on this case' : '38% of players solved this case',
+      shareLabel: this.state.shared ? 'Shared' : 'Share',
+      copyLabel: this.state.copied ? 'Copied!' : 'Copy',
+      share: () => {
+        if (navigator.share) { navigator.share({ text }).catch(() => {}); this.setState({ shared: true }); }
+        else copyIt();
+      },
+      copy: copyIt,
+      dailyHref: this.props.dailyHref || 'DailyMobile.dc.html',
+      archiveHref: this.props.archiveHref || 'Archive.dc.html',
+      close: () => { if (this.props.onClose) this.props.onClose(); }
+    };
+  }
+}
+</script>
+</body>
+</html>
