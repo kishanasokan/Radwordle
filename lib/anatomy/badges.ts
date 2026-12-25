@@ -32,7 +32,9 @@ const FULL: Record<BodySystem, { marks: number; goals: [bronze: number, silver: 
 export function goalsOf(system: BodySystem, marks: number): [number, number, number] {
   const { marks: planned, goals } = FULL[system];
   if (marks >= planned) return goals;
-  return goals.map((goal) => Math.max(5, Math.round((goal * marks) / planned / 5) * 5)) as [number, number, number];
+  const [bronze, silver, gold] = goals.map((goal) => Math.round((goal * marks) / planned / 5) * 5);
+  // Never two badges at once, however small the body system is
+  return [Math.max(5, bronze), Math.max(10, silver), Math.max(15, gold)];
 }
 
 export interface Progress {

@@ -13,7 +13,7 @@ Status (each step's pull request ticks its own box):
 - [x] A05 Highlight layer
 - [x] A06 Typed answers and question order
 - [x] A07 Learn
-- [ ] A08 Menu, filters, All structures, badges
+- [x] A08 Menu, filters, All structures, badges
 - [ ] A09 Streak
 - [ ] A10 Blitz
 - [ ] A11 Save progress
