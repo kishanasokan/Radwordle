@@ -344,6 +344,7 @@ describe('stats guard', { timeout: 20_000 }, () => {
     await visit(daily())
     await guess('Fracture', 6)
     const midGame = await readPlayerData()
+    await user.click(screen.getByRole('button', { name: 'Mode, new Featured Case' }))
     await user.click(screen.getAllByRole('link', { name: 'Featured Case, not played yet' })[0])
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/featured'))
     expect(await readPlayerData()).toEqual(midGame)

@@ -12,15 +12,20 @@ import { PGlite } from '@electric-sql/pglite';
  */
 const MIGRATION = fileURLToPath(new URL('../../supabase/migrations/20261224120000_progress_sync.sql', import.meta.url));
 
+const ANATOMY_MIGRATION = fileURLToPath(new URL('../../supabase/migrations/20261225120000_anatomy_tables.sql', import.meta.url));
+
 export const SETUP = `
   create table test_clock (now timestamptz);
   insert into test_clock values (null);
   create function test_now() returns timestamptz language sql stable security definer set search_path = ''
     as $$ select coalesce((select now from public.test_clock), pg_catalog.now()) $$;
 `;
-export const readMigration = () => fs.readFileSync(MIGRATION, 'utf8').replaceAll('now()', 'public.test_now()');
+const read = (file) => fs.readFileSync(file, 'utf8').replaceAll('now()', 'public.test_now()');
+export const readMigration = () => read(MIGRATION);
+export const readAnatomyMigration = () => read(ANATOMY_MIGRATION);
 
-export async function openSyncDatabase() {
+/** @param {{ withAnatomy?: boolean }} [options] Whether Learn Anatomy's migration goes after it. */
+export async function openSyncDatabase({ withAnatomy = false } = {}) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
@@ -28,10 +33,11 @@ export async function openSyncDatabase() {
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
     ${SETUP}
     begin; ${readMigration()} commit;
+    ${withAnatomy ? `begin; ${readAnatomyMigration()} commit;` : ''}
   `);
   const { rows } = await db.query(`
     select proname as name, proargnames as args, array(select format_type(t, null) from unnest(proargtypes) t) as types
-    from pg_proc where proname like 'sync\\_%'`);
+    from pg_proc where proname like 'sync\\_%' or proname like 'anatomy\\_%'`);
   const functions = new Map(rows.map((row) => [row.name, row]));
 
   /**

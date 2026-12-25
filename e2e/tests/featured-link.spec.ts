@@ -4,7 +4,9 @@ import { extractCorrectAnswer, submitGuess, waitForGameLoad } from '../fixtures/
 /** From the daily to the Featured Case and back (FEATURED_PLAN.md §6.9, §6.10). The invented case 3 is this week's. */
 
 const UNPLAYED = 'Featured Case, not played yet';
-const button = (page: Page) => page.locator('header').getByRole('link', { name: /^Featured Case/ }).locator('visible=true');
+const mode = (page: Page) => page.locator('header').getByRole('button', { name: /^Mode/ });
+/** The Featured Case in the Mode button's list. */
+const button = (page: Page) => page.locator('header').getByRole('link', { name: /^Featured Case/ });
 const back = (page: Page) => page.locator('header').getByRole('link', { name: 'Daily puzzle' }).locator('visible=true');
 /** The circle that covers the page, and the colour that fades out after it. */
 const cover = (page: Page) => page.getByTestId('wipe');
@@ -82,8 +84,9 @@ for (const { device, viewport } of [
 
     test('purple covers the page and opens the case, navy leads back, and the daily game is still there', async ({ page }) => {
       await submitGuess(page, 'Femoral fracture');
+      await expect(mode(page)).toHaveAccessibleName('Mode, new Featured Case');
+      await mode(page).click();
       await expect(button(page)).toHaveAccessibleName(UNPLAYED);
-      await expect(button(page)).toHaveText(device === 'phone' ? 'Featured' : 'Featured Case', { useInnerText: true });
       const there = await followWipe(page, button(page), '/featured');
       await expect(page.getByRole('heading', { name: 'Radiopaedia Featured Case · #3' })).toBeVisible();
       expect(there.color).toBe('rgb(58, 31, 107)');
@@ -93,16 +96,17 @@ for (const { device, viewport } of [
       expect(home.color).toBe(await pageColor(page));
       expect([there.ms, home.ms]).toEqual([260, 260]);
       await expect(page.getByText('You guessed Femoral fracture').locator('visible=true')).toBeVisible();
-      await expect(button(page)).toHaveAccessibleName(UNPLAYED);
+      await expect(mode(page)).toHaveAccessibleName('Mode, new Featured Case');
     });
 
     test('the dot is gone once the case is finished', async ({ page }) => {
+      await mode(page).click();
       await button(page).click();
       await expect(page).toHaveURL('/featured');
       await page.getByPlaceholder('Diagnosis...').fill('Invented diagnosis alpha');
       await page.getByRole('button', { name: 'Submit' }).click();
       await followWipe(page, page.getByRole('dialog', { name: 'Featured Case results' }).getByRole('link', { name: 'Daily puzzle' }), '/');
-      await expect(button(page)).toHaveAccessibleName('Featured Case');
+      await expect(mode(page)).toHaveAccessibleName('Mode');
       await submitGuess(page, await extractCorrectAnswer(page));
       await expect(results(page).getByRole('link', { name: /^Featured Case/ })).toHaveAccessibleName('Featured Case');
     });
@@ -128,6 +132,7 @@ for (const { device, viewport } of [
     test('with reduced motion both ways are at once', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const seen = await watchWipes(page);
+      await mode(page).click();
       await button(page).click();
       await expect(page).toHaveURL('/featured');
       await back(page).click();
@@ -136,6 +141,7 @@ for (const { device, viewport } of [
     });
 
     test('a new tab opens the case and leaves the daily uncovered', async ({ page, context }) => {
+      await mode(page).click();
       const [tab] = await Promise.all([context.waitForEvent('page'), button(page).click({ modifiers: ['ControlOrMeta'] })]);
       await expect(tab).toHaveURL('/featured');
       await expect(cover(page)).toHaveCount(0);
@@ -144,6 +150,7 @@ for (const { device, viewport } of [
 
     test('an archive day has the same button', async ({ page }) => {
       await page.goto('/archive/9');
+      await mode(page).press('Enter');
       await expect(button(page)).toHaveAccessibleName(UNPLAYED);
       await button(page).press('Enter');
       await expect(page).toHaveURL('/featured');
