@@ -10,7 +10,7 @@ Status (each step's pull request ticks its own box):
 - [ ] A02 Database tables
 - [x] A03 Library file, check and upload commands
 - [x] A04 Red and white look, Mode button
-- [ ] A05 Highlight layer
+- [x] A05 Highlight layer
 - [ ] A06 Typed answers and question order
 - [ ] A07 Learn
 - [ ] A08 Menu, filters, All structures, badges
