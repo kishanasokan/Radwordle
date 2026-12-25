@@ -1,5 +1,4 @@
 import { easternDay } from '@/lib/gameLogic';
-import { lastOpenDay } from '@/lib/rehearsal';
 import type { FeaturedPlayerResult } from '@/types/featured';
 import { readOwnResults, type OwnResults } from './ownResults';
 import { getPlayLog } from './playLog';
@@ -21,7 +20,7 @@ export function findLostDays({ results, puzzleOnDay }: OwnResults, since: number
   return results.flatMap(({ puzzle_number, won, guess_count: guessCount, guesses, played_at }): SentGame[] => {
     const finishedAt = Date.parse(played_at);
     const finishedDay = easternDay(finishedAt);
-    const days = Object.keys(puzzleOnDay).map(Number).filter((day) => puzzleOnDay[day] === puzzle_number && day <= lastOpenDay(finishedDay));
+    const days = Object.keys(puzzleOnDay).map(Number).filter((day) => puzzleOnDay[day] === puzzle_number && day <= finishedDay);
     if (finishedAt <= since || days.length === 0 || days.some((day) => keys.has(keyOf({ day, won, guessCount })))) return [];
 
     // Just after midnight it is most likely the daily, left open since the evening

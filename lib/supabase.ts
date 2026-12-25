@@ -215,18 +215,6 @@ export async function getScheduledPuzzle(dayNumber: number): Promise<Puzzle | nu
   return puzzle;
 }
 
-/** For the rehearsal: the last day that has a daily. */
-export async function getLastScheduledDay(): Promise<number> {
-  const { data, error } = await supabase
-    .from('puzzle_schedule')
-    .select('day_number')
-    .order('day_number', { ascending: false })
-    .limit(1)
-    .single();
-  if (error) throw error;
-  return data.day_number;
-}
-
 /**
  * Picks the next puzzle to schedule using the selection algorithm:
  * 1. Never-shown puzzles first (last_shown_day = -1), sorted by puzzle_number
@@ -358,13 +346,14 @@ export interface GameResultOutput {
  */
 export async function submitGameResult(result: GameResultInput): Promise<GameResultOutput> {
   // Check if anyone has already solved this puzzle (won = true)
-  const { count, error: countError } = await supabase
-    .from('game_results')
-    .select('*', { count: 'exact', head: true })
+  const { data: totals, error: totalsError } = await supabase
+    .from('game_stats_by_puzzle')
+    .select('wins')
     .eq('puzzle_number', result.puzzle_number)
-    .eq('won', true);
+    .maybeSingle();
 
-  const isFirstSolver = result.won && !countError && count === 0;
+  // No row means nobody has finished this puzzle yet
+  const isFirstSolver = result.won && !totalsError && (totals?.wins ?? 0) === 0;
 
   // Insert the new game result
   const { error } = await supabase

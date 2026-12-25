@@ -35,12 +35,12 @@ interface MonthProps extends ArchiveViewProps {
   month: number;
 }
 
-function Month({ month, today, lastDaily, progress, cases, filter, isInSystem }: MonthProps) {
+function Month({ month, today, progress, cases, filter, isInSystem }: MonthProps) {
   const first = firstDayOf(month);
   const next = firstDayOf(month + 1);
   const isInMonth = (day: number) => day >= first && day < next;
 
-  const released = Array.from({ length: next - first }, (_, i) => first + i).filter((day) => day >= 0 && day <= lastDaily && isInSystem(day));
+  const released = Array.from({ length: next - first }, (_, i) => first + i).filter((day) => day >= 0 && day <= today && isInSystem(day));
   // A week that runs into the next month shows its case in both, and counts in the month of its Sunday
   const ownCases = cases.filter(({ release_day }) => isInMonth(release_day));
   const summary = [
@@ -53,10 +53,10 @@ function Month({ month, today, lastDaily, progress, cases, filter, isInSystem }:
     const date = day - first + 1;
     const outcome = progress.days.get(day);
     if (filter === 'featured') {
-      const fill = day < 0 || day > lastDaily ? '' : !outcome ? 'bg-panel' : outcome.won ? 'bg-success' : 'bg-error';
+      const fill = day < 0 || day > today ? '' : !outcome ? 'bg-panel' : outcome.won ? 'bg-success' : 'bg-error';
       return <span key={day} className={`rounded-sm opacity-60 ${fill}`} />;
     }
-    if (day < 0 || day > lastDaily || !isInSystem(day)) {
+    if (day < 0 || day > today || !isInSystem(day)) {
       return (
         <span key={day} aria-hidden="true" className={`${TILE} flex items-center justify-center font-baloo-2 font-bold text-[16px] text-dim opacity-50`}>
           {date}
@@ -135,11 +135,10 @@ interface ArchiveMonthsProps extends ArchiveViewProps {
 
 /** The archive's calendar from 1024px: two months, side by side from 1280px and stacked below that. */
 export default function ArchiveMonths({ month, onMonthChange, children, ...view }: ArchiveMonthsProps) {
-  const newest = monthOf(view.lastDay);
-  const current = monthOf(view.today);
-  const right = month ?? current;
+  const newest = monthOf(view.today);
+  const right = month ?? newest;
   const left = right - 1;
-  const show = (next: number) => onMonthChange(next === current ? null : Math.max(1, next));
+  const show = (next: number) => onMonthChange(next === newest ? null : Math.max(1, next));
 
   const arrow = (label: string, next: number, disabled: boolean, icon: ReactNode) => (
     <button

@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCaseByNumber } from '@/lib/featured';
 import { getDayNumber } from '@/lib/gameLogic';
-import { lastOpenDay } from '@/lib/rehearsal';
 import { renderCase } from '../renderCase';
 
 // As short as on /featured, so "no such case yet" is forgotten soon after the case comes out
@@ -28,5 +27,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FeaturedCasePage({ params }: Props) {
   const { n } = await params;
   if (!/^[1-9]\d{0,3}$/.test(n)) notFound();
-  return renderCase(() => getCaseByNumber(Number(n), lastOpenDay(getDayNumber())));
+  return renderCase(() => getCaseByNumber(Number(n), getDayNumber()));
 }

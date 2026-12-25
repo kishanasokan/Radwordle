@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## This branch is the launch rehearsal
+## This branch is the test site
 
-It is never merged. `lib/rehearsal.ts` explains what differs from the real site. It runs at a private address and saves only in the database schema `rehearsal`. Fixes go to `feature/featured-case` first, and are merged from there into this branch.
+It is never merged. It is `main` behind a password, at a private address, and saves only in the database schema `rehearsal` (`lib/rehearsal.ts`). To update it, merge `main` into it.
 
 ## Project Overview
 

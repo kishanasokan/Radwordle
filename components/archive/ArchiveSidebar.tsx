@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { countWins, formatDay, getNewestReleased, type Outcome } from '@/lib/archive';
+import { countWins, formatDay, type Outcome } from '@/lib/archive';
 import Button from '../ui/Button';
 import Panel from '../ui/Panel';
 import type { ArchiveViewProps } from './ArchiveWeeks';
@@ -66,8 +66,8 @@ function LegendItem({ colour, children }: { colour: string; children: ReactNode 
 }
 
 /** The left side of the archive from 1024px: totals, random puzzle, filter, today's puzzle, this week's case and what the colours mean. */
-export default function ArchiveSidebar({ today, lastDaily, progress, cases, filter, controls }: ArchiveViewProps & { controls: ReactNode }) {
-  const latestCase = getNewestReleased(cases, today);
+export default function ArchiveSidebar({ today, progress, cases, filter, controls }: ArchiveViewProps & { controls: ReactNode }) {
+  const latestCase = cases[0];
   const played = progress.days.size;
   const wonPercent = played > 0 && `${Math.round((countWins(progress.days) / played) * 100)}% won`;
 
@@ -78,7 +78,7 @@ export default function ArchiveSidebar({ today, lastDaily, progress, cases, filt
         <StatTile
           name="Daily"
           played={played}
-          total={lastDaily + 1}
+          total={today + 1}
           detail={[wonPercent, `streak ${progress.streak}`].filter(Boolean).join(' · ')}
         />
         {latestCase && (

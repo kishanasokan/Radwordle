@@ -3,10 +3,9 @@ import { redirect } from 'next/navigation';
 // Cache archive pages for 1 hour - puzzle data doesn't change for past days
 export const revalidate = 3600;
 
-import { getPuzzleForDay, getScheduledPuzzle, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
+import { getPuzzleForDay, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
 import { getNewestCase } from '@/lib/featured';
 import { getDayNumber } from '@/lib/gameLogic';
-import { lastOpenDay } from '@/lib/rehearsal';
 import GamePage from '@/components/GamePage';
 
 interface ArchiveDayPageProps {
@@ -24,12 +23,8 @@ export default async function ArchiveDayPage({ params }: ArchiveDayPageProps) {
   }
 
   // Prevent accessing future days
-  if (dayNumber > lastOpenDay(today)) {
+  if (dayNumber > today) {
     redirect('/');
-  }
-  // In the rehearsal: a day that has no daily yet
-  if (dayNumber > today && !(await getScheduledPuzzle(dayNumber))) {
-    redirect('/archive');
   }
 
   // If it's today's puzzle, redirect to home

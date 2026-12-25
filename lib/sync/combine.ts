@@ -1,4 +1,3 @@
-import { lastOpenDay } from '@/lib/rehearsal';
 import {
   getFeaturedStatisticsOn,
   isPlayedLive,
@@ -285,7 +284,7 @@ export function findModes(games: OldDayGame[], results: OldResult[], puzzleOnDay
     const finishedDay = easternDay(finishedAt);
     const isMatch = ({ day, won, guesses }: OldDayGame) =>
       puzzleOnDay[day] === result.puzzle_number &&
-      day <= lastOpenDay(finishedDay) &&
+      day <= finishedDay &&
       won === result.won &&
       guesses.length === result.guess_count &&
       (result.guesses === null || result.guesses.every((guess, i) => guess === guesses[i]));

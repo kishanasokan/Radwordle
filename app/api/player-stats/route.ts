@@ -109,11 +109,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch all game results for this player, ordered by played_at
-    const { data: results, error } = await supabase
-      .from('game_results')
-      .select('puzzle_number, won, guess_count, played_at')
-      .eq('player_hash', playerHash)
-      .order('played_at', { ascending: true });
+    const { data: results, error } = await supabase.rpc('player_results', { p_hash: playerHash }, { get: true });
 
     if (error) {
       console.error('Error fetching player stats:', error);

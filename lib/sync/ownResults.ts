@@ -1,4 +1,3 @@
-import { lastOpenDay } from '@/lib/rehearsal';
 import type { OldResult } from './combine';
 
 /**
@@ -21,6 +20,13 @@ async function readAll<T>(readPage: (from: number, to: number) => PromiseLike<Pa
   }
 }
 
+/** All of the player's games in one answer, oldest first. */
+async function readGames(answer: PromiseLike<Page>): Promise<OldResult[]> {
+  const { data, error } = await answer;
+  if (error) throw error;
+  return data as OldResult[];
+}
+
 export interface OwnResults {
   results: OldResult[];
   /** The number of the puzzle of each day so far. */
@@ -32,17 +38,9 @@ export async function readOwnResults(playerHash: string, today: number): Promise
   // Only for this, so that no other page waits for the database client
   const { supabase } = await import('@/lib/supabase');
   const [results, schedule, puzzles] = await Promise.all([
-    readAll<OldResult>((from, to) =>
-      supabase
-        .from('game_results')
-        .select('puzzle_number, won, guess_count, guesses, played_at')
-        .eq('player_hash', playerHash)
-        .order('played_at')
-        .order('id')
-        .range(from, to)
-    ),
+    readGames(supabase.rpc('player_results', { p_hash: playerHash }, { get: true })),
     readAll<{ day_number: number; puzzle_id: string }>((from, to) =>
-      supabase.from('puzzle_schedule').select('day_number, puzzle_id').lte('day_number', lastOpenDay(today)).order('day_number').range(from, to)
+      supabase.from('puzzle_schedule').select('day_number, puzzle_id').lte('day_number', today).order('day_number').range(from, to)
     ),
     readAll<{ id: string; puzzle_number: number }>((from, to) => supabase.from('puzzles').select('id, puzzle_number').order('id').range(from, to)),
   ]);

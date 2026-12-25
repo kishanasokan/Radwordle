@@ -2,7 +2,6 @@ import type { FeaturedArchiveCase } from '@/types/featured';
 import { getFeaturedGame } from './featuredStorage';
 import { dayNumberToDate, weekStart } from './gameLogic';
 import { getGameState } from './localStorage';
-import { IS_REHEARSAL } from './rehearsal';
 import { getDisplayFeaturedStatistics, getDisplayStatistics } from './sync/display';
 
 /** What the archive page shows: the player's finished games, and the calendar around them. It only reads. */
@@ -35,23 +34,19 @@ export function readFinishedDays(today: number): ReadonlyMap<number, Outcome> {
   return days;
 }
 
-export function readArchiveProgress(today: number, cases: FeaturedArchiveCase[], lastDaily = today): ArchiveProgress {
+export function readArchiveProgress(today: number, cases: FeaturedArchiveCase[]): ArchiveProgress {
   const finishedCases = new Map<number, Outcome>();
   for (const { case_number } of cases) {
     const game = getFeaturedGame(case_number);
     if (game?.finished) finishedCases.set(case_number, { won: game.won, guesses: game.guesses.length });
   }
   return {
-    days: readFinishedDays(lastDaily),
+    days: readFinishedDays(today),
     cases: finishedCases,
     streak: getDisplayStatistics().currentStreak,
     weeklyStreak: getDisplayFeaturedStatistics(today).weeklyStreak,
   };
 }
-
-/** The newest case that is out. Only the rehearsal's list has later ones. */
-export const getNewestReleased = (cases: FeaturedArchiveCase[], today: number) =>
-  IS_REHEARSAL ? cases.find(({ release_day }) => release_day <= today) : cases[0];
 
 export const countWins = (outcomes: ReadonlyMap<number, Outcome>) => [...outcomes.values()].filter(({ won }) => won).length;
 

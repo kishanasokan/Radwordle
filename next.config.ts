@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// This branch is the launch rehearsal (lib/rehearsal.ts). It must never become the live website
+// This branch is the test site (lib/rehearsal.ts). It must never become the live website
 const isRehearsal = process.env.NEXT_PUBLIC_REHEARSAL === '1';
 if (isRehearsal || process.env.VERCEL) {
   const problem =
@@ -9,7 +9,7 @@ if (isRehearsal || process.env.VERCEL) {
     (!process.env.NEXT_PUBLIC_REHEARSAL_KEY && 'NEXT_PUBLIC_REHEARSAL_KEY is needed') ||
     (!process.env.REHEARSAL_PASSWORD && 'REHEARSAL_PASSWORD is needed') ||
     (process.env.NEXT_PUBLIC_SYNC_ENABLED !== 'true' && 'NEXT_PUBLIC_SYNC_ENABLED=true is needed');
-  if (problem) throw new Error(`This is the launch rehearsal: ${problem}.`);
+  if (problem) throw new Error(`This is the test site: ${problem}.`);
 }
 
 // Google is the only way to sync, so without these the Save progress page would have nothing that works

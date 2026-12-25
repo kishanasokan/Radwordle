@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { NO_PROGRESS, WEEKDAYS, getNewestReleased, readArchiveProgress } from '@/lib/archive';
+import { NO_PROGRESS, WEEKDAYS, readArchiveProgress } from '@/lib/archive';
 import { countBySystem, getChosenSystem, getDaySystems, getUnfinishedDays, loadDaySystems, setChosenSystem } from '@/lib/archiveSystems';
 import { subscribeToFeaturedRestores } from '@/lib/featuredStorage';
 import { getDayNumber } from '@/lib/gameLogic';
@@ -54,22 +54,20 @@ interface ArchiveBrowserProps {
   cases: FeaturedArchiveCase[] | null;
   /** The day the page was made. The player's device says which day it is now. */
   builtOn: number;
-  /** For the rehearsal: the last day that has a daily. Normally that is today. */
-  lastDaily?: number;
 }
 
 /**
  * The archive (FEATURED_PLAN.md §6.11): every past daily and Featured Case, with how the player did.
  * Under 1024px it is a list of weeks, and from there a sidebar and two months.
  */
-export default function ArchiveBrowser({ cases, builtOn, lastDaily }: ArchiveBrowserProps) {
+export default function ArchiveBrowser({ cases, builtOn }: ArchiveBrowserProps) {
   // The server can't know what is on the device. So the page starts out as the server drew it
   const visit = useSyncExternalStore(onReturn, () => returns, () => null);
   const { today, progress } = useMemo(() => {
     if (visit === null) return { today: builtOn, progress: NO_PROGRESS };
     const today = getDayNumber();
-    return { today, progress: readArchiveProgress(today, cases ?? [], lastDaily) };
-  }, [visit, builtOn, cases, lastDaily]);
+    return { today, progress: readArchiveProgress(today, cases ?? []) };
+  }, [visit, builtOn, cases]);
 
   const [view, setView] = useState(lastView);
   const change = (next: Partial<View>) => {
@@ -104,12 +102,10 @@ export default function ArchiveBrowser({ cases, builtOn, lastDaily }: ArchiveBro
     setSystem(next);
   };
 
-  const latestCase = getNewestReleased(cases ?? [], today);
+  const latestCase = cases?.[0];
   // Before the first case there is nothing to choose between
   const shown = {
     today,
-    lastDaily: lastDaily ?? today,
-    lastDay: lastDaily === undefined ? today : Math.max(lastDaily, (cases?.[0]?.release_day ?? 0) + 6),
     progress,
     cases: cases ?? [],
     filter: latestCase ? view.filter : ('daily' as const),
@@ -180,7 +176,7 @@ export default function ArchiveBrowser({ cases, builtOn, lastDaily }: ArchiveBro
           {filter}
           {problem}
           <p className="text-center text-[13px] leading-[1.3] text-muted">
-            Daily {progress.days.size}/{shown.lastDaily + 1}
+            Daily {progress.days.size}/{today + 1}
             {latestCase && (
               <>
                 {' · '}

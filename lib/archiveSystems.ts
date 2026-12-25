@@ -1,6 +1,5 @@
 import { getDayNumber } from './gameLogic';
 import { readFinishedDays } from './archive';
-import { lastOpenDay } from './rehearsal';
 import { ORGAN_SYSTEMS, type OrganSystem } from './organSystems';
 
 /**
@@ -45,7 +44,7 @@ export async function loadDaySystems(today: number): Promise<DaySystems> {
     const rows = data as { day_number: number; system: OrganSystem }[];
     for (const { day_number: day, system } of rows) {
       // The database's clock can be ahead of the player's
-      if (day !== today && day < lastOpenDay(today)) systems.set(day, [...(systems.get(day) ?? []), system]);
+      if (day < today) systems.set(day, [...(systems.get(day) ?? []), system]);
     }
     if (rows.length < PAGE_SIZE) break;
   }

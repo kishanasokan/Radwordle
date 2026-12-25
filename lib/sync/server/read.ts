@@ -1,5 +1,4 @@
 import { getDayNumber } from '@/lib/gameLogic';
-import { lastOpenDay } from '@/lib/rehearsal';
 
 /**
  * Turns what a device sent into rows for the database, which checks the same limits itself.
@@ -66,7 +65,7 @@ export interface StartRow {
 export function readGames({ games, clock }: Fields): { rows: GameRow[]; refused: number[] } {
   if (!Array.isArray(games) || !isNumber(clock)) throw new BadRequest('games and clock are needed');
   const now = Date.now();
-  const today = lastOpenDay(getDayNumber());
+  const today = getDayNumber();
   const read = games.map((game) => (isFields(game) ? readGame(game, now, now - clock, today) : null));
   return {
     rows: read.filter((row) => row !== null),
