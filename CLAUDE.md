@@ -50,7 +50,8 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
 - `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics. Once a Featured Case is out, the popup has a switch to its stats
 - `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
-- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button and the results card's link, both with a dot until the case is finished. Without a released case none of it shows
+- `components/ModeButton.tsx` - The Mode button on the right of the daily's header: Daily, Featured Case and Learn Anatomy
+- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the Mode button's list and the results card's link, both with a dot until the case is finished. Without a released case none of it shows
 - `hooks/useWipeLink.tsx` - The circle that covers the page on the way, purple to the Featured Case and navy back. Its cover is outside React, so it starts at the tap and stays while one page replaces the other. Only its scale and opacity may change, or phones lag
 - `hooks/useFeaturedPrompts.ts`, `components/featured/FeaturedPopup.tsx`, `PreviewStrip.tsx` - The popups that tell daily players about the Featured Case: the weekly reminder on arrival, and the one about the Featured Case itself after they close today's results. The Stats popup can turn the reminders off and on. The hook has every rule about who sees one and when. `getCaseIntro()` in `lib/featured.ts` gives them only what is open from the start
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
@@ -64,6 +65,10 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/CookieConsent.tsx` - Mandatory data storage consent banner
 - `lib/sound.ts`, `hooks/useSound.ts`, `components/ui/SoundButton.tsx` - Game sounds made with Web Audio, and the mute button. Nothing plays before the first tap
 - `components/featured/PictureViewer.tsx`, `FullScreenView.tsx` - The Featured Case image viewer (stacks and single images). `lib/viewer.ts` has its arithmetic, `lib/sliceLoader.ts` downloads the images. Try it at `/dev/viewer` in development
+- `components/anatomy/AnatomyViewer.tsx`, `HighlightLayer.tsx` - Learn Anatomy's scan and its highlight. Try it at `/dev/anatomy` in development, on invented scans, or on the built library with `ANATOMY_DATA_DIR` set
+- `lib/anatomy/` - Learn Anatomy's rules: `judge.ts` (typed answers), `questions.ts` (which question comes next, Blitz's choices), `session.ts` (one game), `storage.ts` (the only file that saves on the device)
+- `components/anatomy/AnatomyApp.tsx` - `/anatomy`: the menu, the game and its end on one page. `hooks/useAnatomyGame.ts` plays a game. Its look is in `anatomy.module.css`. On the live site the page is a 404 until there is a library (`lib/anatomy/source.ts`)
+- `components/anatomy/FriendMatch.tsx` - Play a friend, at `/a/<code>`: the lobby, Battle (`BattleGame.tsx`) or Blitz (`AnatomyGame.tsx`), and the end. `hooks/useAnatomyMatch.ts` follows a match by asking `app/api/anatomy/match` again and again, and the database decides who was first
 - `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx`, `SystemList.tsx` - Random puzzles and organ systems in the archive (`SystemList` is the one for phones). A system is a hint, so the list is fetched in the browser, never on the server, and no day names its own
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
@@ -319,12 +324,23 @@ __tests__/
     studyNames.test.ts                 # Featured Case: short names such as CT, MR and Slide
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
+    anatomySafety.test.ts              # No Anatomy file touches players' existing data or another game's tables
+    anatomyLibrary.test.ts             # Checking, building and uploading the library, with invented scans
+    anatomyFriend.test.ts              # Friend matches on the device: same questions for both, late answers, who won
+    anatomyJudge.test.ts               # Typed answers: right, close, wrong and spelling mistakes
+    anatomyGame.test.ts                # Filters, the order of questions, Blitz's choices and the three games
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
     syncServer.test.ts                 # Sync: keys, device names, reading what a device sent
     syncGoogle.test.ts                 # Google sign-in: what the site sends, which answers it refuses, shortened addresses
   integration/
     localStorage.test.ts              # All localStorage functions
+    anatomyDatabase.test.ts           # The Anatomy tables and functions: access, reports, totals, progress
+    anatomyStorage.test.ts            # Learn Anatomy's own keys
+    api/anatomy.test.ts               # Reports and totals of the marks, and which library the live site uses
+    api/anatomyMatch.test.ts          # Friend matches through their route
+    anatomyMatches.test.ts            # Friend matches in the database: who was first, time running out, leaving
+    anatomySync.test.ts               # Learn Anatomy in Save progress, from the page's code to a real Postgres
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
@@ -384,9 +400,9 @@ __tests__/
 
 ### CI Pipeline
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`, `feature/featured-case` and `feature/anatomy`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1220 tests across 57 files)
+- **Tests** — `pnpm test` (1441 tests across 68 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -446,6 +462,7 @@ e2e/
     google-sign-in.spec.ts           # Signing in with Google: save, connect, a second account, combine, cancel, everything lost, delete and bring back
     save-progress.spec.ts            # The Save progress page with two browsers: combine, shared computer, remove, stop syncing, delete, server down
     sync.spec.ts                     # Two browsers: win or start on one and see it on the other, offline, recovered, server down
+    anatomy-friend.spec.ts           # Two browsers in one match: Battle, Blitz, reload, lost connection, leaving, sizes
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
 
@@ -537,6 +554,10 @@ Runs beside the daily's recovery, and neither waits for or touches the other. It
 1. **Streaks not perfectly recoverable** - Server has game results but not original streak state
 2. **Archive stats not recovered** - Only daily statistics restored
 3. **`totalGuessTime` not recovered** - Server doesn't store per-guess timing
+
+## Learn Anatomy (in progress, on `feature/anatomy`)
+
+A third mode for learning to name structures on scans. Before any work on it, read `design-reference/ANATOMY_PLAN.md` in full. It has the rules, the limits and the steps (A01 to A16; the archive's A01 and A02 below are older and unrelated). Each step is a branch `anatomy/NN-slug` with a PR into `feature/anatomy`, never into `main` or `feature/featured-case`. Summarize each step for Kishan, wait for approval, then squash-merge it. Every Anatomy file has `anatomy` in its path, so that `anatomySafety.test.ts` checks it. Never commit scans, marks or the structure list.
 
 ## Next launch: Featured Case, sync, archive and redesign (in progress)
 

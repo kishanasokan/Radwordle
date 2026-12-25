@@ -18,6 +18,7 @@
  * run when that list isn't empty.
  */
 import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -31,6 +32,8 @@ export function findNetworkAddress(interfaces) {
     .flatMap(([, addresses]) => addresses)
     .find((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))?.address;
 }
+
+const PEPPER = 'an invented pepper for made-up data only';
 
 const isMain = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
 const forPhone = isMain && process.argv[2] === '--phone';
@@ -218,7 +221,12 @@ function selectRows(rows, params) {
 /** Only opened for the first device that connects, because it takes a second or two. */
 let syncDatabase;
 async function callSync(name, req) {
-  syncDatabase ??= import('./syncDatabase.mjs').then(({ openSyncDatabase }) => openSyncDatabase());
+  syncDatabase ??= import('./syncDatabase.mjs').then(({ openSyncDatabase }) => openSyncDatabase({ withAnatomy: true })).then(async (database) => {
+    // Friend matches need the key that the site makes from its pepper (lib/anatomy/server/site.ts)
+    const siteKey = createHmac('sha256', PEPPER).update('anatomy site').digest('hex');
+    await database.db.query(`insert into anatomy_library (path, site_key_hash) values ('anatomy/library/000000000000.json', sha256(decode($1, 'hex')))`, [siteKey]);
+    return database;
+  });
   const { rpc, has } = await syncDatabase;
   if (!has(name)) return { data: null, error: { code: 'PGRST202', message: `There is no function ${name}` } };
   const text = await new Response(req).text();
@@ -254,9 +262,12 @@ export function createFakeSupabase() {
     if (req.method === 'OPTIONS') return reply(204);
     if (url.pathname.startsWith('/google/')) return void answerAsGoogle(req, res);
 
+    // This site has no Anatomy library, so its built version has no such page
+    if (url.pathname === '/rest/v1/rpc/anatomy_current') return reply(200, null);
+
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
     const isRead = req.method === 'GET' || req.method === 'HEAD';
-    const syncFunction = url.pathname.match(/^\/rest\/v1\/rpc\/(sync_\w+)$/)?.[1];
+    const syncFunction = url.pathname.match(/^\/rest\/v1\/rpc\/((?:sync|anatomy)_\w+)$/)?.[1];
     if (syncFunction && req.method === 'POST') {
       callSync(syncFunction, req).then(
         ({ data, error }) => (error ? reply(400, error) : reply(200, data)),
@@ -318,7 +329,7 @@ if (isMain) {
         // The Featured Case pages show the invented cases (lib/featured.ts).
         FEATURED_FIXTURES: '1',
         NEXT_PUBLIC_SYNC_ENABLED: 'true',
-        SYNC_PEPPER: 'an invented pepper for made-up data only',
+        SYNC_PEPPER: PEPPER,
         ...(!withRealGoogle && { ...GOOGLE_SETUP, FAKE_GOOGLE_URL: `http://${host}:${port}/google` }),
         ...(forPhone && { NEXT_PUBLIC_HIDE_DEV_BADGE: '1' }),
       },
