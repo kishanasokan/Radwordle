@@ -5,21 +5,25 @@ import { Check, Eye, EyeOff, X } from 'lucide-react';
 import { useAnatomyGame, type GameStart } from '@/hooks/useAnatomyGame';
 import { getProgress, TIER_NAMES } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
-import type { Session } from '@/lib/anatomy/session';
+import { scoreOf, type Session } from '@/lib/anatomy/session';
 import { getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { SYSTEM_NAMES } from '@/lib/anatomy/systems';
 import { HINTS, wrongText } from '@/lib/anatomy/wording';
 import AnatomyViewer, { type ViewerHandle } from './AnatomyViewer';
 import AnswerList from './AnswerList';
 import BadgeList from './BadgeList';
+import BestTower from './BestTower';
 import LearnBar from './LearnBar';
 import Medal from './Medal';
+import StreakBar from './StreakBar';
 import styles from './anatomy.module.css';
+
+const LIST_TITLES = { learn: 'This session', streak: 'This run', blitz: 'This round' };
 
 interface AnatomyGameProps {
   library: Library;
   start: GameStart;
-  /** The game is over, and there is something to show. */
+  /** The game is over, or was stopped after at least one answer. */
   onEnd: (session: Session) => void;
   /** Stopped before the first answer. */
   onQuit: () => void;
@@ -27,8 +31,8 @@ interface AnatomyGameProps {
 
 /** A game on screen: the scoreboard, the scan and the answer (ANATOMY_PLAN.md §4). Give each game its own `key`. */
 export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGameProps) {
-  const { session, counts, newBadge, picture, waits, goOn, submit, giveUp } = useAnatomyGame(library, start, onEnd);
-  const { mark, isAnswered, hint, closeGuesses, log } = session;
+  const { session, counts, best, newBadge, picture, waits, goOn, submit, giveUp } = useAnatomyGame(library, start, onEnd);
+  const { game, mark, isAnswered, hint, closeGuesses, log } = session;
   const [text, setText] = useState('');
   const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? true);
   const viewer = useRef<ViewerHandle>(null);
@@ -46,6 +50,8 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
     setShowHighlight(!showHighlight);
     saveSettings({ showHighlight: !showHighlight });
   };
+
+  const stop = () => (log.length > 0 ? onEnd(session) : onQuit());
 
   const enter = () => {
     focusInput();
@@ -87,15 +93,15 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
         if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
       }}
     >
-      <LearnBar session={session} onEnd={() => (log.length > 0 ? onEnd(session) : onQuit())} />
+      {game === 'streak' ? <StreakBar session={session} best={best} onStop={stop} /> : <LearnBar session={session} onEnd={stop} />}
       <main className={styles.main}>
         <div className={styles.game}>
-          <aside className={styles.side} aria-label="This session">
-            <h2 className={styles.title}>This session</h2>
+          <aside className={styles.side} aria-label={LIST_TITLES[game]}>
+            <h2 className={styles.title}>{LIST_TITLES[game]}</h2>
             <AnswerList library={library} log={log} />
           </aside>
 
-          <div className={styles.stage}>
+          <div className={styles.stage} data-game={game}>
             <div className={styles.view} data-state={state} onPointerUp={focusInput}>
               <AnatomyViewer key={`${mark.id} ${log.length - (isAnswered ? 1 : 0)}`} ref={viewer} picture={picture} showHighlight={showHighlight}>
                 <button type="button" aria-pressed={showHighlight} onClick={toggleHighlight} className={styles.onScan}>
@@ -153,24 +159,33 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
                   {waits ? 'Next' : 'Enter'}
                 </button>
               </form>
-              {/* Keeps its place, so that the scan doesn't move */}
-              <button
-                type="button"
-                className={`${styles.link} ${styles.give} ${isAnswered ? 'invisible' : ''}`}
-                onClick={() => {
-                  giveUp();
-                  focusInput();
-                }}
-              >
-                Show the answer
-              </button>
+              {/* It keeps its place, so that the scan doesn't move */}
+              {game === 'learn' && (
+                <button
+                  type="button"
+                  className={`${styles.link} ${styles.give} ${isAnswered ? 'invisible' : ''}`}
+                  onClick={() => {
+                    giveUp();
+                    focusInput();
+                  }}
+                >
+                  Show the answer
+                </button>
+              )}
             </section>
           </div>
 
-          <aside className={styles.side} aria-label="Badges">
-            <h2 className={styles.title}>Badges</h2>
-            <BadgeList progress={getProgress(library, counts)} glow={isRight ? structureOf(library, mark) : undefined} />
-          </aside>
+          {game === 'learn' ? (
+            <aside className={styles.side} aria-label="Badges">
+              <h2 className={styles.title}>Badges</h2>
+              <BadgeList progress={getProgress(library, counts)} glow={isRight ? structureOf(library, mark) : undefined} />
+            </aside>
+          ) : (
+            <aside className={styles.side} aria-label="Beat your best">
+              <h2 className={styles.title}>Beat your best</h2>
+              <BestTower score={scoreOf(session)} best={best} />
+            </aside>
+          )}
         </div>
       </main>
     </div>

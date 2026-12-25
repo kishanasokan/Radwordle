@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Flame } from 'lucide-react';
 import type { GameStart } from '@/hooks/useAnatomyGame';
 import { canPlay, findMarks, type Library } from '@/lib/anatomy/library';
-import { getCounts, saveSettings } from '@/lib/anatomy/storage';
+import { getBest, getCounts, saveSettings } from '@/lib/anatomy/storage';
 import type { Game } from '@/lib/anatomy/session';
 import { BODY_SYSTEMS, LEVEL_NAMES, SCAN_NAMES, SYSTEM_NAMES, type Filters, type SystemFilter } from '@/lib/anatomy/systems';
 import type { Level, ScanType } from '@/types/anatomy';
@@ -45,6 +45,7 @@ export default function AnatomyMenu({ library, startFilters, onStart }: AnatomyM
         <b>{name}</b>
         {about}
       </span>
+      {game !== 'learn' && <span className={styles.best}>Best {getBest(game, filters)}</span>}
     </button>
   );
   const chip = (part: Partial<Filters>, name: string, isOn: boolean, icon?: IconName, className = '') => (
@@ -63,6 +64,7 @@ export default function AnatomyMenu({ library, startFilters, onStart }: AnatomyM
           </h1>
           <div className={styles.modes}>
             {mode('learn', 'Learn', 'Practice at your own pace', <BookOpen size={34} aria-hidden="true" />, styles.gold)}
+            {mode('streak', 'Streak', 'Keep it going', <Flame size={34} aria-hidden="true" />)}
           </div>
           {!isReady && <p role="status">Too few structures for a game with these filters. Pick another body system or scan type.</p>}
 

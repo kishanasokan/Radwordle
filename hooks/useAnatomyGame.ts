@@ -5,8 +5,8 @@ import { useSound } from '@/hooks/useSound';
 import { getProgress, type Tier } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { getPicture } from '@/lib/anatomy/pictures';
-import { choose, guess, isLost, isTyped, marksToLoad, nextQuestion, showAnswer, shownIn, startSession, type Game, type Session } from '@/lib/anatomy/session';
-import { countAnswer, getCounts, getSettings, saveSettings } from '@/lib/anatomy/storage';
+import { choose, guess, isLost, isTyped, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startSession, type Game, type Session } from '@/lib/anatomy/session';
+import { countAnswer, getBest, getCounts, getSettings, saveBest, saveSettings } from '@/lib/anatomy/storage';
 import { systemOf, type Filters } from '@/lib/anatomy/systems';
 import type { AnatomyMark, BodySystem } from '@/types/anatomy';
 
@@ -39,6 +39,8 @@ export function useAnatomyGame(library: Library, { game, filters, first }: GameS
   const { play } = useSound();
   const [session, setSession] = useState(() => startSession(library, game, filters, getSettings().shown ?? [], first));
   const [counts, setCounts] = useState(getCounts);
+  /** Before this game. The new one is saved along the way, because a page can close at any time. */
+  const [best] = useState(() => getBest(game, filters));
   const [newBadge, setNewBadge] = useState<NewBadge | null>(null);
   const { mark, isAnswered, log, closeGuesses } = session;
 
@@ -53,6 +55,7 @@ export function useAnatomyGame(library: Library, { game, filters, first }: GameS
     const isRight = next.log.at(-1)!.result !== 'wrong';
     const newCounts = countAnswer(mark.structure, isRight);
     setCounts(newCounts);
+    if (game !== 'learn') saveBest(game, filters, scoreOf(next));
     const system = systemOf(structureOf(library, mark))!;
     const tier = getProgress(library, newCounts)[system].tier;
     // Compared with the same counts less this answer, in case another tab earned it
@@ -106,6 +109,7 @@ export function useAnatomyGame(library: Library, { game, filters, first }: GameS
   return {
     session,
     counts,
+    best,
     newBadge,
     picture,
     /** True when a wrong answer in Learn waits for `goOn`. */

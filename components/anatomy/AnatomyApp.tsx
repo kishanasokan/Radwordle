@@ -7,7 +7,7 @@ import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { getProgress } from '@/lib/anatomy/badges';
 import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
 import type { Session } from '@/lib/anatomy/session';
-import { getCounts, getSettings } from '@/lib/anatomy/storage';
+import { getBest, getCounts, getSettings } from '@/lib/anatomy/storage';
 import { START_FILTERS } from '@/lib/anatomy/systems';
 import type { NewestCase } from '@/types/featured';
 import HeaderBar from '../HeaderBar';
@@ -60,6 +60,7 @@ export default function AnatomyApp({ source: { base, path }, newestCase }: Anato
               library={library}
               session={screen.session}
               progress={getProgress(library, getCounts())}
+              best={getBest(screen.start.game, screen.start.filters)}
               onAgain={() => begin({ ...screen.start, first: undefined })}
               onMenu={toMenu}
             />

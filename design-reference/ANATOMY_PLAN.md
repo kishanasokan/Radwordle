@@ -14,7 +14,7 @@ Status (each step's pull request ticks its own box):
 - [x] A06 Typed answers and question order
 - [x] A07 Learn
 - [x] A08 Menu, filters, All structures, badges
-- [ ] A09 Streak
+- [x] A09 Streak
 - [ ] A10 Blitz
 - [ ] A11 Save progress
 - [ ] A12 Friend matches, server

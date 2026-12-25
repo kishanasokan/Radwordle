@@ -37,6 +37,7 @@ function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
   );
 }
 
+const GAME_NAMES = { streak: 'Streak', blitz: 'Blitz' };
 const TITLES = { learn: 'Nice session!', streak: 'Streak over', blitz: 'Time’s up!' };
 
 interface GameDoneProps {
@@ -44,12 +45,14 @@ interface GameDoneProps {
   session: Session;
   /** With the counts of this game in it. */
   progress: AllProgress;
+  /** With these filters, this game included. */
+  best: number;
   onAgain: () => void;
   onMenu: () => void;
 }
 
 /** The end of a game: the score, what it added to the badges, what was missed, and where the scans come from. */
-export default function GameDone({ library, session, progress, onAgain, onMenu }: GameDoneProps) {
+export default function GameDone({ library, session, progress, best, onAgain, onMenu }: GameDoneProps) {
   const [isCopied, setIsCopied] = useState(false);
   const { game, log } = session;
   const score = scoreOf(session);
@@ -59,10 +62,10 @@ export default function GameDone({ library, session, progress, onAgain, onMenu }
     gain: log.filter((answered) => isRight(answered) && systemOf(structureOf(library, answered.mark)) === system).length,
   })).filter(({ gain }) => gain > 0);
   const scans = [...new Set(log.map(({ mark }) => mark.scan))].map((id) => library.scans.get(id)!);
-  const says = `right, ${wrong.length} wrong`;
+  const says = game === 'learn' ? `right, ${wrong.length} wrong` : 'in a row';
 
   const share = async () => {
-    const text = `Radiordle · Learn Anatomy\n${score} ${says}\n${SHARE_ADDRESS}`;
+    const text = `Radiordle · Learn Anatomy${game === 'learn' ? '' : `, ${GAME_NAMES[game]}`}\n${score} ${says}\n${SHARE_ADDRESS}`;
     if (!(await shareText(text))) setIsCopied(await copyText(text));
   };
 
@@ -73,7 +76,10 @@ export default function GameDone({ library, session, progress, onAgain, onMenu }
           <h1 className={`${styles.title} text-[30px]`}>{TITLES[game]}</h1>
           <p>
             <span className={`${styles.title} block text-[92px] !leading-[0.9]`}>{score}</span>
-            <span className="text-[#75545a]">{says}</span>
+            <span className="text-[#75545a]">
+              {says}
+              {game !== 'learn' && `. Best ${best}`}
+            </span>
           </p>
 
           {gains.length > 0 && (
