@@ -7,7 +7,7 @@ import AboutFeedbackButton from './AboutFeedbackButton';
  * Every sentence describes what the code does today. When a change alters what the site saves,
  * sends or shares, change this text and PRIVACY_LAST_UPDATED in the same pull request.
  */
-export const PRIVACY_LAST_UPDATED = 'December 24, 2026';
+export const PRIVACY_LAST_UPDATED = 'December 25, 2026';
 
 const LINK_CLASS = 'underline underline-offset-2 hover:text-white';
 
@@ -48,6 +48,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         {list(
           <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won. For a Featured Case, also when you started, which pictures you opened, and which image you left each one on.</>,
           <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing. The Featured Case has its own stats.</>,
+          <><strong>In Learn Anatomy:</strong> for each structure, how often you were asked and how often you were right, your best scores, your last filters, and which scans came up. If you report a question, also a random code for this browser.</>,
           <><strong>A list of your finished games:</strong> for each, which puzzle or case it was, whether you played it as the daily or from the archive, when you finished it, how long it took, and how it ended. This list stays in your browser unless you use Save progress.</>,
           <><strong>If you use Save progress:</strong> a copy of what is saved for all your devices, and a copy of what this browser had before you first synced it.</>,
           <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a daily puzzle or finish a Featured Case.</>,
@@ -66,7 +67,13 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
           <strong>When you finish a daily, archive or Featured Case game,</strong> we save the puzzle or case number, whether you won, your guesses, how many hints you saw, how long a win took, whether you were the first to solve it, the date and time, and your player ID. For a Featured Case, we also save whether you started it during its own week. Unfinished games aren’t sent unless you use Save progress.
         </p>
         <p>
-          We use these results to show how you compare with other players and to restore your stats. The player ID isn’t connected to your name or email address, but it does link the games played in the same browser.
+          <strong>When you play Learn Anatomy,</strong> we don’t save who answered. At the end of a session we get how often each highlighted structure was answered right and wrong, and add that to the totals of all players. They help us find highlights that are wrong.
+        </p>
+        <p>
+          <strong>When you report a question in Learn Anatomy,</strong> we save which one it was, the reason you picked, the date and time, and a scrambled form of the random code in your browser, so that each browser counts once. If you say that your answer should count, we also save what you typed.
+        </p>
+        <p>
+          We use the results of finished games to show how you compare with other players and to restore your stats. The player ID isn’t connected to your name or email address, but it does link the games played in the same browser.
         </p>
         <p>
           <strong>If your stats are missing</strong> but your browser still has your player ID, the site sends us the ID to look up your past results and restore your stats and finished Featured Cases. It also checks this once if you have never finished a Featured Case, because it can’t tell that from lost data. To limit how often this can be done, the website’s server briefly remembers a scrambled code made from your IP address. That code isn’t saved in our database.
@@ -77,6 +84,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         {list(
           'your games, including unfinished ones: the puzzle or case, your guesses and how close they were, how many hints you saw, how long you took, when you finished, and for a Featured Case the day you started',
           'the stats each device had when you started syncing it, and its total time spent guessing',
+          'for Learn Anatomy, how often you were asked each structure and were right, and your best scores',
           'for each device, its player ID, its type (such as “iPhone, Safari”), when you started syncing it, when it was last used, and a scrambled version of its key, which can’t be turned back',
           'for each Google account you use, a scrambled version of its ID, which can’t be turned back, and a shortened form of its email address, such as k•••@gmail.com',
         )}
@@ -105,7 +113,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
 
       {section('4. How long it is kept', <>
         <p>What is saved in your browser stays there until you clear it, except the cookies, which expire as described in section 1.</p>
-        <p>Finished games and feedback in our database have no automatic end date. They stay until we delete them.</p>
+        <p>Finished games, feedback, and the totals and reports of Learn Anatomy in our database have no automatic end date. They stay until we delete them.</p>
         <p>What you keep with Save progress stays until you delete it. We then hide it at once and keep it for 30 days, so you can bring it back with your Google account. After that it can’t be opened, and it is erased.</p>
       </>)}
 

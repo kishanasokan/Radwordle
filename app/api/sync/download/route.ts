@@ -1,3 +1,4 @@
+import { fetchProgressOrNull } from '@/lib/anatomy/server/progress';
 import { combineProgress } from '@/lib/sync/combine';
 import { toFacts } from '@/lib/sync/saved';
 import { fetchProgress, readAll } from '@/lib/sync/server/database';
@@ -7,7 +8,7 @@ import { answerFile, getToken, syncRoute } from '@/lib/sync/server/route';
 /** Everything that is saved, as a file for the player. */
 export const GET = syncRoute(async (request) => {
   const token = hashKey('device', getToken(request));
-  const progress = await readAll((after) => fetchProgress(token, after));
+  const [progress, anatomy] = await Promise.all([readAll((after) => fetchProgress(token, after)), fetchProgressOrNull(token)]);
   const { accounts, createdAt, devices, startingPoints, games } = progress;
 
   // Player IDs also open other stats (see the privacy policy), and people share files
@@ -21,5 +22,6 @@ export const GET = syncRoute(async (request) => {
     devices: devices.map(({ name, createdAt, lastSeenAt }) => ({ name, createdAt, lastSeenAt })),
     startingPoints: startingPoints.map(withoutId),
     games: games.map(withoutId),
+    ...(anatomy?.length && { anatomy: anatomy.map(({ counts, bests }) => ({ counts, bests })) }),
   });
 });
