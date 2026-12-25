@@ -7,7 +7,7 @@ _Version 1, December 25, 2026._
 Status (each step's pull request ticks its own box):
 
 - [x] A01 Plan and player-data guard
-- [ ] A02 Database tables
+- [x] A02 Database tables: written and tested on a local copy. Not on the live database
 - [x] A03 Library file, check and upload commands
 - [x] A04 Red and white look, Mode button
 - [x] A05 Highlight layer
@@ -264,15 +264,19 @@ Everything is new. No existing table, view or access rule changes, and nothing i
 | New table | Holds | Size |
 | --- | --- | --- |
 | `anatomy_library` | Which version of the library file is in use, and marks taken out since | One row |
-| `anatomy_progress` | Counts for every structure and bests, packed together | One row for each synced device, about 8 KB when full |
+| `anatomy_progress` | Counts for every structure and bests, packed together | One row for each synced device, at most 20 KB, measured with all 1,826 names |
 | `anatomy_matches` | A friend match: code, structures, who won each, times | One row for each match, deleted after a day |
 | `anatomy_mark_totals` | How often each mark was answered right and wrong, without any player. A fifth table, `anatomy_reports`, holds one row for each report | One row for each mark |
 
 - **Players can’t reach the tables directly.** Everything goes through the site’s server.
+- **`anatomy_matches` comes with A12**, in its own file. Friend matches are designed but not tested yet, and a live table can't be changed afterwards. The other four are in `20261225120000_anatomy_tables.sql`. It goes after the Save progress file, because it reads who is connected from there.
+- **Totals and reports need a key that only the server has.** The site's public key can call every function of the site, so without it anyone could make up five devices and get a good mark taken out. The server makes the key from `SYNC_PEPPER`, and the row in `anatomy_library` holds its hash.
+- **Only “the highlight is wrong” and “the name is wrong” take a mark out by themselves,** and at most 20 marks at a time. The other two reasons wait for Kishan.
+- **Counts never go down.** For each device the database keeps the highest number it was sent, so sending twice, sending late or a cleared browser takes nothing away. When two profiles are combined, the site asks for Anatomy's progress right after, which moves it along.
 - **Nothing is sent for each answer.** A session sends one small message when it ends or the page is closed. If that fails, the device keeps it and sends it next time.
 - **The totals find bad marks.** A mark nearly everyone misses is often wrong. This replaces saving every finished game, so the database doesn’t grow with each game played.
 - Players can report a mark. A small flag on every scan offers four reasons: the highlight is wrong, the name is wrong, my answer should count, or something else. A report saves the mark, the reason, the library version, the typed answer if there was one, and a random device code, with no name or account. One device counts once for each mark, with a daily limit. Kishan reads reports on the same review page used to check marks, most reported first. Suggested: a mark reported by 5 different devices is taken out until Kishan has looked. **A bad mark** can be taken out at once, without a new version of the site.
-- **10,000 synced devices** with full progress would take about 80 MB, by my estimate.
+- **10,000 synced devices** would take 200 MB if every one had met every structure. Most players meet far fewer.
 - **Cheating:** as in the daily, answers are checked on the player’s device, so a determined person could look them up. That is acceptable because there is no public leaderboard.
 
 ### On the device
@@ -328,7 +332,7 @@ Results travel through Supabase Realtime, which is part of the current database 
 | Free | 2 million | About 26,000 | 100 |
 | Pro | 5 million, then $2.50 per million | About 66,000 | 250, then $10 per 500 more |
 
-Which plan Radiordle is on gets checked in step A02.
+Which plan Radiordle is on gets checked in step A12.
 
 ## 9. Build steps
 
