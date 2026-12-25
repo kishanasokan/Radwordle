@@ -26,6 +26,7 @@ const { sync } = vi.hoisted(() => ({
 vi.mock('@/lib/sync/connect', () => sync)
 vi.mock('@/lib/sync/manage', () => sync)
 vi.mock('@/lib/sync/client', () => sync)
+vi.mock('@/lib/anatomy/sync', () => ({ syncAnatomy: vi.fn() }))
 vi.mock('@/lib/supabase', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/supabase')>()),
   getGlobalStats: async () => null,

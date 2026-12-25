@@ -55,3 +55,8 @@ organ_systems*.csv
 pathology_sources.json
 radiopaedia_featured_catalog.csv
 upload.json
+
+# Learn Anatomy: scans, marks and the structure list stay in a local folder outside the repo (see design-reference/ANATOMY_PLAN.md §2.4)
+radiordle-anatomy/
+names.json
+marks.json
