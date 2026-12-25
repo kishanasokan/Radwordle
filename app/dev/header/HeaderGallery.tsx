@@ -1,5 +1,6 @@
 'use client';
 
+import ModeButton from '@/components/ModeButton';
 import TopBar from '@/components/TopBar';
 
 const nothing = () => {};
@@ -13,7 +14,7 @@ export default function HeaderGallery() {
       <TopBar
         onStats={nothing}
         onFeedback={nothing}
-        action={{ href: '#', variant: 'purple', label: 'Featured Case', shortLabel: 'Featured', dot: 'not played yet' }}
+        mode={<ModeButton current="daily" featured={{ href: '#' }} dot="not played yet" streak={123} />}
       />
       <div data-mode="featured">
         <TopBar
