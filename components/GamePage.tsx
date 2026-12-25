@@ -9,6 +9,7 @@ import GameClient from './GameClient';
 import GuessBubbles from './GuessBubbles';
 import PageBackground from './PageBackground';
 import { PhoneScanRulers, PhoneScanSpace } from './PhoneScan';
+import ModeButton from './ModeButton';
 import TopBar from './TopBar';
 import SoundButton from './ui/SoundButton';
 import StatsModal from './StatsModal';
@@ -162,7 +163,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
         <TopBar
           onStats={() => setShowStats(true)}
           onFeedback={() => setShowFeedback(true)}
-          action={featured.action}
+          mode={<ModeButton current="daily" featured={featured.link} dot={featured.dot} streak={stats.currentStreak} />}
         />
 
         {/* From 1024px: the picture on the left, and on the right a column of the same height with
