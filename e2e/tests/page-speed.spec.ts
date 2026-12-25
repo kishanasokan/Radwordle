@@ -65,9 +65,11 @@ for (const { device, viewport } of [
       if (device === 'desktop') expect(prefetched()).not.toContain('/about');
 
       // The Featured Case is only downloaded by those who are about to open it
-      const featured = page.locator('header').getByRole('link', { name: /^Featured Case/ }).locator('visible=true');
+      await page.locator('header').getByRole('button', { name: /^Mode/ }).click();
+      const featured = page.locator('header').getByRole('link', { name: /^Featured Case/ });
       await expect(featured).toBeVisible();
       expect(prefetched()).not.toContain('/featured');
+      expect(prefetched()).not.toContain('/anatomy');
       await featured.hover();
       await expect.poll(prefetched).toContain('/featured');
 

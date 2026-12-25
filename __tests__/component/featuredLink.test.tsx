@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, createEvent, fireEvent, render as renderPage, screen } from '@testing-library/react'
+import ModeButton from '@/components/ModeButton'
 import TopBar from '@/components/TopBar'
 import TextLink from '@/components/ui/TextLink'
 import { useFeaturedLink } from '@/hooks/useFeaturedLink'
@@ -25,7 +26,7 @@ function Header({ newestCase }: { newestCase?: NewestCase | null }) {
   const featured = useFeaturedLink(newestCase)
   return (
     <>
-      <TopBar onStats={() => {}} onFeedback={() => {}} action={featured.action} />
+      <TopBar onStats={() => {}} onFeedback={() => {}} mode={<ModeButton current="daily" featured={featured.link} dot={featured.dot} />} />
       {featured.cardLink && <TextLink tone="purple" {...featured.cardLink}>Featured Case</TextLink>}
       {featured.isLeaving && <p>Leaving</p>}
     </>
@@ -38,7 +39,15 @@ function BackHeader() {
   return <TopBar onStats={() => {}} onFeedback={() => {}} action={{ ...link, variant: 'amber', label: 'Daily puzzle', shortLabel: 'Daily' }} />
 }
 
-const buttons = () => screen.queryAllByRole('link', { name: /Featured|Daily/ })
+/** Opens the Mode button's list too, when the page has one. */
+function render(page: React.ReactElement) {
+  const rendered = renderPage(page)
+  const mode = screen.queryByRole('button', { name: /^Mode/ })
+  if (mode) fireEvent.click(mode)
+  return rendered
+}
+
+const buttons = () => screen.queryAllByRole('link', { name: /Featured|Daily puzzle/ })
 const names = () => [...new Set(buttons().map((button) => button.getAttribute('aria-label') ?? button.textContent))]
 const wipe = () => screen.queryByTestId('wipe')
 const circle = () => wipe()?.firstElementChild as HTMLElement
@@ -69,6 +78,35 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
+})
+
+describe('the Mode button', () => {
+  const mode = () => screen.getByRole('button', { name: /^Mode/ })
+  const rows = () => screen.queryAllByRole('link').filter((link) => link.closest('[role=group]'))
+
+  it('lists the modes, and has the dot while this week’s case waits', () => {
+    render(<Header newestCase={CASE} />)
+    expect(mode()).toHaveAccessibleName('Mode, new Featured Case')
+    expect(rows().map((row) => [row.getAttribute('aria-label'), row.getAttribute('href')])).toEqual([
+      ['Daily', '/'],
+      ['Featured Case, not played yet', '/featured'],
+      ['Learn Anatomy', '/anatomy'],
+    ])
+    expect(rows()[2]).toHaveTextContent('Beta')
+    cleanup()
+    save({ finished: true })
+    render(<Header newestCase={CASE} />)
+    expect(mode()).toHaveAccessibleName('Mode')
+  })
+
+  it('opens and closes, and gives the focus back', () => {
+    render(<Header newestCase={CASE} />)
+    expect(mode()).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(rows()[0], { key: 'Escape' })
+    expect(rows()).toEqual([])
+    expect(mode()).toHaveAttribute('aria-expanded', 'false')
+    expect(mode()).toHaveFocus()
+  })
 })
 
 describe('the Featured Case button', () => {
@@ -234,7 +272,7 @@ describe('on the way', () => {
 describe('the way to the Featured Case', () => {
   it('downloads the page only once the button is pointed at or focused', () => {
     render(<Header newestCase={CASE} />)
-    expect(buttons().map((button) => button.dataset.prefetch)).toEqual(['false', 'false', 'false'])
+    expect(buttons().map((button) => button.dataset.prefetch)).toEqual(['false', 'false'])
     expect(router.prefetch).not.toHaveBeenCalled()
     fireEvent.pointerEnter(buttons()[1])
     fireEvent.focus(buttons()[1])
