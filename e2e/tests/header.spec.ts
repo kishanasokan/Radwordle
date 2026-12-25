@@ -127,7 +127,15 @@ test.describe('on the game page', () => {
     const title = (await page.getByRole('heading', { name: "What's the Diagnosis?" }).boundingBox())!;
     const button = (await sound.boundingBox())!;
     expect(Math.min(button.width, button.height)).toBeCloseTo(44, 0);
-    expect(button.x).toBeGreaterThan(title.x + title.width);
+    // The title is centered on the screen, and its words end before the button.
+    const words = await page.getByRole('heading', { name: "What's the Diagnosis?" }).evaluate((heading) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const { left, right } = range.getBoundingClientRect();
+      return { left, right };
+    });
+    expect(Math.abs((words.left + words.right) / 2 - 195)).toBeLessThan(1);
+    expect(button.x).toBeGreaterThan(words.right);
     expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThan(2);
 
     await sound.click();
