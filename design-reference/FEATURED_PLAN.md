@@ -196,6 +196,7 @@ The complete SQL is `design-reference/featured/featured_schema.sql`, and `supaba
 | `featured_lab_panels` / `featured_lab_values` | Panels unlock as a block; values carry range and flag |
 | `featured_results` | One per player per case; insert-only |
 | views `featured_stats_by_case`, `featured_guess_distribution_by_case` | For "You beat N% of players" and first-solver |
+| views `featured_stats_overall`, `featured_daily_activity` | Total players and activity by Eastern day, for Kishan in Supabase. Private: no key can read them. Own migration, `20261226010000_featured_activity.sql` |
 | `featured_today()` | Eastern day number, used by row-level security |
 | `featured_save_case(jsonb)` | Saves a whole case in one transaction. Service key only. Never changes status, release day, number or results |
 | `featured_player_results(hash)` | One player's own results, for stats recovery (C16) |
