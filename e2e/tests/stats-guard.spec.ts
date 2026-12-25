@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { answerRight, box, openAnatomy, startGame } from '../fixtures/anatomy';
 import { countAsOwnVisitor, extractCorrectAnswer, getInput, getSubmitButton, waitForGameLoad } from '../fixtures/helpers';
 import { FAKE_SUPABASE_URL } from '../fixtures/fakeSupabaseAddress';
 import {
@@ -203,6 +204,23 @@ for (const { device, viewport } of [
         ]);
         expect(new URL(writes[2].url).pathname).toBe('/rest/v1/featured_results');
         expect(writes[2].body).toMatchObject({ case_number: 3, won: true, guess_count: 2, player_hash: PLAYER_HASH });
+      });
+
+      await test.step('playing Learn Anatomy only writes its own keys, and sends nothing', async () => {
+        await openAnatomy(page);
+        await startGame(page, 'Learn');
+        await answerRight(page);
+        await box(page).fill('xqzw jjk');
+        await box(page).press('Enter');
+        await page.getByRole('button', { name: 'Next', exact: true }).click();
+        await page.getByRole('button', { name: 'Highlight' }).click();
+        await page.getByRole('button', { name: /^End/ }).click();
+        await expect(page.getByRole('heading', { name: 'Nice session!' })).toBeVisible();
+
+        await expectUnchanged(page, afterArchive);
+        const ownKeys = await page.evaluate(() => Object.keys(localStorage).filter((key) => /anatomy/i.test(key)));
+        expect(ownKeys.sort()).toEqual(['radiordle_anatomy_counts', 'radiordle_anatomy_settings']);
+        expect(writes).toHaveLength(3);
       });
 
       await test.step('visiting every page and popup again changes nothing', async () => {

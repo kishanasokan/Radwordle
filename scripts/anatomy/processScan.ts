@@ -1,0 +1,220 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import sharp from 'sharp';
+import type { AnatomyHighlight, AnatomyMark, AnatomyScan } from '@/types/anatomy';
+import { PuzzleFileError } from '../featured/loadPuzzles';
+import { mapLimit } from '../featured/mapLimit';
+import { findContent, fromPixels, readPixels, SINGLE_EDGE, STACK_EDGE, WEBP, type Box } from '../featured/processImages';
+import type { MarkEntry, Ring, ScanEntry } from './files';
+
+/** Raise this when a change below should give every scan new files. */
+const RECIPE = 1;
+
+/** A question shows this many images before and after the structure, and never more than MAX_IMAGES. */
+const AROUND = 5;
+const MAX_IMAGES = 30;
+
+/** How much a finished outline must cover the same area as the original one. */
+const MIN_OVERLAP = 0.98;
+/** An outline with less area than this, in pixels, is checked by distance: a few edge pixels are already 2% of it. */
+const SMALL_AREA = 1500;
+const MAX_DISTANCE = 2;
+
+const AT_ONCE = 4;
+
+export interface ProcessedScan {
+  scan: AnatomyScan;
+  marks: AnatomyMark[];
+  /** The files to store, by their full name. */
+  files: Map<string, () => Promise<Buffer>>;
+}
+
+const hash = (...parts: (string | Buffer)[]) => {
+  const sum = createHash('sha256');
+  for (const part of parts) sum.update(part).update('\0');
+  return sum.digest('hex');
+};
+
+/** The images a question shows: those with the structure and 5 on each side, or the 30 around the marked one. */
+export function imagesFor(image: number, first: number, last: number, count: number): { from: number; to: number } {
+  const from = Math.max(0, first - AROUND);
+  const to = Math.min(count - 1, last + AROUND);
+  if (to - from < MAX_IMAGES) return { from, to };
+  const start = Math.min(Math.max(from, image - MAX_IMAGES / 2), to - MAX_IMAGES + 1);
+  return { from: start, to: start + MAX_IMAGES - 1 };
+}
+
+const round = (value: number) => Math.round(value * 10) / 10;
+
+const toPath = (rings: Ring[]) => rings.map((ring) => `M${ring.map(([x, y]) => `${round(x)} ${round(y)}`).join('L')}Z`).join('');
+
+interface Move {
+  crop: Box;
+  /** From cropped pixels to final ones. They differ a little because sizes are whole numbers. */
+  scaleX: number;
+  scaleY: number;
+  width: number;
+  height: number;
+}
+
+const movePoint = ([x, y]: [number, number], { crop, scaleX, scaleY }: Move): [number, number] => [(x - crop.left) * scaleX, (y - crop.top) * scaleY];
+
+function svg(rings: string, width: number, height: number, viewBox: string) {
+  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox}"><path d="${rings}" fill="#fff" fill-rule="evenodd"/></svg>`;
+  return sharp(Buffer.from(markup));
+}
+
+const extractOf = ({ left, top, right, bottom }: Box) => ({ left, top, width: right - left, height: bottom - top });
+
+/** How much is drawn, and where its middle is. */
+function measure(pixels: Buffer, width: number) {
+  let [area, x, y] = [0, 0, 0];
+  pixels.forEach((value, i) => {
+    area += value;
+    x += value * (i % width);
+    y += value * Math.floor(i / width);
+  });
+  return { area: area / 255, x: x / area, y: y / area };
+}
+
+/**
+ * Draws the original outline as a picture, sends it through the same crop and change of size as the scan, and
+ * compares it with the finished outline (ANATOMY_PLAN.md §6). Returns what is wrong, or null.
+ */
+export async function compareOutline(original: Ring[], finished: string, move: Move, scan: { width: number; height: number }): Promise<string | null> {
+  const exact = original.map((ring) => ring.map((point) => movePoint(point, move)));
+  const xs = exact.flat().map(([x]) => x);
+  const ys = exact.flat().map(([, y]) => y);
+  // Only the outline and a little around it, which is much faster than the whole image
+  const box: Box = {
+    left: Math.max(0, Math.floor(Math.min(...xs)) - 4),
+    top: Math.max(0, Math.floor(Math.min(...ys)) - 4),
+    right: Math.min(move.width, Math.ceil(Math.max(...xs)) + 4),
+    bottom: Math.min(move.height, Math.ceil(Math.max(...ys)) + 4),
+  };
+  if (box.left >= box.right || box.top >= box.bottom) return 'is on the black border that is cut off';
+  const moved = await svg(toPath(original), scan.width, scan.height, `0 0 ${scan.width} ${scan.height}`)
+    .extractChannel('alpha')
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+    .then(({ data }) => sharp(data, { raw: { width: scan.width, height: scan.height, channels: 1 } }).extract(extractOf(move.crop)).resize({ width: move.width, height: move.height, fit: 'fill' }).toColourspace('b-w').raw().toBuffer());
+  const [before, after] = await Promise.all([
+    sharp(moved, { raw: { width: move.width, height: move.height, channels: 1 } }).extract(extractOf(box)).toColourspace('b-w').raw().toBuffer(),
+    svg(finished, box.right - box.left, box.bottom - box.top, `${box.left} ${box.top} ${box.right - box.left} ${box.bottom - box.top}`).extractChannel('alpha').raw().toBuffer(),
+  ]);
+  const width = box.right - box.left;
+  const [was, is] = [measure(before, width), measure(after, width)];
+  if (was.area === 0 || is.area === 0) return 'disappears when the image is made smaller';
+  if (was.area >= SMALL_AREA) {
+    let [both, either] = [0, 0];
+    before.forEach((value, i) => {
+      both += Math.min(value, after[i]);
+      either += Math.max(value, after[i]);
+    });
+    return both / either >= MIN_OVERLAP ? null : `covers only ${((both / either) * 100).toFixed(1)}% of the original outline`;
+  }
+  const distance = Math.hypot(was.x - is.x, was.y - is.y);
+  return distance <= MAX_DISTANCE ? null : `is ${distance.toFixed(1)} pixels away from the original outline`;
+}
+
+/** One crop for the whole scan, so nothing jumps while scrolling and every outline moves the same way. */
+async function findMove({ scan, images }: ScanEntry): Promise<Move> {
+  const boxes = await mapLimit(images, AT_ONCE, async (file) => {
+    const pixels = await readPixels(file);
+    if (pixels.width !== scan.width || pixels.height !== scan.height) {
+      throw new PuzzleFileError(`${file} is ${pixels.width} × ${pixels.height}, but its marks were made at ${scan.width} × ${scan.height}.`);
+    }
+    return findContent(pixels);
+  });
+  const found = boxes.filter((box) => box !== null);
+  const crop: Box = found.length === 0
+    ? { left: 0, top: 0, right: scan.width, bottom: scan.height }
+    : {
+        left: Math.min(...found.map((box) => box.left)),
+        top: Math.min(...found.map((box) => box.top)),
+        right: Math.max(...found.map((box) => box.right)),
+        bottom: Math.max(...found.map((box) => box.bottom)),
+      };
+  const size = { width: crop.right - crop.left, height: crop.bottom - crop.top };
+  const scale = Math.min(1, (images.length > 1 ? STACK_EDGE : SINGLE_EDGE) / Math.max(size.width, size.height));
+  const width = Math.max(1, Math.round(size.width * scale));
+  const height = Math.max(1, Math.round(size.height * scale));
+  return { crop, scaleX: width / size.width, scaleY: height / size.height, width, height };
+}
+
+async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promise<{ mark: AnatomyMark; highlight: AnatomyHighlight }> {
+  const { scan, images } = entry;
+  const fail = (message: string) => {
+    throw new PuzzleFileError(`${scan.id}  mark ${mark.id}  ${message}.`);
+  };
+  const shown = mark.outlines ? Object.keys(mark.outlines).map(Number) : [mark.image];
+  // The images of an ultrasound or X-ray are separate pictures, not neighbours
+  const isStack = scan.type === 'ct' || scan.type === 'mr';
+  const window = isStack ? imagesFor(mark.image, Math.min(...shown), Math.max(...shown), images.length) : { from: mark.image, to: mark.image };
+  let highlight: AnatomyHighlight;
+  if (mark.outlines) {
+    const outlines: Record<number, string> = {};
+    for (const image of shown.sort((a, b) => a - b)) {
+      if (image < window.from || image > window.to) continue;
+      const rings = mark.outlines[image];
+      const path = toPath(rings.map((ring) => ring.map((point) => movePoint(point, move))));
+      const problem = await compareOutline(rings, path, move, scan);
+      if (problem) fail(`on image ${image} ${problem}`);
+      outlines[image] = path;
+    }
+    highlight = { outlines };
+  } else {
+    const [x, y] = movePoint(mark.tip!, move);
+    if (x < 0 || y < 0 || x > move.width || y > move.height) fail('points at the black border');
+    highlight = { arrow: { x: round(x), y: round(y), fromX: mark.from![0], fromY: mark.from![1] } };
+  }
+  const { from, to } = window;
+  return {
+    mark: {
+      id: mark.id,
+      scan: scan.id,
+      structure: mark.name_id,
+      file: `${mark.id}-${hash(JSON.stringify(highlight)).slice(0, 8)}`,
+      image: mark.image,
+      first: Math.max(from, Math.min(...shown)),
+      last: Math.min(to, Math.max(...shown)),
+      from,
+      to,
+    },
+    highlight,
+  };
+}
+
+/**
+ * Turns one scan and its marks into what the game shows. The images and the outlines go through the same
+ * crop and the same change of size. Names come from the contents, so an unchanged scan keeps its files and a
+ * changed one gets new ones. Images that no question shows are left out.
+ */
+export async function processScan(entry: ScanEntry): Promise<ProcessedScan> {
+  const { scan, images } = entry;
+  const move = await findMove(entry);
+  const contents = await mapLimit(images, AT_ONCE, async (file) => hash(await fs.promises.readFile(file)));
+  const folder = `anatomy/${scan.id}/${hash(String(RECIPE), ...contents).slice(0, 8)}`;
+  const files: ProcessedScan['files'] = new Map();
+  const marks: AnatomyMark[] = [];
+
+  await mapLimit(entry.marks, AT_ONCE, async (value, i) => {
+    const { mark, highlight } = await finishMark(value, move, entry);
+    marks[i] = mark;
+    files.set(`${folder}/${mark.file}.json`, async () => Buffer.from(JSON.stringify(highlight)));
+  });
+
+  const { crop, width, height } = move;
+  const used = new Set(marks.flatMap(({ from, to }) => Array.from({ length: to - from + 1 }, (_, i) => from + i)));
+  for (const image of [...used].sort((a, b) => a - b)) {
+    files.set(`${folder}/${String(image).padStart(4, '0')}.webp`, async () =>
+      fromPixels(await readPixels(images[image]))
+        .extract(extractOf(crop))
+        .resize({ width, height, fit: 'fill' })
+        .webp(WEBP)
+        .toBuffer(),
+    );
+  }
+  const { id, type, title, credit, link, licence, changed } = scan;
+  return { scan: { id, type, title, folder, width, height, credit, link, licence, changed }, marks, files };
+}
