@@ -1,0 +1,199 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod';
+import type { Level, ScanType, StructureGroup } from '@/types/anatomy';
+import { PuzzleFileError } from '../featured/loadPuzzles';
+
+/**
+ * The files the library is made from (ANATOMY_PLAN.md §5). They stay in a folder outside this public repo:
+ *
+ *   names.json                  the structure list
+ *   library/<scan>/marks.json   a scan's record and its marks
+ *   library/<scan>/000.webp …   its images, uncropped, in scroll order
+ */
+
+const text = z.string().trim().min(1);
+
+const nameSchema = z.object({
+  id: text,
+  name: text,
+  guess_only: z.boolean(),
+  body_systems: z.array(z.string()),
+  left_right_matters: z.boolean(),
+  difficulty: z.string().optional(),
+  suggested: z.string().optional(),
+  also_correct: z.array(text),
+  spelling_variants: z.array(text),
+  close: z.array(z.object({ id: text, why: z.enum(['too broad', 'part of it', 'near']) })),
+});
+
+const point = z.tuple([z.number(), z.number()]);
+
+const markSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{6,16}$/),
+  name_id: text,
+  status: z.string(),
+  image: z.int().min(0),
+  tip: point.optional(),
+  from: point.optional(),
+  outlines: z.record(z.string().regex(/^\d+$/), z.array(z.array(point).min(3)).min(1)).optional(),
+});
+
+const scanSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{6,16}$/),
+  title: text,
+  modality: z.string(),
+  width: z.int().positive(),
+  height: z.int().positive(),
+  credit: text,
+  link: z.url({ protocol: /^https?$/ }),
+  licence: text,
+  changed: text,
+});
+
+const scanFileSchema = z.object({ scan: scanSchema, marks: z.array(z.unknown()) });
+
+export type NameEntry = z.infer<typeof nameSchema>;
+export type MarkEntry = z.infer<typeof markSchema>;
+export type Ring = [x: number, y: number][];
+
+export interface ScanEntry {
+  scan: z.infer<typeof scanSchema> & { type: ScanType };
+  marks: MarkEntry[];
+  /** Full paths, in scroll order. */
+  images: string[];
+}
+
+export interface AnatomyFiles {
+  names: NameEntry[];
+  scans: ScanEntry[];
+  /** Everything that must be put right first, each with the file it is in. */
+  problems: string[];
+}
+
+const TYPES: Record<string, ScanType> = { CT: 'ct', MRI: 'mr', 'X-ray': 'xr', Ultrasound: 'us' };
+
+const GROUPS: Record<string, StructureGroup> = {
+  Neuro: 'neuro',
+  'Head and neck': 'hn',
+  Cardiac: 'card',
+  Chest: 'chest',
+  GI: 'gi',
+  GU: 'gu',
+  Vascular: 'vasc',
+  Spine: 'spine',
+  Bones: 'bone',
+  Muscles: 'muscle',
+  Joints: 'joint',
+  'Major organs': 'major',
+};
+
+const LEVELS: Record<string, Level> = { 'pre-med': 0, 'medical student': 1, resident: 2 };
+
+export const groupsOf = (entry: NameEntry) => entry.body_systems.map((system) => GROUPS[system]);
+export const levelOf = (entry: NameEntry) => LEVELS[entry.difficulty ?? ''];
+
+function readJson(file: string): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw new PuzzleFileError(`${file} can't be read: ${(error as Error).message}`);
+  }
+}
+
+const issues = (error: z.ZodError) => error.issues.map(({ path: at, message }) => `${at.join('.') || 'file'}: ${message}`);
+
+function checkNames(value: unknown, problems: string[]): NameEntry[] {
+  const parsed = z.array(nameSchema).safeParse(value);
+  if (!parsed.success) {
+    problems.push(...issues(parsed.error).map((issue) => `names.json  ${issue}`));
+    return [];
+  }
+  const ids = new Set<string>();
+  for (const entry of parsed.data) {
+    const problem = (message: string) => problems.push(`names.json  ${entry.id}: ${message}`);
+    if (ids.has(entry.id)) problem('is there twice');
+    ids.add(entry.id);
+    if (entry.guess_only) continue;
+    if (levelOf(entry) === undefined) problem(`"${entry.difficulty ?? ''}" isn't a difficulty`);
+    if (entry.body_systems.length === 0) problem('has no body system');
+    for (const system of entry.body_systems) if (!GROUPS[system]) problem(`"${system}" isn't a body system`);
+    if (entry.body_systems[0] === 'Major organs') problem('needs its own body system before Major organs');
+  }
+  for (const entry of parsed.data) {
+    for (const { id } of entry.close) if (!ids.has(id)) problems.push(`names.json  ${entry.id}: "${id}" in close isn't in the list`);
+  }
+  return parsed.data;
+}
+
+function readScan(folder: string, names: Map<string, NameEntry>, drafts: boolean, problems: string[]): ScanEntry | null {
+  const name = path.basename(folder);
+  const problem = (message: string) => problems.push(`${name}  ${message}`);
+  const file = scanFileSchema.safeParse(readJson(path.join(folder, 'marks.json')));
+  if (!file.success) {
+    issues(file.error).forEach(problem);
+    return null;
+  }
+  const { scan } = file.data;
+  const type = TYPES[scan.modality];
+  if (!type) problem(`"${scan.modality}" isn't a scan type`);
+  if (scan.id !== name) problem(`has the id ${scan.id}`);
+
+  const images = fs.readdirSync(folder).filter((image) => /\.(webp|png|jpe?g)$/i.test(image)).sort();
+  if (images.length === 0) problem('has no images');
+  images.forEach((image, i) => {
+    if (Number.parseInt(image, 10) !== i) problem(`image ${i} is missing, or ${image} has the wrong number`);
+  });
+
+  const marks: MarkEntry[] = [];
+  for (const value of file.data.marks) {
+    const parsed = markSchema.safeParse(value);
+    if (!parsed.success) {
+      const id = (value as { id?: unknown } | null)?.id;
+      issues(parsed.error).forEach((issue) => problem(`mark ${id ?? '?'}  ${issue}`));
+      continue;
+    }
+    const mark = parsed.data;
+    const wrong = (message: string) => problem(`mark ${mark.id}  ${message}`);
+    const structure = names.get(mark.name_id);
+    if (!structure) wrong(`"${mark.name_id}" isn't in names.json`);
+    else if (structure.guess_only) wrong(`${structure.name} is only a name to type, not an answer`);
+    else if (structure.suggested === 'leave out') {
+      if (drafts) continue;
+      wrong(`${structure.name} was left out of the list`);
+    }
+    if (mark.status !== 'approved' && !drafts) wrong(`isn't approved (${mark.status})`);
+    if (mark.image >= images.length) wrong(`is on image ${mark.image}, which isn't there`);
+
+    if (!!mark.outlines === !!mark.tip) wrong('needs either outlines or an arrow');
+    if (mark.tip && (!mark.from || (!mark.from[0] && !mark.from[1]))) wrong('has an arrow without a direction');
+    if (mark.outlines) {
+      if (!mark.outlines[mark.image]) wrong(`has no outline on its own image ${mark.image}`);
+      if (Object.keys(mark.outlines).some((image) => Number(image) >= images.length)) wrong('has an outline on an image that isn’t there');
+    }
+    const points = [...(mark.tip ? [mark.tip] : []), ...Object.values(mark.outlines ?? {}).flat(2)];
+    if (points.some(([x, y]) => x < -1 || y < -1 || x > scan.width + 1 || y > scan.height + 1)) wrong('is partly outside the image');
+    marks.push(mark);
+  }
+  return { scan: { ...scan, type }, marks, images: images.map((image) => path.join(folder, image)) };
+}
+
+/** Reads everything and changes nothing. With `drafts`, marks that nobody has approved yet are taken too. */
+export function readAnatomyFiles(dataDir: string, drafts = false): AnatomyFiles {
+  const library = path.join(dataDir, 'library');
+  if (!fs.existsSync(library)) throw new PuzzleFileError(`${library} isn't there. It holds one folder for each scan.`);
+  const problems: string[] = [];
+  const names = checkNames(readJson(path.join(dataDir, 'names.json')), problems);
+  const byId = new Map(names.map((entry) => [entry.id, entry]));
+  const folders = fs.readdirSync(library, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  const scans = folders.map((folder) => readScan(path.join(library, folder), byId, drafts, problems)).filter((scan) => scan !== null);
+
+  const seen = new Set<string>();
+  for (const { scan, marks } of scans) {
+    for (const { id } of marks) {
+      if (seen.has(id)) problems.push(`${scan.id}  mark ${id}  is there twice`);
+      seen.add(id);
+    }
+  }
+  return { names, scans, problems };
+}
