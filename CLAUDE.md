@@ -50,7 +50,8 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/GameClient.tsx` - Core game logic, guess handling, win/loss detection. A finished game is saved and sent at once; the results open 900 ms later
 - `components/ResultsModal.tsx`, `StatsModal.tsx`, `HowYouCompare.tsx` - The results card and the stats popup, and the comparison with other players they share. They only read the statistics. Once a Featured Case is out, the popup has a switch to its stats
 - `components/HeaderBar.tsx` - The frame of the daily pages' header. `TopBar` fills it on the game pages and `PageHeader` on the archive, About, Install and Privacy
-- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the header button and the results card's link, both with a dot until the case is finished. Without a released case none of it shows
+- `components/ModeButton.tsx` - The Mode button on the right of the daily's header: Daily, Featured Case and Learn Anatomy
+- `hooks/useFeaturedLink.tsx` - The way from the daily pages to the Featured Case: the Mode button's list and the results card's link, both with a dot until the case is finished. Without a released case none of it shows
 - `hooks/useWipeLink.tsx` - The circle that covers the page on the way, purple to the Featured Case and navy back. Its cover is outside React, so it starts at the tap and stays while one page replaces the other. Only its scale and opacity may change, or phones lag
 - `hooks/useFeaturedPrompts.ts`, `components/featured/FeaturedPopup.tsx`, `PreviewStrip.tsx` - The popups that tell daily players about the Featured Case: the weekly reminder on arrival, and the one about the Featured Case itself after they close today's results. The Stats popup can turn the reminders off and on. The hook has every rule about who sees one and when. `getCaseIntro()` in `lib/featured.ts` gives them only what is open from the start
 - `components/ui/` - The shared parts of the new look (buttons, popups, cards, numbers, messages). See them all at `/dev/ui` in development
@@ -319,6 +320,8 @@ __tests__/
     studyNames.test.ts                 # Featured Case: short names such as CT, MR and Slide
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
+    anatomySafety.test.ts              # No Anatomy file touches players' existing data or another game's tables
+    anatomyLibrary.test.ts             # Checking, building and uploading the library, with invented scans
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
     syncServer.test.ts                 # Sync: keys, device names, reading what a device sent
@@ -384,9 +387,9 @@ __tests__/
 
 ### CI Pipeline
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `feature/featured-case`, and on PRs into them:
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`, `feature/featured-case` and `feature/anatomy`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1220 tests across 57 files)
+- **Tests** — `pnpm test` (1235 tests across 58 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -537,6 +540,10 @@ Runs beside the daily's recovery, and neither waits for or touches the other. It
 1. **Streaks not perfectly recoverable** - Server has game results but not original streak state
 2. **Archive stats not recovered** - Only daily statistics restored
 3. **`totalGuessTime` not recovered** - Server doesn't store per-guess timing
+
+## Learn Anatomy (in progress, on `feature/anatomy`)
+
+A third mode for learning to name structures on scans. Before any work on it, read `design-reference/ANATOMY_PLAN.md` in full. It has the rules, the limits and the steps (A01 to A16; the archive's A01 and A02 below are older and unrelated). Each step is a branch `anatomy/NN-slug` with a PR into `feature/anatomy`, never into `main` or `feature/featured-case`. Summarize each step for Kishan, wait for approval, then squash-merge it. Every Anatomy file has `anatomy` in its path, so that `anatomySafety.test.ts` checks it. Never commit scans, marks or the structure list.
 
 ## Next launch: Featured Case, sync, archive and redesign (in progress)
 
