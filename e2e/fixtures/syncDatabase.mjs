@@ -56,8 +56,8 @@ export async function openSyncDatabase({ withAnatomy = false } = {}) {
       const data = await db.transaction(async (tx) => {
         await tx.exec('set local role anon');
         const result = await tx.query(
-          `select public.${name}(${given.map((arg) => `${arg} => x.${arg}`)}) as data from json_to_record($1) as x(${columns})`,
-          [JSON.stringify(args)]
+          `select public.${name}(${given.map((arg) => `${arg} => x.${arg}`)}) as data ${given.length > 0 ? `from json_to_record($1) as x(${columns})` : ''}`,
+          given.length > 0 ? [JSON.stringify(args)] : []
         );
         return result.rows[0].data;
       });

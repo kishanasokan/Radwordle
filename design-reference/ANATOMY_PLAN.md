@@ -17,6 +17,7 @@ Status (each step's pull request ticks its own box):
 - [x] A09 Streak
 - [x] A10 Blitz
 - [x] A11 Save progress
+- [x] A11b Report flag, totals of the marks, and reading the library from the database
 - [ ] A12 Friend matches, server
 - [ ] A13 Friend matches, screens
 - [ ] A14 Privacy page
@@ -272,6 +273,8 @@ Everything is new. No existing table, view or access rule changes, and nothing i
 - **`anatomy_matches` comes with A12**, in its own file. Friend matches are designed but not tested yet, and a live table can't be changed afterwards. The other four are in `20261225120000_anatomy_tables.sql`. It goes after the Save progress file, because it reads who is connected from there.
 - **Totals and reports need a key that only the server has.** The site's public key can call every function of the site, so without it anyone could make up five devices and get a good mark taken out. The server makes the key from `SYNC_PEPPER`, and the row in `anatomy_library` holds its hash.
 - **Only “the highlight is wrong” and “the name is wrong” take a mark out by themselves,** and at most 20 marks at a time. The other two reasons wait for Kishan.
+- **The flag isn't in Blitz,** where the clock leaves no time for it. While it is open the next question waits.
+- **What a report can't stop:** the device code is random, so someone who really tries can still act as five devices. That is why at most 20 marks can be out this way, and each one waits for Kishan.
 - **Counts never go down.** For each device the database keeps the highest number it was sent, so sending twice, sending late or a cleared browser takes nothing away. When two profiles are combined, the site asks for Anatomy's progress right after, which moves it along.
 - **Nothing is sent for each answer.** A session sends one small message when it ends or the page is closed. If that fails, the device keeps it and sends it next time.
 - **The totals find bad marks.** A mark nearly everyone misses is often wrong. This replaces saving every finished game, so the database doesn’t grow with each game played.
@@ -281,11 +284,12 @@ Everything is new. No existing table, view or access rule changes, and nothing i
 
 ### On the device
 
-Four new keys, and no existing key is ever written:
+Five new keys, and no existing key is ever written:
 
 - `radiordle_anatomy_counts`: times seen and times right for each structure
 - `radiordle_anatomy_bests`: best Streak and best Blitz, for each filter
 - `radiordle_anatomy_settings`: last filters used and whether the highlight starts on
+- `radiordle_anatomy_unsent`: answers that aren't in the totals of the marks yet
 - `radiordle_anatomy_synced`: what the player's other devices have. Only written with Save progress
 
 **Save progress.** Counts, badges and bests use the Google sign-in and the page that the daily already has, so there is no second account. Each device sends only its own counts, and the total is the sum of the devices. Sending twice therefore never counts anything twice. Bests use the highest. Without signing in, everything still works on that device.

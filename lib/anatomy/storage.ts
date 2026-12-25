@@ -12,6 +12,8 @@ const BESTS_KEY = 'radiordle_anatomy_bests';
 const SETTINGS_KEY = 'radiordle_anatomy_settings';
 /** Only with Save progress: what the player's other devices have. */
 const SYNCED_KEY = 'radiordle_anatomy_synced';
+/** Answers that aren't in the totals of the marks yet. */
+const UNSENT_KEY = 'radiordle_anatomy_unsent';
 
 /** Used when the browser blocks storage, so that a visit still adds up. */
 const memory = new Map<string, unknown>();
@@ -160,4 +162,38 @@ export function getSettings(): Partial<Settings> {
 
 export function saveSettings(change: Partial<Settings>) {
   write(SETTINGS_KEY, { ...read(SETTINGS_KEY), ...change });
+}
+
+/** A random code for this device's reports, made with the first one. It says nothing about the player. */
+export function getDeviceCode(): string {
+  const { device } = read(SETTINGS_KEY);
+  if (typeof device === 'string') return device;
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  write(SETTINGS_KEY, { ...read(SETTINGS_KEY), device: code });
+  return code;
+}
+
+// ── Totals of the marks ──────────────────────────────────────────────────────
+
+/** For each mark, how often it was answered right and wrong. */
+export type Totals = Record<string, [right: number, wrong: number]>;
+
+export const getUnsent = (): Totals => {
+  const totals: Totals = {};
+  for (const [mark, value] of Object.entries(read(UNSENT_KEY))) {
+    if (Array.isArray(value) && isCount(value[0]) && isCount(value[1])) totals[mark] = [value[0], value[1]];
+  }
+  return totals;
+};
+
+export function addToUnsent(mark: string, isRight: boolean) {
+  const totals = getUnsent();
+  const [right, wrong] = totals[mark] ?? [0, 0];
+  write(UNSENT_KEY, { ...totals, [mark]: [right + (isRight ? 1 : 0), wrong + (isRight ? 0 : 1)] });
+}
+
+/** Takes off what was sent, and keeps what was answered in the meantime. */
+export function removeFromUnsent(sent: Totals) {
+  const left = Object.entries(getUnsent()).map(([mark, [right, wrong]]) => [mark, [Math.max(right - (sent[mark]?.[0] ?? 0), 0), Math.max(wrong - (sent[mark]?.[1] ?? 0), 0)]] as const);
+  write(UNSENT_KEY, Object.fromEntries(left.filter(([, [right, wrong]]) => right + wrong > 0)));
 }

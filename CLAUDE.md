@@ -335,6 +335,7 @@ __tests__/
     localStorage.test.ts              # All localStorage functions
     anatomyDatabase.test.ts           # The Anatomy tables and functions: access, reports, totals, progress
     anatomyStorage.test.ts            # Learn Anatomy's own keys
+    api/anatomy.test.ts               # Reports and totals of the marks, and which library the live site uses
     anatomySync.test.ts               # Learn Anatomy in Save progress, from the page's code to a real Postgres
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is

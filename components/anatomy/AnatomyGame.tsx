@@ -19,6 +19,7 @@ import BlitzBar from './BlitzBar';
 import Choices from './Choices';
 import LearnBar from './LearnBar';
 import Medal from './Medal';
+import ReportFlag from './ReportFlag';
 import StreakBar from './StreakBar';
 import styles from './anatomy.module.css';
 
@@ -35,9 +36,11 @@ interface AnatomyGameProps {
 
 /** A game on screen: the scoreboard, the scan and the answer (ANATOMY_PLAN.md §4). Give each game its own `key`. */
 export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGameProps) {
-  const { session, counts, best, newBadge, picture, waits, goOn, submit, pickChoice, giveUp } = useAnatomyGame(library, start, onEnd);
+  const [isReporting, setIsReporting] = useState(false);
+  const { session, counts, best, newBadge, picture, waits, goOn, submit, pickChoice, giveUp } = useAnatomyGame(library, start, onEnd, isReporting);
   const { game, mark, isAnswered, hint, closeGuesses, log } = session;
   const [text, setText] = useState('');
+  const [typed, setTyped] = useState('');
   const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? true);
   const { play } = useSound();
   const isBlitz = game === 'blitz';
@@ -65,11 +68,13 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
   const enter = () => {
     focusInput();
     if (waits) {
+      setIsReporting(false);
       goOn();
       return;
     }
     if (isAnswered) return;
     submit(text);
+    setTyped(text.trim());
     // A close guess stays, to be corrected
     input.current?.select();
   };
@@ -145,6 +150,10 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
                     <span className="opacity-80">(H)</span>
                   </span>
                 </button>
+                {/* Blitz has no time for it */}
+                {!isBlitz && (
+                  <ReportFlag mark={mark} library={library} answer={state && !isRight ? typed : ''} isOpen={isReporting} onOpen={setIsReporting} />
+                )}
                 {isAnswered && (
                   <p className={styles.credit}>
                     {picture.scan.credit}, {picture.scan.licence}

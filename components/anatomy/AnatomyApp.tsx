@@ -5,6 +5,7 @@ import type { GameStart } from '@/hooks/useAnatomyGame';
 import { useFeaturedLink } from '@/hooks/useFeaturedLink';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { getProgress } from '@/lib/anatomy/badges';
+import { sendTotals } from '@/lib/anatomy/feedback';
 import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
 import type { Session } from '@/lib/anatomy/session';
 import { getBest, getCounts, getSettings } from '@/lib/anatomy/storage';
@@ -28,7 +29,7 @@ interface AnatomyAppProps {
 }
 
 /** Learn Anatomy: the menu, the game and its end, on one page (ANATOMY_PLAN.md §4). */
-export default function AnatomyApp({ source: { base, path }, newestCase }: AnatomyAppProps) {
+export default function AnatomyApp({ source: { base, path, takenOut }, newestCase }: AnatomyAppProps) {
   const [library, setLibrary] = useState<Library | null>(null);
   const [isFailed, setIsFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>({ name: 'menu' });
@@ -36,14 +37,22 @@ export default function AnatomyApp({ source: { base, path }, newestCase }: Anato
   const page = useRef<HTMLDivElement>(null);
   usePhoneKeyboard(page, screen.name !== 'game');
 
+  const takenOutIds = takenOut?.join();
   const load = useCallback(() => {
-    loadLibrary({ base, path }).then(setLibrary, () => setIsFailed(true));
-  }, [base, path]);
+    loadLibrary({ base, path, takenOut: takenOutIds?.split(',') }).then(setLibrary, () => setIsFailed(true));
+  }, [base, path, takenOutIds]);
   useEffect(load, [load]);
 
   // Draws the numbers again when those of another device arrive
   useSyncExternalStore(subscribeToSync, getSyncChanges, () => 0);
   useEffect(startAnatomySync, []);
+  // Also what an earlier visit couldn't send
+  useEffect(() => {
+    const send = () => void sendTotals();
+    send();
+    document.addEventListener('visibilitychange', send);
+    return () => document.removeEventListener('visibilitychange', send);
+  }, []);
 
   const begin = (start: GameStart) => setScreen({ name: 'game', start, id: Date.now() });
   const toMenu = () => setScreen({ name: 'menu' });
@@ -58,6 +67,7 @@ export default function AnatomyApp({ source: { base, path }, newestCase }: Anato
           onEnd={(session) => {
             setScreen({ name: 'done', start: screen.start, session });
             void syncAnatomy();
+            void sendTotals();
           }}
           onQuit={toMenu}
         />

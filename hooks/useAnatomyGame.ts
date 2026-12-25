@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useSound } from '@/hooks/useSound';
+import { noteAnswer } from '@/lib/anatomy/feedback';
 import { getProgress, type Tier } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { getPicture } from '@/lib/anatomy/pictures';
@@ -34,8 +35,9 @@ export interface NewBadge {
  * sounds and downloads the next two questions.
  *
  * @param onEnd The game is over by its own rules. Learn is ended by the player instead.
+ * @param isPaused Keeps the question on screen, for as long as the player needs.
  */
-export function useAnatomyGame(library: Library, { game, filters, first }: GameStart, onEnd: (session: Session) => void) {
+export function useAnatomyGame(library: Library, { game, filters, first }: GameStart, onEnd: (session: Session) => void, isPaused = false) {
   const { play } = useSound();
   const [session, setSession] = useState(() => startSession(library, game, filters, getSettings().shown ?? [], first));
   const [counts, setCounts] = useState(getCounts);
@@ -55,6 +57,7 @@ export function useAnatomyGame(library: Library, { game, filters, first }: GameS
     const isRight = next.log.at(-1)!.result !== 'wrong';
     const newCounts = countAnswer(mark.structure, isRight);
     setCounts(newCounts);
+    if (library.version) noteAnswer(mark.id, isRight);
     if (game !== 'learn') saveBest(game, filters, scoreOf(next));
     const system = systemOf(structureOf(library, mark))!;
     const tier = getProgress(library, newCounts)[system].tier;
@@ -82,10 +85,10 @@ export function useAnatomyGame(library: Library, { game, filters, first }: GameS
   const isWrong = log.at(-1)?.result === 'wrong';
   const pause = newBadge || isLost(session) ? LONG_MS : isTyped(session) ? TYPED_MS : isWrong ? WRONG_CHOICE_MS : RIGHT_CHOICE_MS;
   useEffect(() => {
-    if (!isAnswered || waits) return;
+    if (!isAnswered || waits || isPaused) return;
     const timer = setTimeout(advance, pause);
     return () => clearTimeout(timer);
-  }, [isAnswered, waits, pause, log.length]);
+  }, [isAnswered, waits, isPaused, pause, log.length]);
 
   const pictureOf = (other: AnatomyMark) => getPicture(library.base, library.scans.get(other.scan)!, other);
   const picture = pictureOf(mark);

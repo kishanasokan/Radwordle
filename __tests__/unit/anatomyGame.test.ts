@@ -8,7 +8,7 @@ import { inventedLibrary } from '../fixtures/anatomy/inventedLibrary'
 
 /** Which question comes next, and the three games (ANATOMY_PLAN.md §3). */
 
-const library = prepareLibrary(inventedLibrary, '')
+const library = prepareLibrary(inventedLibrary, { base: '', path: '' })
 const EVERYTHING: Filters = { system: 'all', scan: 'any', level: 2 }
 const pool = findMarks(library, EVERYTHING)
 
@@ -211,7 +211,7 @@ describe('a game', () => {
   })
 
   it('works with only one mark', () => {
-    const tiny = prepareLibrary({ ...inventedLibrary, marks: inventedLibrary.marks.slice(0, 1) }, '')
+    const tiny = prepareLibrary({ ...inventedLibrary, marks: inventedLibrary.marks.slice(0, 1) }, { base: '', path: '' })
     let session = startSession(tiny, 'learn', EVERYTHING, [])
     for (let i = 0; i < 5; i++) session = nextQuestion(tiny, guess(tiny, session, 'liver'))
     expect(session.mark.structure).toBe('liver')

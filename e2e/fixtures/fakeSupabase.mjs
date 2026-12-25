@@ -254,6 +254,9 @@ export function createFakeSupabase() {
     if (req.method === 'OPTIONS') return reply(204);
     if (url.pathname.startsWith('/google/')) return void answerAsGoogle(req, res);
 
+    // This site has no Anatomy library, so its built version has no such page
+    if (url.pathname === '/rest/v1/rpc/anatomy_current') return reply(200, null);
+
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];
     const isRead = req.method === 'GET' || req.method === 'HEAD';
     const syncFunction = url.pathname.match(/^\/rest\/v1\/rpc\/((?:sync|anatomy)_\w+)$/)?.[1];
