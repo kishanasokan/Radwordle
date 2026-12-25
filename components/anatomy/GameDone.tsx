@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { TIER_NAMES, type AllProgress } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { highlightUrl, imageUrl } from '@/lib/anatomy/pictures';
-import { isRight, scoreOf, type Session } from '@/lib/anatomy/session';
+import { isRight, type Answered } from '@/lib/anatomy/session';
 import { BODY_SYSTEMS, SYSTEM_NAMES, systemOf } from '@/lib/anatomy/systems';
-import { inSentence, SHARE_ADDRESS } from '@/lib/anatomy/wording';
+import { inSentence, SHARE_ADDRESS, type End } from '@/lib/anatomy/wording';
 import { copyText, shareText } from '@/lib/share';
 import type { AnatomyHighlight, AnatomyMark } from '@/types/anatomy';
 import HighlightLayer from './HighlightLayer';
@@ -37,35 +37,32 @@ function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
   );
 }
 
-const GAME_NAMES = { streak: 'Streak', blitz: 'Blitz' };
-const TITLES = { learn: 'Nice session!', streak: 'Streak over', blitz: 'Time’s up!' };
-
 interface GameDoneProps {
   library: Library;
-  session: Session;
+  end: End;
+  log: Answered[];
   /** With the counts of this game in it. */
   progress: AllProgress;
-  /** With these filters, this game included. */
-  best: number;
+  /** Below the buttons, about playing again with a friend. */
+  note?: string | null;
   onAgain: () => void;
   onMenu: () => void;
 }
 
 /** The end of a game: the score, what it added to the badges, what was missed, and where the scans come from. */
-export default function GameDone({ library, session, progress, best, onAgain, onMenu }: GameDoneProps) {
+export default function GameDone({ library, end, log, progress, note, onAgain, onMenu }: GameDoneProps) {
   const [isCopied, setIsCopied] = useState(false);
-  const { game, log } = session;
-  const score = scoreOf(session);
   const wrong = log.filter((answered) => !isRight(answered));
   const gains = BODY_SYSTEMS.map((system) => ({
     system,
     gain: log.filter((answered) => isRight(answered) && systemOf(structureOf(library, answered.mark)) === system).length,
   })).filter(({ gain }) => gain > 0);
   const scans = [...new Set(log.map(({ mark }) => mark.scan))].map((id) => library.scans.get(id)!);
-  const says = { learn: `right, ${wrong.length} wrong`, streak: 'in a row', blitz: 'correct in 1 minute' }[game];
 
   const share = async () => {
-    const text = `Radiordle · Learn Anatomy${game === 'learn' ? '' : `, ${GAME_NAMES[game]}`}\n${score} ${says}\n${SHARE_ADDRESS}`;
+    const text = `Radiordle · Learn Anatomy${end.shareName && `, ${end.shareName}`}
+${end.shareScore}
+${SHARE_ADDRESS}`;
     if (!(await shareText(text))) setIsCopied(await copyText(text));
   };
 
@@ -73,12 +70,11 @@ export default function GameDone({ library, session, progress, best, onAgain, on
     <main className={styles.main}>
       <div className={styles.done}>
         <section className={`${styles.card} animate-rise`}>
-          <h1 className={`${styles.title} text-[30px]`}>{TITLES[game]}</h1>
+          <h1 className={`${styles.title} text-[30px]`}>{end.title}</h1>
           <p>
-            <span className={`${styles.title} block text-[92px] !leading-[0.9]`}>{score}</span>
-            <span className="text-[#75545a]">
-              {says}
-              {game !== 'learn' && `. Best ${best}`}
+            <span className={`${styles.title} block text-[92px] !leading-[0.9]`}>{end.score}</span>
+            <span className="text-[#75545a]" role="status">
+              {end.says}
             </span>
           </p>
 
@@ -106,13 +102,13 @@ export default function GameDone({ library, session, progress, best, onAgain, on
             <div className="text-left">
               <h2 className={`${styles.title} mb-2 text-[18px]`}>Missed</h2>
               <ul className="flex max-h-[216px] flex-col gap-2 overflow-y-auto" tabIndex={wrong.length > 3 ? 0 : undefined}>
-                {wrong.map(({ mark, said }, i) => (
+                {wrong.map(({ mark, said, note: why }, i) => (
                   <li key={i} className={styles.missed}>
                     <Thumb library={library} mark={mark} />
                     <span className="leading-[1.35]">
                       <strong>{structureOf(library, mark).name}</strong>
                       <br />
-                      <span className="text-[14px] text-[#75545a]">{said ? `You said ${inSentence(said)}` : 'Answer shown'}</span>
+                      <span className="text-[14px] text-[#75545a]">{why ?? (said ? `You said ${inSentence(said)}` : 'Answer shown')}</span>
                     </span>
                   </li>
                 ))}
@@ -133,6 +129,12 @@ export default function GameDone({ library, session, progress, best, onAgain, on
               </button>
             </div>
           </div>
+
+          {note && (
+            <p role="status" className="font-semibold">
+              {note}
+            </p>
+          )}
 
           <details className="text-left text-[13px] text-[#75545a]">
             <summary className="min-h-11 cursor-pointer py-3 text-center font-semibold">Image credits</summary>

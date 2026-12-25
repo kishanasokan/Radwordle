@@ -6,6 +6,18 @@ import { systemOf } from './systems';
 
 const pick = <T>(list: T[], random: () => number): T => list[Math.floor(random() * list.length)];
 
+/** Random numbers that are the same for the same text, on both devices of a friend match. */
+export function seededRandom(text: string): () => number {
+  let state = 2166136261;
+  for (const letter of text) state = Math.imul(state ^ letter.charCodeAt(0), 16777619);
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function shuffle<T>(list: T[], random: () => number): T[] {
   const result = [...list];
   for (let i = result.length - 1; i > 0; i--) {
@@ -48,6 +60,20 @@ export function drawMark(pool: AnatomyMark[], shown: string[], random = Math.ran
   const fresh = left.filter((mark) => !recent.has(mark.structure));
   const mark = pick(fresh.length > 0 ? fresh : left, random);
   return { mark, shown: showMark(rest, mark.id) };
+}
+
+/** The marks of a friend match, each one once. Fewer when the filters have fewer. */
+export function drawMatch(pool: AnatomyMark[], count: number, shown: string[], random = Math.random): AnatomyMark[] {
+  const marks: AnatomyMark[] = [];
+  let left = pool;
+  let seen = shown;
+  while (marks.length < count && left.length > 0) {
+    const { mark, shown: next } = drawMark(left, seen, random);
+    marks.push(mark);
+    seen = next;
+    left = left.filter((other) => other !== mark);
+  }
+  return marks;
 }
 
 /**

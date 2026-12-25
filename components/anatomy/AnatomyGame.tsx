@@ -7,7 +7,7 @@ import { useAnatomyGame, type GameStart } from '@/hooks/useAnatomyGame';
 import { useSound } from '@/hooks/useSound';
 import { getProgress, TIER_NAMES } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
-import { comboOf, scoreOf, type Session } from '@/lib/anatomy/session';
+import { comboOf, isRight as isRightAnswer, scoreOf, type Session } from '@/lib/anatomy/session';
 import { getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { SYSTEM_NAMES } from '@/lib/anatomy/systems';
 import { HINTS, wrongText } from '@/lib/anatomy/wording';
@@ -21,21 +21,32 @@ import LearnBar from './LearnBar';
 import Medal from './Medal';
 import ReportFlag from './ReportFlag';
 import StreakBar from './StreakBar';
+import VersusBar from './VersusBar';
+import VersusSide from './VersusSide';
 import styles from './anatomy.module.css';
 
 const LIST_TITLES = { learn: 'This session', streak: 'This run', blitz: 'This round' };
+const BLITZ_ROWS = 10;
 
 interface AnatomyGameProps {
   library: Library;
   start: GameStart;
   /** The game is over, or was stopped after at least one answer. */
   onEnd: (session: Session) => void;
-  /** Stopped before the first answer. */
+  /** Stopped before the first answer, or a match that was left. */
   onQuit: () => void;
+  /** Blitz with a friend. */
+  versus?: {
+    startsAt: number;
+    /** How many the friend has right. */
+    theirs: number;
+    hasLeft: boolean;
+    onAnswer: (session: Session) => void;
+  };
 }
 
 /** A game on screen: the scoreboard, the scan and the answer (ANATOMY_PLAN.md §4). Give each game its own `key`. */
-export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGameProps) {
+export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: AnatomyGameProps) {
   const [isReporting, setIsReporting] = useState(false);
   const { session, counts, best, newBadge, picture, waits, goOn, submit, pickChoice, giveUp } = useAnatomyGame(library, start, onEnd, isReporting);
   const { game, mark, isAnswered, hint, closeGuesses, log } = session;
@@ -44,7 +55,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
   const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? true);
   const { play } = useSound();
   const isBlitz = game === 'blitz';
-  const clock = useAnatomyClock(isBlitz, (step) => play(step === 2 ? 'hint' : 'tap'), () => onEnd(session));
+  const clock = useAnatomyClock({ isOn: isBlitz, startsAt: versus?.startsAt, onStep: (step) => play(step === 2 ? 'hint' : 'tap'), onEnd: () => onEnd(session) });
   const [picked, setPicked] = useState<string | null>(null);
   const viewer = useRef<ViewerHandle>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -58,12 +69,17 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
   // Within the tap that started the game, or a phone won't open its keyboard
   useEffect(focusInput, []);
 
+  const answered = useEffectEvent(() => versus?.onAnswer(session));
+  useEffect(() => {
+    if (isAnswered) answered();
+  }, [isAnswered, log.length]);
+
   const toggleHighlight = () => {
     setShowHighlight(!showHighlight);
     saveSettings({ showHighlight: !showHighlight });
   };
 
-  const stop = () => (log.length > 0 ? onEnd(session) : onQuit());
+  const stop = () => (log.length > 0 && !versus ? onEnd(session) : onQuit());
 
   const enter = () => {
     focusInput();
@@ -125,7 +141,12 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
     >
       {game === 'learn' && <LearnBar session={session} onEnd={stop} />}
       {game === 'streak' && <StreakBar session={session} best={best} onStop={stop} />}
-      {isBlitz && <BlitzBar score={scoreOf(session)} left={clock.left} seconds={clock.seconds} onStop={stop} />}
+      {versus && (
+        <VersusBar mine={scoreOf(session)} theirs={versus.theirs} hasLeft={versus.hasLeft} isLow={clock.left <= 10} onLeave={onQuit}>
+          {Math.floor(clock.left / 60)}:{String(clock.left % 60).padStart(2, '0')}
+        </VersusBar>
+      )}
+      {isBlitz && !versus && <BlitzBar score={scoreOf(session)} left={clock.left} seconds={clock.seconds} onStop={stop} />}
       {clock.word && (
         <div className={styles.countdown} role="status">
           <span key={clock.word} className={styles.big}>
@@ -135,10 +156,14 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
       )}
       <main className={styles.main}>
         <div className={styles.game}>
-          <aside className={styles.side} aria-label={LIST_TITLES[game]}>
-            <h2 className={styles.title}>{LIST_TITLES[game]}</h2>
-            <AnswerList library={library} log={log} />
-          </aside>
+          {versus ? (
+            <VersusSide who="me" blocks={log.filter(isRightAnswer).map((answered) => structureOf(library, answered.mark).name)} rows={BLITZ_ROWS} note={`${scoreOf(session)} right`} />
+          ) : (
+            <aside className={styles.side} aria-label={LIST_TITLES[game]}>
+              <h2 className={styles.title}>{LIST_TITLES[game]}</h2>
+              <AnswerList library={library} log={log} />
+            </aside>
+          )}
 
           <div className={styles.stage} data-game={game}>
             <div className={styles.view} data-state={state} onPointerUp={focusInput}>
@@ -227,6 +252,8 @@ export default function AnatomyGame({ library, start, onEnd, onQuit }: AnatomyGa
               <h2 className={styles.title}>Badges</h2>
               <BadgeList progress={getProgress(library, counts)} glow={isRight ? structureOf(library, mark) : undefined} />
             </aside>
+          ) : versus ? (
+            <VersusSide who="friend" blocks={Array(versus.theirs).fill('')} rows={BLITZ_ROWS} note={`${versus.theirs} right`} />
           ) : (
             <aside className={styles.side} aria-label="Beat your best">
               <h2 className={styles.title}>Beat your best</h2>

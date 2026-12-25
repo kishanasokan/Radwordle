@@ -11,6 +11,7 @@ import type { Session } from '@/lib/anatomy/session';
 import { getBest, getCounts, getSettings } from '@/lib/anatomy/storage';
 import { startAnatomySync, syncAnatomy } from '@/lib/anatomy/sync';
 import { START_FILTERS } from '@/lib/anatomy/systems';
+import { endOfGame } from '@/lib/anatomy/wording';
 import { getSyncChanges, subscribeToSync } from '@/lib/sync/state';
 import type { NewestCase } from '@/types/featured';
 import HeaderBar from '../HeaderBar';
@@ -18,24 +19,28 @@ import ModeButton from '../ModeButton';
 import SoundButton from '../ui/SoundButton';
 import AnatomyGame from './AnatomyGame';
 import AnatomyMenu from './AnatomyMenu';
+import FriendMatch from './FriendMatch';
+import FriendSetup from './FriendSetup';
 import GameDone from './GameDone';
 import styles from './anatomy.module.css';
 
-type Screen = { name: 'menu' } | { name: 'game'; start: GameStart; id: number } | { name: 'done'; start: GameStart; session: Session };
+type Screen = { name: 'menu' } | { name: 'game'; start: GameStart; id: number } | { name: 'done'; start: GameStart; session: Session } | { name: 'friend'; code: string | null };
 
 interface AnatomyAppProps {
   source: LibrarySource;
   newestCase?: NewestCase | null;
+  /** The code in a friend's link. */
+  invite?: string;
 }
 
 /** Learn Anatomy: the menu, the game and its end, on one page (ANATOMY_PLAN.md §4). */
-export default function AnatomyApp({ source: { base, path, takenOut }, newestCase }: AnatomyAppProps) {
+export default function AnatomyApp({ source: { base, path, takenOut }, newestCase, invite }: AnatomyAppProps) {
   const [library, setLibrary] = useState<Library | null>(null);
   const [isFailed, setIsFailed] = useState(false);
-  const [screen, setScreen] = useState<Screen>({ name: 'menu' });
+  const [screen, setScreen] = useState<Screen>(invite ? { name: 'friend', code: invite } : { name: 'menu' });
   const featured = useFeaturedLink(newestCase);
   const page = useRef<HTMLDivElement>(null);
-  usePhoneKeyboard(page, screen.name !== 'game');
+  usePhoneKeyboard(page, screen.name !== 'game' && screen.name !== 'friend');
 
   const takenOutIds = takenOut?.join();
   const load = useCallback(() => {
@@ -55,7 +60,20 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
   }, []);
 
   const begin = (start: GameStart) => setScreen({ name: 'game', start, id: Date.now() });
-  const toMenu = () => setScreen({ name: 'menu' });
+  const toMenu = () => {
+    setScreen({ name: 'menu' });
+    if (window.location.pathname !== '/anatomy') window.history.replaceState(null, '', '/anatomy');
+  };
+  /** The address becomes the match's, so that loading the page again comes back to it. */
+  const toMatch = (code: string) => {
+    setScreen({ name: 'friend', code });
+    window.history.replaceState(null, '', `/a/${code}`);
+  };
+  const send = () => {
+    void syncAnatomy();
+    void sendTotals();
+  };
+  const header = <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} />} />;
 
   return (
     <div ref={page} data-mode="anatomy" className={`${styles.page} actual-size`}>
@@ -66,25 +84,28 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
           start={screen.start}
           onEnd={(session) => {
             setScreen({ name: 'done', start: screen.start, session });
-            void syncAnatomy();
-            void sendTotals();
+            send();
           }}
           onQuit={toMenu}
         />
+      ) : library && screen.name === 'friend' && screen.code ? (
+        <FriendMatch key={screen.code} library={library} code={screen.code} header={header} onPlayed={send} onMatch={toMatch} onNew={() => setScreen({ name: 'friend', code: null })} onMenu={toMenu} />
       ) : (
         <>
-          <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} />} />
+          {header}
           {library && screen.name === 'done' ? (
             <GameDone
               library={library}
-              session={screen.session}
+              end={endOfGame(screen.session, getBest(screen.start.game, screen.start.filters))}
+              log={screen.session.log}
               progress={getProgress(library, getCounts())}
-              best={getBest(screen.start.game, screen.start.filters)}
               onAgain={() => begin({ ...screen.start, first: undefined })}
               onMenu={toMenu}
             />
+          ) : library && screen.name === 'friend' ? (
+            <FriendSetup library={library} startFilters={getSettings().filters ?? START_FILTERS} onMade={toMatch} onBack={toMenu} />
           ) : library ? (
-            <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} />
+            <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} onFriend={() => setScreen({ name: 'friend', code: null })} />
           ) : (
             <main className={`${styles.main} flex flex-col items-center justify-center gap-4 p-5 text-center`} aria-busy={!isFailed}>
               <h1 className={`${styles.title} text-[30px]`}>Learn Anatomy</h1>

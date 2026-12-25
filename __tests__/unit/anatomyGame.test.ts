@@ -180,7 +180,7 @@ describe('a game', () => {
     expect(session.choices).toHaveLength(4)
     const other = session.choices.find((id) => id !== session.mark.structure)!
     session = choose(library, session, other)
-    expect(session.log).toEqual([{ mark: session.mark, result: 'wrong', said: library.structures.get(other)!.name }])
+    expect(session.log).toEqual([{ mark: session.mark, result: 'wrong', picked: other, said: library.structures.get(other)!.name }])
     session = next(session)
     session = choose(library, session, session.mark.structure)
     expect(scoreOf(session)).toBe(1)

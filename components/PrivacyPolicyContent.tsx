@@ -48,7 +48,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         {list(
           <><strong>Your games:</strong> your guesses, the hints you’ve seen, and whether you won. For a Featured Case, also when you started, which pictures you opened, and which image you left each one on.</>,
           <><strong>Your stats:</strong> games played, wins, streaks, number of guesses, and time spent guessing. The Featured Case has its own stats.</>,
-          <><strong>In Learn Anatomy:</strong> for each structure, how often you were asked and how often you were right, your best scores, your last filters, and which scans came up. If you report a question, also a random code for this browser.</>,
+          <><strong>In Learn Anatomy:</strong> for each structure, how often you were asked and how often you were right, your best scores, your last filters, and which scans came up. If you report a question or play a friend, also a random code for this browser, and in a Blitz with a friend your answers so far.</>,
           <><strong>A list of your finished games:</strong> for each, which puzzle or case it was, whether you played it as the daily or from the archive, when you finished it, how long it took, and how it ended. This list stays in your browser unless you use Save progress.</>,
           <><strong>If you use Save progress:</strong> a copy of what is saved for all your devices, and a copy of what this browser had before you first synced it.</>,
           <><strong>Your player ID:</strong> a code your browser makes from the time and random characters when you first open a daily puzzle or finish a Featured Case.</>,
@@ -71,6 +71,9 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
         </p>
         <p>
           <strong>When you report a question in Learn Anatomy,</strong> we save which one it was, the reason you picked, the date and time, and a scrambled form of the random code in your browser, so that each browser counts once. If you say that your answer should count, we also save what you typed.
+        </p>
+        <p>
+          <strong>When you play a friend in Learn Anatomy,</strong> we save the match: its structures and settings, who got each point, and when each player was last there. Your friend sees your score, but nothing that says who you are. We tell the two players apart by a scrambled form of the random code in each browser, and limit how many matches can be made with a scrambled code made from the IP address of whoever makes one.
         </p>
         <p>
           We use the results of finished games to show how you compare with other players and to restore your stats. The player ID isn’t connected to your name or email address, but it does link the games played in the same browser.
@@ -114,6 +117,7 @@ export default function PrivacyPolicyContent({ headingLevel: Heading }: PrivacyP
       {section('4. How long it is kept', <>
         <p>What is saved in your browser stays there until you clear it, except the cookies, which expire as described in section 1.</p>
         <p>Finished games, feedback, and the totals and reports of Learn Anatomy in our database have no automatic end date. They stay until we delete them.</p>
+        <p>A match with a friend can’t be opened after 24 hours. It is erased when someone makes a new match after that.</p>
         <p>What you keep with Save progress stays until you delete it. We then hide it at once and keep it for 30 days, so you can bring it back with your Google account. After that it can’t be opened, and it is erased.</p>
       </>)}
 

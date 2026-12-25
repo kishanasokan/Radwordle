@@ -68,6 +68,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/anatomy/AnatomyViewer.tsx`, `HighlightLayer.tsx` - Learn Anatomy's scan and its highlight. Try it at `/dev/anatomy` in development, on invented scans, or on the built library with `ANATOMY_DATA_DIR` set
 - `lib/anatomy/` - Learn Anatomy's rules: `judge.ts` (typed answers), `questions.ts` (which question comes next, Blitz's choices), `session.ts` (one game), `storage.ts` (the only file that saves on the device)
 - `components/anatomy/AnatomyApp.tsx` - `/anatomy`: the menu, the game and its end on one page. `hooks/useAnatomyGame.ts` plays a game. Its look is in `anatomy.module.css`. On the live site the page is a 404 until there is a library (`lib/anatomy/source.ts`)
+- `components/anatomy/FriendMatch.tsx` - Play a friend, at `/a/<code>`: the lobby, Battle (`BattleGame.tsx`) or Blitz (`AnatomyGame.tsx`), and the end. `hooks/useAnatomyMatch.ts` follows a match by asking `app/api/anatomy/match` again and again, and the database decides who was first
 - `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx`, `SystemList.tsx` - Random puzzles and organ systems in the archive (`SystemList` is the one for phones). A system is a hint, so the list is fetched in the browser, never on the server, and no day names its own
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
 - `components/featured/FeaturedShell.tsx`, `FeaturedHeader.tsx` - The frame of every Featured Case page: purple theme, header, scan layer.
@@ -325,6 +326,7 @@ __tests__/
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
     anatomySafety.test.ts              # No Anatomy file touches players' existing data or another game's tables
     anatomyLibrary.test.ts             # Checking, building and uploading the library, with invented scans
+    anatomyFriend.test.ts              # Friend matches on the device: same questions for both, late answers, who won
     anatomyJudge.test.ts               # Typed answers: right, close, wrong and spelling mistakes
     anatomyGame.test.ts                # Filters, the order of questions, Blitz's choices and the three games
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
@@ -400,7 +402,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`, `feature/featured-case` and `feature/anatomy`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1434 tests across 67 files)
+- **Tests** — `pnpm test` (1441 tests across 68 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -460,6 +462,7 @@ e2e/
     google-sign-in.spec.ts           # Signing in with Google: save, connect, a second account, combine, cancel, everything lost, delete and bring back
     save-progress.spec.ts            # The Save progress page with two browsers: combine, shared computer, remove, stop syncing, delete, server down
     sync.spec.ts                     # Two browsers: win or start on one and see it on the other, offline, recovered, server down
+    anatomy-friend.spec.ts           # Two browsers in one match: Battle, Blitz, reload, lost connection, leaving, sizes
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
 

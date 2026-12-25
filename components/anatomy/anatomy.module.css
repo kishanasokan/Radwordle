@@ -238,6 +238,68 @@
   animation: tick 1s ease-in-out infinite;
 }
 
+/* With a friend: you on the red side, your friend on the dark side */
+.versus {
+  overflow: hidden;
+  border: 0;
+  background: var(--ink);
+}
+.lead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40px;
+  border-right: 5px solid #fff;
+  background: var(--red);
+  transform: skewX(-14deg);
+  transition: width 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.versusBar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr auto 1fr 44px;
+  align-items: center;
+  gap: 20px;
+  height: 92px;
+  padding: 0 28px;
+  font-family: var(--font-baloo-2);
+  font-weight: 800;
+  line-height: 1.08;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 22px;
+}
+.player:nth-child(2) {
+  justify-content: flex-end;
+}
+.player b {
+  font-size: 54px;
+  font-variant-numeric: tabular-nums;
+}
+.versusClock {
+  display: flex;
+  flex-direction: column;
+  min-width: 104px;
+  padding: 9px 14px 6px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.versusClock small {
+  color: var(--quiet);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.lowClock {
+  color: #b01c2f;
+}
+
 /* ── The game ── */
 .game {
   display: flex;
@@ -413,6 +475,11 @@
   background: #9e4a4a;
   color: #fff;
 }
+.feedback[data-state='lost'],
+.feedback[data-state='checking'] {
+  background: var(--ink);
+  color: #fff;
+}
 .answer {
   display: flex;
   align-items: center;
@@ -505,6 +572,28 @@
   background: var(--red);
   color: #fff;
   font: 800 clamp(64px, 16cqw, 140px) / 1.08 var(--font-baloo-2);
+}
+.countdown .tapHint {
+  position: absolute;
+  bottom: 18%;
+  display: none;
+  font: 700 20px/1.2 var(--font-baloo-2);
+}
+@media (pointer: coarse) {
+  .countdown .tapHint {
+    display: block;
+  }
+}
+.offline {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50%;
 }
 .newBadge {
   position: absolute;
@@ -642,6 +731,32 @@
 .block[data-shade='3'] { background: #f8d566; }
 .block[data-shade='4'] { background: #fbca41; }
 .block[data-shade='5'] { background: #fbbf24; }
+.block[data-who] {
+  border: 0;
+  background: var(--red);
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 20%);
+  color: #fff;
+  text-align: center;
+}
+.block[data-who='friend'] {
+  background: var(--ink);
+  box-shadow: inset 0 -4px 0 rgb(255 255 255 / 16%);
+}
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-size: 19px;
+}
+.avatar[data-who='friend'] {
+  background: var(--ink);
+}
 .sideNote {
   font: 700 17px/1.2 var(--font-baloo-2);
   text-align: center;
@@ -743,6 +858,79 @@
   background: #000;
 }
 
+/* ── Play a friend ── */
+.card.lobby {
+  max-width: 1060px;
+  padding-inline: clamp(14px, 4cqw, 36px);
+  text-align: left;
+}
+.kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 14px;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: left;
+}
+.kind b {
+  font: 800 21px/1.08 var(--font-baloo-2);
+}
+.kind[aria-pressed='true'] {
+  border-color: var(--red);
+  background: #fbe4e6;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.numbers .chip {
+  justify-content: center;
+  min-width: 52px;
+}
+.button:disabled {
+  opacity: 0.45;
+}
+.linkRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 4px 16px;
+  border-radius: 16px;
+  background: #fbe4e6;
+}
+.linkRow > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.linkRow .button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.linkRow .light {
+  background: #fff;
+}
+.players {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.players > * {
+  padding: 10px 0;
+}
+.players > dt {
+  font-weight: 700;
+}
+.players > :nth-child(n + 3) {
+  border-top: 2px solid var(--line);
+}
+
 /* ── The menu ── */
 .menu {
   display: flex;
@@ -817,6 +1005,10 @@
   border-radius: 16px;
   background: #fbe4e6;
   color: var(--red);
+}
+.friendMode {
+  grid-column: 1 / -1;
+  min-height: 84px;
 }
 .best {
   align-self: flex-start;
@@ -1019,6 +1211,18 @@
   from { opacity: 0; scale: 1.5; }
 }
 
+/* Too narrow for eleven names beside each other: the row scrolls sideways, cut off at the edge so that it shows */
+@container page (max-width: 1000px) {
+  .systems {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .system {
+    flex: 0 0 76px;
+  }
+}
+
 /* ── Phones ── */
 .wideOnly {
   display: contents;
@@ -1076,6 +1280,36 @@
     grid-row: 2;
     grid-column: 3;
   }
+  .versusBar {
+    grid-template-columns: 44px 1fr auto 1fr 44px;
+    gap: 4px;
+    height: 76px;
+    padding: 0 6px;
+  }
+  .player {
+    flex-direction: column;
+    gap: 0;
+    justify-content: center;
+    font-size: 15px;
+    text-align: center;
+  }
+  .player:nth-child(2) {
+    justify-content: center;
+  }
+  .player:nth-child(4) {
+    flex-direction: column-reverse;
+  }
+  .player b {
+    font-size: 34px;
+  }
+  .versusClock {
+    min-width: 78px;
+    padding: 7px 8px 4px;
+    font-size: 25px;
+  }
+  .friendMode {
+    min-height: 72px;
+  }
   .game {
     padding: 12px 16px max(16px, env(safe-area-inset-bottom));
   }
@@ -1093,6 +1327,9 @@
   }
   .stage[data-game='streak'] .view {
     width: min(100%, 100cqh - 252px);
+  }
+  .stage[data-game='battle'] .view {
+    width: min(100%, 100cqh - 238px);
   }
   .panel {
     gap: 8px;
@@ -1214,12 +1451,25 @@
   .soloBar {
     padding: 4px 12px;
   }
+  .versusBar {
+    height: 60px;
+  }
+  .player {
+    font-size: 13px;
+  }
+  .player b {
+    font-size: 26px;
+  }
+  .versusClock {
+    font-size: 20px;
+  }
   .game {
     padding: 8px 12px;
   }
   .view,
-  .stage[data-game='streak'] .view {
-    width: min(100%, 100cqh - 206px);
+  .stage[data-game='streak'] .view,
+  .stage[data-game='battle'] .view {
+    width: min(100%, 100cqh - 214px);
   }
 }
 

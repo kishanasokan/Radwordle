@@ -19,8 +19,8 @@ Status (each step's pull request ticks its own box):
 - [x] A11 Save progress
 - [x] A11b Report flag, totals of the marks, and reading the library from the database
 - [x] A12 Friend matches, server
-- [ ] A13 Friend matches, screens
-- [ ] A14 Privacy page: wording written, Kishan approves it. Friend matches are added with A12. The date is set again on the day it goes live, and `/anatomy` goes into the sitemap then (A16)
+- [ ] A13 Friend matches, screens: built and tested with two browsers. Kishan tries it on two real phones
+- [ ] A14 Privacy page: wording written, Kishan approves it. Friend matches were added with A13. The date is set again on the day it goes live, and `/anatomy` goes into the sitemap then (A16)
 - [ ] A15 Load the approved marks (Kishan approves)
 - [ ] A16 Real devices, then open (Kishan merges)
 
@@ -330,16 +330,19 @@ The player’s own screen says “Checking” until the server confirms the poin
 | The link isn’t used | It expires after 24 hours |
 | Someone creates many matches | At most 10 in 10 minutes from one address |
 
+### How the screens work
+
+- The host picks everything first and then gets the link, because a match can't change once it is made. The address of the page becomes the link, so loading the page again comes back to the match.
+- A match keeps its filters, so the friend sees what they will play. **Play again** puts both in the same new match, whoever presses it first.
+- A phone opens its keyboard only after a tap, so the countdown asks for one.
+- Naming a structure a moment after the friend gives no point, but counts for the badges. Being cut short by a faster friend counts for nothing, and time running out counts as asked. Friend matches don't change the bests of Blitz.
+- Blitz's answers so far are kept on the device (`radiordle_anatomy_match`), so that loading the page again goes on at the same structure.
+
 ### What it costs
 
-Results travel through Supabase Realtime, which is part of the current database service. Each result counts as three messages: one sent and two received. A Battle of 20 structures is about 75 messages, by my estimate.
+The page asks the server every second during a Battle and every 2 seconds during a Blitz, instead of getting live updates. That was the plan for hospital networks, and it turned out to be enough for everyone: who gets a point is decided by the times, not by how fast the news travels, and the friend hears of it within about a second. So there is one way to test instead of two, and no live connection to pay for.
 
-| Supabase plan | [Messages a month](https://supabase.com/docs/guides/realtime/pricing) | Battles of 20 that covers | Matches at the same time |
-| --- | --- | --- | --- |
-| Free | 2 million | About 26,000 | 100 |
-| Pro | 5 million, then $2.50 per million | About 66,000 | 250, then $10 per 500 more |
-
-Which plan Radiordle is on gets checked in step A12.
+A Battle of 20 structures takes about 3 minutes, which is about 360 requests to Vercel and as many calls to the database. Each is one small row. The limits of the current Vercel and Supabase plans get checked before friend matches open. If they become a problem, Supabase Realtime can be added later, and the page then asks less often.
 
 ## 9. Build steps
 

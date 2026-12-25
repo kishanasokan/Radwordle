@@ -18,6 +18,7 @@
  * run when that list isn't empty.
  */
 import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -31,6 +32,8 @@ export function findNetworkAddress(interfaces) {
     .flatMap(([, addresses]) => addresses)
     .find((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))?.address;
 }
+
+const PEPPER = 'an invented pepper for made-up data only';
 
 const isMain = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
 const forPhone = isMain && process.argv[2] === '--phone';
@@ -218,7 +221,12 @@ function selectRows(rows, params) {
 /** Only opened for the first device that connects, because it takes a second or two. */
 let syncDatabase;
 async function callSync(name, req) {
-  syncDatabase ??= import('./syncDatabase.mjs').then(({ openSyncDatabase }) => openSyncDatabase({ withAnatomy: true }));
+  syncDatabase ??= import('./syncDatabase.mjs').then(({ openSyncDatabase }) => openSyncDatabase({ withAnatomy: true })).then(async (database) => {
+    // Friend matches need the key that the site makes from its pepper (lib/anatomy/server/site.ts)
+    const siteKey = createHmac('sha256', PEPPER).update('anatomy site').digest('hex');
+    await database.db.query(`insert into anatomy_library (path, site_key_hash) values ('anatomy/library/000000000000.json', sha256(decode($1, 'hex')))`, [siteKey]);
+    return database;
+  });
   const { rpc, has } = await syncDatabase;
   if (!has(name)) return { data: null, error: { code: 'PGRST202', message: `There is no function ${name}` } };
   const text = await new Response(req).text();
@@ -321,7 +329,7 @@ if (isMain) {
         // The Featured Case pages show the invented cases (lib/featured.ts).
         FEATURED_FIXTURES: '1',
         NEXT_PUBLIC_SYNC_ENABLED: 'true',
-        SYNC_PEPPER: 'an invented pepper for made-up data only',
+        SYNC_PEPPER: PEPPER,
         ...(!withRealGoogle && { ...GOOGLE_SETUP, FAKE_GOOGLE_URL: `http://${host}:${port}/google` }),
         ...(forPhone && { NEXT_PUBLIC_HIDE_DEV_BADGE: '1' }),
       },

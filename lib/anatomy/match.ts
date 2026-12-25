@@ -59,7 +59,7 @@ export const pointsOf = ({ game, winners, scores }: Pick<MatchState, 'game' | 'w
 export const filterText = ({ system, scan, level }: Filters) => `${system}.${scan}.${level}`;
 export function readFilters(text: string): Filters | null {
   const [system, scan, level] = text.split('.');
-  if (!(system in SYSTEM_NAMES) || !(scan === 'any' || scan in SCAN_NAMES) || !['0', '1', '2'].includes(level)) return null;
+  if (!Object.hasOwn(SYSTEM_NAMES, system) || !(scan === 'any' || Object.hasOwn(SCAN_NAMES, scan)) || !['0', '1', '2'].includes(level)) return null;
   return { system: system as SystemFilter, scan: scan as Filters['scan'], level: Number(level) as Filters['level'] };
 }
 

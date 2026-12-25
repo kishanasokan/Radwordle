@@ -1,4 +1,5 @@
 import { getConnection } from '@/lib/sync/state';
+import type { Picked } from './match';
 import type { DeviceProgress } from './saved';
 import type { Game } from './session';
 import type { Filters } from './systems';
@@ -14,6 +15,9 @@ const SETTINGS_KEY = 'radiordle_anatomy_settings';
 const SYNCED_KEY = 'radiordle_anatomy_synced';
 /** Answers that aren't in the totals of the marks yet. */
 const UNSENT_KEY = 'radiordle_anatomy_unsent';
+
+/** The answers so far in a friend's Blitz, in case the page is loaded again. */
+const MATCH_KEY = 'radiordle_anatomy_match';
 
 /** Used when the browser blocks storage, so that a visit still adds up. */
 const memory = new Map<string, unknown>();
@@ -164,7 +168,14 @@ export function saveSettings(change: Partial<Settings>) {
   write(SETTINGS_KEY, { ...read(SETTINGS_KEY), ...change });
 }
 
-/** A random code for this device's reports, made with the first one. It says nothing about the player. */
+export const savePicks = (code: string, picks: Picked[]) => write(MATCH_KEY, { code, picks });
+export function getPicks(code: string): Picked[] {
+  const saved = read(MATCH_KEY);
+  if (saved.code !== code || !Array.isArray(saved.picks)) return [];
+  return saved.picks.filter((pick): pick is Picked => Array.isArray(pick) && pick.length === 2 && pick.every((id) => typeof id === 'string'));
+}
+
+/** A random code for this device's reports and friend matches, made with the first one. It says nothing about the player. */
 export function getDeviceCode(): string {
   const { device } = read(SETTINGS_KEY);
   if (typeof device === 'string') return device;

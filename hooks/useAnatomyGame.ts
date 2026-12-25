@@ -6,8 +6,8 @@ import { noteAnswer } from '@/lib/anatomy/feedback';
 import { getProgress, type Tier } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { getPicture } from '@/lib/anatomy/pictures';
-import { choose, guess, isLost, isTyped, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startSession, type Game, type Session } from '@/lib/anatomy/session';
-import { countAnswer, getBest, getCounts, getSettings, saveBest, saveSettings } from '@/lib/anatomy/storage';
+import { choose, guess, isLost, isTyped, isUsedUp, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startMatchSession, startSession, type Game, type Session } from '@/lib/anatomy/session';
+import { countAnswer, getBest, getCounts, getPicks, getSettings, saveBest, saveSettings } from '@/lib/anatomy/storage';
 import { systemOf, type Filters } from '@/lib/anatomy/systems';
 import type { AnatomyMark, BodySystem } from '@/types/anatomy';
 
@@ -23,6 +23,8 @@ export interface GameStart {
   filters: Filters;
   /** A mark to start with, from All structures. */
   first?: AnatomyMark;
+  /** Blitz with a friend. */
+  match?: { code: string; marks: AnatomyMark[] };
 }
 
 export interface NewBadge {
@@ -37,9 +39,12 @@ export interface NewBadge {
  * @param onEnd The game is over by its own rules. Learn is ended by the player instead.
  * @param isPaused Keeps the question on screen, for as long as the player needs.
  */
-export function useAnatomyGame(library: Library, { game, filters, first }: GameStart, onEnd: (session: Session) => void, isPaused = false) {
+export function useAnatomyGame(library: Library, { game, filters, first, match }: GameStart, onEnd: (session: Session) => void, isPaused = false) {
   const { play } = useSound();
-  const [session, setSession] = useState(() => startSession(library, game, filters, getSettings().shown ?? [], first));
+  const [session, setSession] = useState(() => {
+    const shown = getSettings().shown ?? [];
+    return match ? startMatchSession(library, match.code, match.marks, filters, shown, getPicks(match.code)) : startSession(library, game, filters, shown, first);
+  });
   const [counts, setCounts] = useState(getCounts);
   /** Before this game. The new one is saved along the way, because a page can close at any time. */
   const [best] = useState(() => getBest(game, filters));
@@ -58,7 +63,7 @@ export function useAnatomyGame(library: Library, { game, filters, first }: GameS
     const newCounts = countAnswer(mark.structure, isRight);
     setCounts(newCounts);
     if (library.version) noteAnswer(mark.id, isRight);
-    if (game !== 'learn') saveBest(game, filters, scoreOf(next));
+    if (game !== 'learn' && !match) saveBest(game, filters, scoreOf(next));
     const system = systemOf(structureOf(library, mark))!;
     const tier = getProgress(library, newCounts)[system].tier;
     // Compared with the same counts less this answer, in case another tab earned it
@@ -70,7 +75,7 @@ export function useAnatomyGame(library: Library, { game, filters, first }: GameS
   const goOn = () => {
     if (!isAnswered) return;
     setNewBadge(null);
-    if (isLost(session)) onEnd(session);
+    if (isLost(session) || isUsedUp(session)) onEnd(session);
     else setSession(nextQuestion(library, session));
   };
 

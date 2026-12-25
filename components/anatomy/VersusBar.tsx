@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { X } from 'lucide-react';
+import SoundToggle from './SoundToggle';
+import styles from './anatomy.module.css';
+
+interface VersusBarProps {
+  mine: number;
+  theirs: number;
+  hasLeft: boolean;
+  isLow: boolean;
+  onLeave: () => void;
+  /** The clock, in the middle. */
+  children: ReactNode;
+}
+
+/** You against your friend: red grows over the dark side as you get ahead. */
+export default function VersusBar({ mine, theirs, hasLeft, isLow, onLeave, children }: VersusBarProps) {
+  const share = Math.max(25, Math.min(75, 50 + (mine - theirs) * 5));
+  return (
+    <header className={`${styles.bar} ${styles.versus}`}>
+      <div className={styles.lead} style={{ width: `calc(${share}% + 40px)` }} />
+      <div className={styles.versusBar}>
+        <button type="button" className={styles.plain} onClick={onLeave} aria-label="Leave the match">
+          <X size={26} strokeWidth={2.6} />
+        </button>
+        <span className={styles.player}>
+          <span>You</span>
+          <b key={mine} className={mine > 0 ? styles.pop : ''}>
+            {mine}
+          </b>
+        </span>
+        <span className={`${styles.versusClock} ${isLow ? styles.lowClock : ''}`} role="timer">
+          {children}
+        </span>
+        <span className={styles.player}>
+          <b key={theirs} className={theirs > 0 ? styles.pop : ''}>
+            {theirs}
+          </b>
+          <span role="status">{hasLeft ? 'Friend left' : 'Friend'}</span>
+        </span>
+        <SoundToggle />
+      </div>
+    </header>
+  );
+}
