@@ -320,6 +320,7 @@ __tests__/
     syncCombine.test.ts                # Combining devices: the plan's examples and each rule
     syncCombine.generated.test.ts      # The same on 1,000 made-up players: no number ever drops when a device connects
     anatomySafety.test.ts              # No Anatomy file touches players' existing data or another game's tables
+    anatomyLibrary.test.ts             # Checking, building and uploading the library, with invented scans
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
     syncServer.test.ts                 # Sync: keys, device names, reading what a device sent

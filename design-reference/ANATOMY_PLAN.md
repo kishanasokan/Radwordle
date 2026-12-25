@@ -8,7 +8,7 @@ Status (each step's pull request ticks its own box):
 
 - [x] A01 Plan and player-data guard
 - [ ] A02 Database tables
-- [ ] A03 Library file, check and upload commands
+- [x] A03 Library file, check and upload commands
 - [ ] A04 Red and white look, Mode button
 - [ ] A05 Highlight layer
 - [ ] A06 Typed answers and question order
@@ -92,13 +92,21 @@ There is one database, and the live game uses it. This is how `FEATURED_PLAN.md`
 Vercel previews may use the live database, so nobody plays on one. `pnpm dev:fake` and `pnpm dev:phone` play on made-up data.
 
 ### 2.6 The images, step by step
-The commands follow `FEATURED_PLAN.md` §5 and share its processing code (`scripts/featured/processImages.ts`):
+The commands follow `FEATURED_PLAN.md` §5 and share its processing code. The files are in a folder outside the repo, named by `ANATOMY_DATA_DIR` in `.env.local`: `names.json`, and `library/<scan>/` with `marks.json` and the images.
 
-1. `check` reads everything, changes nothing, and lists exactly what is missing. Incomplete scans are refused.
-2. `upload` crops with one box for the whole scan, resizes, saves WebP, and puts the marks through the same steps.
-3. It sends only new names, with `If-None-Match: *`, so Cloudflare itself refuses to replace a file. A changed scan gets a new version.
-4. It fetches files back from `images.radiordle.org` before anything points to them. The library file goes up last, so a stopped upload never leaves a broken question.
-5. It is safe to stop and run again. Without `--live` it uses local settings, and `--live` asks for a typed yes.
+| Command | Does |
+| --- | --- |
+| `pnpm anatomy:check` | Reads everything, changes nothing, and lists exactly what is missing |
+| `pnpm anatomy:build` | Builds the library into `built/` in that folder, to play it on this computer |
+| `pnpm anatomy:upload` | Adds the new files to Cloudflare. `--live` uses the live settings |
+
+`--drafts` makes the first two take marks that nobody has approved yet. The upload never does.
+
+1. One incomplete scan or mark stops the build. Nothing is left out silently.
+2. Each scan is cropped with one box, resized and saved as WebP, and its marks go through the same steps.
+3. A folder’s and a file’s name comes from its contents. An unchanged scan keeps its files, and a changed one gets new names.
+4. Only new names are sent, with `If-None-Match: *`, so Cloudflare itself refuses to replace a file. The commands can’t list or add anything outside `anatomy/`.
+5. Files are fetched back from `images.radiordle.org` before the library file goes up, last. So a stopped upload never leaves a broken question, and running it again continues it.
 6. A new library stays unused until the one row in `anatomy_library` names it. Going back is naming the one before.
 
 ## 3. The game
@@ -237,7 +245,7 @@ The scan and its highlight are separate files. That lets the player turn the hig
 - **Images** use the Featured Case settings: black borders cropped, stacks at 768 px, single images at 1600 px, saved as WebP. A CT or MRI question only has the images that show the structure plus 5 on each side, and never more than 30. Longer structures keep the 30 around the marked image. Questions from the same scan share image files, and images no question uses are never uploaded.
 - **Outlines** are shapes for each image in the stack, stored as points in the final picture’s own pixels. In the mockups, a typical outline file was about 0.6 KB compressed, and the largest, the liver, was 12 KB.
 - **Arrows** are a tip, a direction and an image number, for structures too small or uncertain to outline.
-- **Files** go in a new `anatomy/` folder in Cloudflare. Names are random codes, so they never give the answer away. Nothing is overwritten: a changed file gets a new version.
+- **Files** go in a new `anatomy/` folder in Cloudflare. Names are random codes, so they never give the answer away. Nothing is overwritten: a changed file gets a new name.
 
 **Keeping highlights in the right place.** Marks are made on the untouched images. The upload then applies the same crop, resize and image selection to the scan and its marks in one step. It draws each finished outline again and compares it with the original. Less than 98% overlap stops the upload. Very small structures are checked by distance instead, at most 2 px.
 
