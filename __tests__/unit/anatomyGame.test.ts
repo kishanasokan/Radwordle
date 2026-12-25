@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { getProgress, goalsOf } from '@/lib/anatomy/badges'
 import { canPlay, countStructures, findMarks, prepareLibrary, structureOf } from '@/lib/anatomy/library'
 import { drawMark, makeChoices } from '@/lib/anatomy/questions'
 import { choose, guess, isLost, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startSession, type Session } from '@/lib/anatomy/session'
-import { systemOf, type Filters } from '@/lib/anatomy/systems'
+import { BODY_SYSTEMS, systemOf, type Filters } from '@/lib/anatomy/systems'
 import { inventedLibrary } from '../fixtures/anatomy/inventedLibrary'
 
 /** Which question comes next, and the three games (ANATOMY_PLAN.md §3). */
@@ -214,5 +215,36 @@ describe('a game', () => {
     let session = startSession(tiny, 'learn', EVERYTHING, [])
     for (let i = 0; i < 5; i++) session = nextQuestion(tiny, guess(tiny, session, 'liver'))
     expect(session.mark.structure).toBe('liver')
+  })
+})
+
+describe('badges', () => {
+  it('goals are the planned ones, and go down with fewer marks', () => {
+    expect(goalsOf('neuro', 180)).toEqual([50, 300, 1000])
+    expect(goalsOf('neuro', 400)).toEqual([50, 300, 1000])
+    // The plan's example: GU at 19 marks would be gold at about 110
+    expect(goalsOf('gu', 19)).toEqual([5, 35, 105])
+  })
+
+  it('progress is always the sum of the counts, each structure in one body system', () => {
+    const random = seeded(9)
+    for (let i = 0; i < 50; i++) {
+      const counts = Object.fromEntries(
+        inventedLibrary.structures.map(({ id }): [string, [number, number]] => [id, [50, Math.floor(random() * 50)]])
+      )
+      const progress = getProgress(library, counts)
+      const total = BODY_SYSTEMS.reduce((sum, system) => sum + progress[system].right, 0)
+      const answers = inventedLibrary.structures.filter(({ groups }) => groups)
+      expect(total).toBe(answers.reduce((sum, { id }) => sum + counts[id][1], 0))
+    }
+  })
+
+  it('a badge comes with the last right answer it takes, and the next goal follows', () => {
+    const at = (right: number) => getProgress(library, { kidney: [right, right] }).gu
+    const [bronze, silver, gold] = goalsOf('gu', 2)
+    expect(at(bronze - 1)).toMatchObject({ tier: 0, next: { tier: 1, goal: bronze } })
+    expect(at(bronze).tier).toBeGreaterThanOrEqual(1)
+    expect(silver).toBeLessThanOrEqual(gold)
+    expect(at(gold)).toMatchObject({ tier: 3, next: null, right: gold })
   })
 })

@@ -22,8 +22,13 @@ export function prepareLibrary({ structures, scans, marks }: AnatomyLibrary, bas
   };
 }
 
-/** @param path the library's name in the storage, such as `anatomy/library/abc.json` */
-export async function loadLibrary(base: string, path: string): Promise<Library> {
+export interface LibrarySource {
+  base: string;
+  /** The library's name in the storage, such as `anatomy/library/abc.json`. */
+  path: string;
+}
+
+export async function loadLibrary({ base, path }: LibrarySource): Promise<Library> {
   const response = await fetch(`${base}/${path}`);
   if (!response.ok) throw new Error(`The library couldn't be loaded: ${response.status}`);
   return prepareLibrary(await response.json(), base);

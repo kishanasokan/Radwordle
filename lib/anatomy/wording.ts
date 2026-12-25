@@ -17,3 +17,6 @@ export const inSentence = (name: string) => (PEOPLE.test(name) ? name : name.rep
 
 /** @param name the structure on screen */
 export const wrongText = (name: string, { said }: Answered) => `${said ? `Not ${inSentence(said)}. ` : ''}It’s the ${inSentence(name)}.`;
+
+/** On the last line of a shared result. */
+export const SHARE_ADDRESS = 'radiordle.org/anatomy';

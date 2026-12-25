@@ -2,8 +2,8 @@ import type { AnatomyHighlight, AnatomyMark, AnatomyScan } from '@/types/anatomy
 import { SliceLoader } from '../sliceLoader';
 
 /** Where a scan's files are, in the image storage or on this computer. */
-const imageUrl = (base: string, { folder }: AnatomyScan, image: number) => `${base}/${folder}/${String(image).padStart(4, '0')}.webp`;
-const highlightUrl = (base: string, { folder }: AnatomyScan, { file }: AnatomyMark) => `${base}/${folder}/${file}.json`;
+export const imageUrl = (base: string, { folder }: AnatomyScan, image: number) => `${base}/${folder}/${String(image).padStart(4, '0')}.webp`;
+export const highlightUrl = (base: string, { folder }: AnatomyScan, { file }: AnatomyMark) => `${base}/${folder}/${file}.json`;
 
 /** What one question shows: its images, counted from 0 at the first one a player can see, and its highlight. */
 export interface Picture {
@@ -69,6 +69,3 @@ export function getPicture(base: string, scan: AnatomyScan, mark: AnatomyMark): 
   for (const id of [...pictures.keys()].slice(0, -KEPT)) pictures.delete(id);
   return picture;
 }
-
-/** Downloads a question ahead of time. Returns a function that pauses it. */
-export const preloadPicture = (base: string, scan: AnatomyScan, mark: AnatomyMark) => getPicture(base, scan, mark).loader.start();

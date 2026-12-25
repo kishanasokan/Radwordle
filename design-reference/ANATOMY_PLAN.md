@@ -12,7 +12,7 @@ Status (each step's pull request ticks its own box):
 - [x] A04 Red and white look, Mode button
 - [x] A05 Highlight layer
 - [x] A06 Typed answers and question order
-- [ ] A07 Learn
+- [x] A07 Learn
 - [ ] A08 Menu, filters, All structures, badges
 - [ ] A09 Streak
 - [ ] A10 Blitz
