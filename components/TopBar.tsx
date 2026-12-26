@@ -28,8 +28,10 @@ import SoundButton from './ui/SoundButton';
 interface TopBarProps {
   onStats: () => void;
   onFeedback: () => void;
-  /** The button on the far right: Featured Case on the daily (useFeaturedLink), Daily puzzle on the Featured Case. */
+  /** The button on the far right of the Featured Case: Daily puzzle. */
   action?: ActionProps;
+  /** The Mode button, which has that place on the daily. */
+  mode?: ReactNode;
   /** Lower on phones, for the Featured Case. */
   compact?: boolean;
 }
@@ -118,7 +120,7 @@ function Action({ label, shortLabel, dot, compact, ...rest }: ActionProps & { co
   );
 }
 
-export default function TopBar({ onStats, onFeedback, action, compact }: TopBarProps) {
+export default function TopBar({ onStats, onFeedback, action, mode, compact }: TopBarProps) {
   // The server can't know whether this device is synced, so either button comes a moment after the page
   const connection = useConnection();
   // Without sync there is no such page
@@ -219,6 +221,7 @@ export default function TopBar({ onStats, onFeedback, action, compact }: TopBarP
             </IconButton>
           </div>
           {action && <Action {...action} compact={compact} />}
+          {mode}
         </>
       }
     />
