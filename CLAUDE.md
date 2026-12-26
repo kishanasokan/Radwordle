@@ -240,7 +240,7 @@ When a game ends (win or loss), `GameClient.tsx` calls `submitGameResult()` with
 
 ### Global Stats Functions (`lib/supabase.ts`)
 
-- `getGlobalStats()` - Fetches overall stats and guess distribution from views
+- `getGlobalStats()` - Fetches the overall guess distribution. Doesn't use `game_stats_overall`, which often passes the 3 second request limit
 - `calculatePercentileBeat()` - Compares user's avg guesses to global distribution, returns percentage of players beaten
 
 ### StatsModal "How You Compare" Section
@@ -343,6 +343,7 @@ __tests__/
     anatomySync.test.ts               # Learn Anatomy in Save progress, from the page's code to a real Postgres
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
+    featuredActivity.test.ts          # Kishan's private views of Featured Case players: counts, Eastern days, no key can read them
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
     syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock, cleared by Safari
     syncDevice.generated.test.ts      # Made-up players with the site's own code on each device: every game counts once
