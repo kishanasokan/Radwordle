@@ -1,5 +1,5 @@
 import type { AnatomyMark, AnatomySet } from '@/types/anatomy';
-import type { Judgement } from './judge';
+import type { Hint } from './judge';
 import type { Picked } from './match';
 import { findMarks, type Library } from './library';
 import { drawMark, makeChoices, seededRandom, showMark } from './questions';
@@ -23,9 +23,6 @@ export interface Answered {
   /** Blitz: the structure picked. */
   picked?: string;
 }
-
-/** Why a guess was yellow. */
-export type Hint = NonNullable<Judgement['why']>;
 
 export interface Session {
   game: Game;
@@ -151,9 +148,9 @@ function answer(session: Session, answered: Answered): Session {
 export function guess(library: Library, session: Session, typed: string): Session {
   if (session.isAnswered) return session;
   const { mark, closeGuesses } = session;
-  const { result, why, matched } = library.judge(mark.structure, typed);
+  const { result, hint, matched } = library.judge(mark.structure, typed);
   if (result === 'empty') return session;
-  if (result === 'close') return { ...session, hint: why!, closeGuesses: closeGuesses + 1 };
+  if (result === 'close') return { ...session, hint: hint!, closeGuesses: closeGuesses + 1 };
   if (result === 'right') return answer(session, { mark, result: closeGuesses > 0 ? 'close' : 'right' });
   return answer(session, { mark, result: 'wrong', said: matched ?? typed.trim() });
 }

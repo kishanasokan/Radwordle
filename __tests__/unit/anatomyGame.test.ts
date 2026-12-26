@@ -4,6 +4,7 @@ import { canPlay, countStructures, findMarks, prepareLibrary, structureOf } from
 import { drawMark, makeChoices } from '@/lib/anatomy/questions'
 import { choose, guess, isLost, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startSession, type Session } from '@/lib/anatomy/session'
 import { BODY_SYSTEMS, systemOf, type Filters } from '@/lib/anatomy/systems'
+import type { AnatomyStructure } from '@/types/anatomy'
 import { inventedLibrary } from '../fixtures/anatomy/inventedLibrary'
 
 /** Which question comes next, and the three games (ANATOMY_PLAN.md §3). */
@@ -110,6 +111,20 @@ describe('Blitz’s choices', () => {
     }
   })
 
+  it('others of the same group are good wrong ones, and what could be right too is not', () => {
+    const bones = pool.filter((mark) => mark.scan === 'inventxr')
+    const femoralHead = bones.find((mark) => mark.structure === 'femoral-head')!
+    const offered = (close: AnatomyStructure['close']) => {
+      const structures = inventedLibrary.structures.map((entry) => (entry.id === 'femoral-head' ? { ...entry, close } : entry.id === 'femur' ? { ...entry, close: [] } : entry))
+      const own = prepareLibrary({ ...inventedLibrary, structures }, { base: '', path: '' })
+      return new Set(Array.from({ length: 40 }, (_, i) => makeChoices(own, femoralHead, bones, seeded(i + 1))).flat())
+    }
+    for (const hint of ['group', 'sibling'] as const) expect(offered([['femur', 'near', hint]])).toContain('femur')
+    for (const hint of ['place', 'like', undefined] as const) expect(offered([['femur', 'near', hint]])).not.toContain('femur')
+    expect(offered([['femur', 'broad', 'group']])).not.toContain('femur')
+    expect(offered([['femur', 'part', 'part']])).not.toContain('femur')
+  })
+
   it('the right one is in every place', () => {
     const places = Array.from({ length: 60 }, (_, i) => makeChoices(library, pool[0], pool, seeded(i + 1)).indexOf(pool[0].structure))
     expect(new Set(places)).toEqual(new Set([0, 1, 2, 3]))
@@ -133,7 +148,7 @@ describe('a game', () => {
   it('Learn: yellow keeps the question open, and then right counts', () => {
     let session = startSession(library, 'learn', EVERYTHING, [], pool.find((mark) => mark.structure === 'putamen'))
     session = guess(library, session, 'caudate')
-    expect(session).toMatchObject({ hint: 'near', closeGuesses: 1, isAnswered: false, log: [] })
+    expect(session).toMatchObject({ hint: 'place', closeGuesses: 1, isAnswered: false, log: [] })
     session = guess(library, session, '')
     expect(session.closeGuesses).toBe(1)
     session = guess(library, session, 'putamen')

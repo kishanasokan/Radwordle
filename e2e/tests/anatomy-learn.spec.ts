@@ -75,7 +75,7 @@ test('a close answer stays in the box, says what to fix, and turns the square ye
   const typed = close[0][0].replaceAll('-', ' ');
   await box(page).fill(typed);
   await box(page).press('Enter');
-  await expect(status(page)).toHaveText({ broad: 'So close! Be more specific.', part: 'Close! Think bigger.', near: 'Close, but not quite.' }[close[0][1]]);
+  await expect(status(page)).toHaveText({ broad: 'Too broad. The answer is one part of that.', part: 'Too narrow. Name the larger structure it belongs to.', near: 'Nearby, but not that one.' }[close[0][1]]);
   await expect(box(page)).toHaveValue(typed);
   // The text is selected, so typing replaces it
   await page.keyboard.type(name);

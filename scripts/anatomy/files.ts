@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import type { Level, ScanType, StructureGroup } from '@/types/anatomy';
+import type { CloseHint, Level, ScanType, StructureGroup } from '@/types/anatomy';
 import { PuzzleFileError } from '../featured/loadPuzzles';
 
 /**
@@ -15,6 +15,8 @@ import { PuzzleFileError } from '../featured/loadPuzzles';
 
 const text = z.string().trim().min(1);
 
+const CLOSE_HINTS = ['area', 'whole', 'branch', 'group', 'kind', 'part', 'general', 'sibling', 'place', 'like'] as const satisfies CloseHint[];
+
 const nameSchema = z.object({
   id: text,
   name: text,
@@ -27,7 +29,7 @@ const nameSchema = z.object({
   spelling_variants: z.array(text),
   learn_more: z.string().regex(/^https:\/\/radiopaedia\.org\/(articles|cases)\/[\w-]/, 'must be a case or an article on radiopaedia.org').optional(),
   learn_more_kind: z.string().optional(),
-  close: z.array(z.object({ id: text, why: z.enum(['too broad', 'part of it', 'near']) })),
+  close: z.array(z.object({ id: text, why: z.enum(['too broad', 'part of it', 'near']), hint: z.enum(CLOSE_HINTS).optional() })),
 });
 
 const setSchema = z.object({ id: text, name: text, body_system: z.string(), structures: z.array(text).min(1) });

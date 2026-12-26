@@ -79,16 +79,16 @@ const SCANS = [
 const idOf = (name: string) => name.toLowerCase().replaceAll(' ', '-')
 
 const EXTRA: Record<string, Partial<AnatomyName>> = {
-  'inferior-vena-cava': { also: ['IVC', 'cava'], close: [['abdominal-aorta', 'near']] },
-  'abdominal-aorta': { close: [['aorta', 'broad'], ['inferior-vena-cava', 'near'], ['celiac-trunk', 'part']] },
-  'caudate-lobe': { close: [['liver', 'broad']] },
-  liver: { close: [['caudate-lobe', 'part'], ['gallbladder', 'near']] },
-  putamen: { close: [['caudate-nucleus', 'near'], ['basal-ganglia', 'broad']] },
-  'caudate-nucleus': { also: ['caudate'], close: [['putamen', 'near'], ['basal-ganglia', 'broad']] },
-  'femoral-head': { also: ['head of the femur'], close: [['femur', 'broad'], ['acetabulum', 'near']] },
-  femur: { also: ['thigh bone'], close: [['femoral-head', 'part'], ['greater-trochanter', 'part']] },
+  'inferior-vena-cava': { also: ['IVC', 'cava'], close: [['abdominal-aorta', 'near', 'place']] },
+  'abdominal-aorta': { close: [['aorta', 'broad', 'whole'], ['inferior-vena-cava', 'near', 'place'], ['celiac-trunk', 'part', 'part']] },
+  'caudate-lobe': { close: [['liver', 'broad', 'whole']] },
+  liver: { close: [['caudate-lobe', 'part', 'part'], ['gallbladder', 'near', 'place']] },
+  putamen: { close: [['caudate-nucleus', 'near', 'place'], ['basal-ganglia', 'broad', 'whole']] },
+  'caudate-nucleus': { also: ['caudate'], close: [['putamen', 'near', 'place'], ['basal-ganglia', 'broad', 'whole']] },
+  'femoral-head': { also: ['head of the femur'], close: [['femur', 'broad', 'whole'], ['acetabulum', 'near', 'place']] },
+  femur: { also: ['thigh bone'], close: [['femoral-head', 'part', 'part'], ['greater-trochanter', 'part', 'part']] },
   'psoas-major': { also: ['psoas', 'iliopsoas'] },
-  'spinal-canal': { also: ['vertebral canal'], close: [['vertebral-body', 'near']] },
+  'spinal-canal': { also: ['vertebral canal'], close: [['vertebral-body', 'near', 'place']] },
 }
 
 const structure = ([name, group, level]: Shape): AnatomyStructure => {

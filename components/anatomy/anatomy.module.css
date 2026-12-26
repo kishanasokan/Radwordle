@@ -473,6 +473,12 @@
 .feedback > span {
   flex: 1;
 }
+/* Two lines fit without moving the box below */
+.feedback[data-state='close'] {
+  padding-block: 5px;
+  font-size: 17px;
+  line-height: 1.2;
+}
 .feedback[data-state='right'] {
   background: #407763;
   color: #fff;
@@ -1388,6 +1394,9 @@
   }
   .feedback {
     font-size: 17px;
+  }
+  .feedback[data-state='close'] {
+    font-size: 16px;
   }
   .stage[data-game='blitz'] {
     width: 100%;

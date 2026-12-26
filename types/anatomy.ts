@@ -14,6 +14,13 @@ export type Level = 0 | 1 | 2;
 /** Why a guess is close: it is wider than the answer, a piece of it, or a neighbour or look-alike. */
 export type CloseReason = 'broad' | 'part' | 'near';
 
+/**
+ * Says it more exactly, for the yellow message. Too broad: the region it is in, the whole it is part of, the vessel
+ * it branches from, its group, or its kind. Too narrow: a piece of it, or a name that is too exact. Near: of the same
+ * group, another part of the same structure, close by, or a look-alike.
+ */
+export type CloseHint = 'area' | 'whole' | 'branch' | 'group' | 'kind' | 'part' | 'general' | 'sibling' | 'place' | 'like';
+
 /** A name a player can type. */
 export interface AnatomyName {
   id: string;
@@ -22,7 +29,7 @@ export interface AnatomyName {
   also: string[];
   /** Left and right are different structures, such as the gastric arteries. Otherwise the side is ignored. */
   sided?: boolean;
-  close: [id: string, why: CloseReason][];
+  close: [id: string, why: CloseReason, hint?: CloseHint][];
 }
 
 /** A name in the library. Without `groups` it is only something to type, such as "Ventricle", and never an answer. */

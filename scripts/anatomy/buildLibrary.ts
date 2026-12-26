@@ -14,7 +14,7 @@ export const toStructure = (entry: NameEntry): AnatomyStructure => ({
   name: entry.name,
   also: [...entry.also_correct, ...entry.spelling_variants],
   ...(entry.left_right_matters && { sided: true }),
-  close: entry.close.map(({ id, why }) => [id, WHY[why]]),
+  close: entry.close.map(({ id, why, hint }) => (hint ? [id, WHY[why], hint] : [id, WHY[why]])),
   ...(!entry.guess_only && { groups: groupsOf(entry), level: levelOf(entry) }),
   ...(entry.learn_more && { learnMore: entry.learn_more }),
   ...(entry.learn_more && entry.learn_more_kind && WIDER_PAGES.includes(entry.learn_more_kind) && { learnMoreIsWider: true }),

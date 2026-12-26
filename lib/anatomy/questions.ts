@@ -1,4 +1,4 @@
-import type { AnatomyMark } from '@/types/anatomy';
+import type { AnatomyMark, AnatomyStructure } from '@/types/anatomy';
 import { structureOf, type Library } from './library';
 import { systemOf } from './systems';
 
@@ -77,9 +77,19 @@ export function drawMatch(pool: AnatomyMark[], count: number, shown: string[], r
 }
 
 /**
+ * Another one of the same group, or another part of the same structure, is a good wrong choice: only one of them is
+ * at the arrow. Something wider, a piece of it, a neighbor or a look-alike could be right too.
+ */
+function isClearlyWrong(library: Library, answer: AnatomyStructure, other: AnatomyStructure): boolean {
+  const listed = [...answer.close.filter(([id]) => id === other.id), ...other.close.filter(([id]) => id === answer.id)];
+  if (listed.length > 0) return listed.every(([, why, hint]) => why === 'near' && (hint === 'group' || hint === 'sibling'));
+  return library.judge(answer.id, other.name).result === 'wrong';
+}
+
+/**
  * Blitz's four choices, as structure ids in random order. The wrong ones come from the same scan type. Those
  * from the same scan come first, because a name from another part of the body is easy to rule out. A name that
- * would also be right or close is never one of them.
+ * could be argued for is never one of them.
  */
 export function makeChoices(library: Library, mark: AnatomyMark, pool: AnatomyMark[], random = Math.random): string[] {
   const answer = structureOf(library, mark);
@@ -105,9 +115,7 @@ export function makeChoices(library: Library, mark: AnatomyMark, pool: AnatomyMa
       if (wrong.length === 3) return shuffle([answer.id, ...wrong], random);
       if (refused.has(structure)) continue;
       refused.add(structure);
-      const { name, close } = library.structures.get(structure)!;
-      const isClose = close.some(([id]) => id === answer.id) || library.judge(answer.id, name).result !== 'wrong';
-      if (!isClose) wrong.push(structure);
+      if (isClearlyWrong(library, answer, library.structures.get(structure)!)) wrong.push(structure);
     }
   }
   return shuffle([answer.id, ...wrong], random);

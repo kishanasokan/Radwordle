@@ -3,7 +3,7 @@ import type { AnatomyStructure } from '@/types/anatomy';
 
 /**
  * Types every name as an answer. Each one must be right for its own structure, and each name on a close list
- * must be yellow. Returns what a player would get wrongly.
+ * must be yellow, unless the structure has that name too. Returns what a player would get wrongly.
  */
 export function checkNames(structures: AnatomyStructure[]): string[] {
   const judge = makeJudge(structures);
@@ -17,6 +17,8 @@ export function checkNames(structures: AnatomyStructure[]): string[] {
     }
     for (const [other] of close) {
       const typed = byId.get(other)!.name;
+      // "Eye" is a name of the globe and of a region. Then it is right
+      if ([name, ...also].some((own) => own.toLowerCase() === typed.toLowerCase())) continue;
       const { result } = judge(id, typed);
       if (result !== 'close') problems.push(`${name}: typing "${typed}" is ${result}, and must be close`);
     }

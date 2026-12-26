@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeJudge } from '@/lib/anatomy/judge'
-import { inSentence, wrongText } from '@/lib/anatomy/wording'
+import { HINTS, inSentence, wrongText } from '@/lib/anatomy/wording'
 import { checkNames } from '@/scripts/anatomy/checkNames'
 import type { AnatomyStructure } from '@/types/anatomy'
 import { inventedLibrary } from '../fixtures/anatomy/inventedLibrary'
@@ -95,6 +95,46 @@ describe('typed answers', () => {
 
   it.each(['', '   ', '?!'])('"%s" is no guess', (typed) => expect(result('spleen', typed)).toBe('empty'))
 
+  it.each([
+    ['scaphoid', 'wrist', 'area'],
+    ['scaphoid', 'carpal bones', 'group'],
+    ['scaphoid', 'bone', 'kind'],
+    ['femoral-neck', 'femur', 'whole'],
+    ['superior-mesenteric-artery', 'aorta', 'branch'],
+    ['superior-mesenteric-artery', 'mesenteric artery', 'unfinished'],
+    ['femur', 'femoral neck', 'part'],
+    ['quadriceps-femoris', 'rectus femoris', 'general'],
+    ['scaphoid', 'lunate', 'cousin'],
+    ['femoral-neck', 'greater trochanter', 'sibling'],
+    ['scaphoid', 'radial styloid', 'place'],
+    ['superior-mesenteric-artery', 'inferior mesenteric artery', 'position'],
+    ['adductor-longus', 'adductor brevis', 'size'],
+    ['l4-vertebra', 'L3', 'number'],
+    ['femoral-neck', 'surgical neck of the humerus', 'like'],
+    ['ileum', 'ilium', 'spelling'],
+  ] as const)('%s: "%s" gets the message for %s', (id, typed, hint) => {
+    const real = [
+      add('wrist'), add('carpal-bones'), add('bone'), add('lunate'), add('radial-styloid'), add('aorta'), add('rectus-femoris'), add('greater-trochanter'),
+      add('scaphoid', [], [['wrist', 'broad', 'area'], ['carpal-bones', 'broad', 'group'], ['bone', 'broad', 'kind'], ['lunate', 'near', 'group'], ['radial-styloid', 'near', 'place']]),
+      add('femur', [], [['femoral-neck', 'part', 'part']]),
+      add('femoral-neck', [], [['femur', 'broad', 'whole'], ['greater-trochanter', 'near', 'sibling'], ['surgical-neck-of-the-humerus', 'near', 'like']]),
+      add('surgical-neck-of-the-humerus'),
+      add('superior-mesenteric-artery', [], [['aorta', 'broad', 'branch'], ['inferior-mesenteric-artery', 'near', 'group']]),
+      add('inferior-mesenteric-artery'),
+      add('quadriceps-femoris', [], [['rectus-femoris', 'part', 'general']]),
+      add('adductor-longus', [], [['adductor-brevis', 'near', 'group']]), add('adductor-brevis'),
+      add('l4-vertebra', ['L4'], [['l3-vertebra', 'near', 'group']]), add('l3-vertebra', ['L3']),
+      add('ileum'), add('ilium'),
+    ]
+    expect(makeJudge(real)(id, typed)).toMatchObject({ result: 'close', hint })
+  })
+
+  it('reads numbers with a spelling mistake', () => {
+    const own = makeJudge([add('fifth-metatarsal'), add('fourth-metatarsal')])
+    expect(own('fifth-metatarsal', 'fith metatarsal').result).toBe('right')
+    expect(own('fourth-metatarsal', 'fith metatarsal').result).not.toBe('right')
+  })
+
   it('opposite beginnings are no typing slips', () => {
     const ducts = ['Intrahepatic bile duct', 'Extrahepatic bile duct'].map((name) => ({ id: name.slice(0, 5), name, also: [], close: [] }))
     const own = makeJudge(ducts)
@@ -120,6 +160,13 @@ describe('typed answers', () => {
 })
 
 describe('what a player reads', () => {
+  it('a yellow message says if the answer was too broad, too narrow or nearby', () => {
+    const start = (hint: keyof typeof HINTS) => HINTS[hint].split('.')[0]
+    expect((['area', 'whole', 'branch', 'group', 'kind'] as const).map(start)).toEqual(Array(5).fill('Too broad'))
+    expect((['part', 'general'] as const).map(start)).toEqual(Array(2).fill('Too narrow'))
+    expect(start('place')).toContain('Nearby')
+  })
+
   it('writes names as part of a sentence', () => {
     expect(['Caudate lobe', 'Achilles tendon', 'C5 vertebra', 'IVC'].map(inSentence)).toEqual(['caudate lobe', 'Achilles tendon', 'C5 vertebra', 'IVC'])
     const mark = inventedLibrary.marks[0]

@@ -139,11 +139,11 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
     focusInput();
     if (!isPlaying || clock.left === 0 || claimed === round) return;
     const ms = Date.now() - (seen.current?.round === round ? seen.current.at : startsAt);
-    const { result, why, matched } = library.judge(mark.structure, text);
+    const { result, hint: reason, matched } = library.judge(mark.structure, text);
     if (result === 'empty') return;
     if (result !== 'right') {
       play('close');
-      setHint({ round, says: result === 'close' ? HINTS[why!] : `Not ${inSentence(matched ?? text.trim())}. Keep trying!`, count: (hint?.count ?? 0) + 1 });
+      setHint({ round, says: result === 'close' ? HINTS[reason!] : `Not ${inSentence(matched ?? text.trim())}. Keep trying!`, count: (hint?.count ?? 0) + 1 });
       input.current?.select();
       return;
     }

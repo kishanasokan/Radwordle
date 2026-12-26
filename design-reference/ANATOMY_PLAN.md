@@ -22,6 +22,7 @@ Status (each step's pull request ticks its own box):
 - [ ] A13 Friend matches, screens: built and tested with two browsers. Kishan tries it on two real phones
 - [ ] A14 Privacy page: wording written, Kishan approves it. Friend matches were added with A13. The date is set again on the day it goes live, and `/anatomy` goes into the sitemap then (A16)
 - [ ] A17 Kishan’s feedback: arrow first, smooth highlight, Learn more, and sets
+- [ ] A18 More close answers, and yellow messages that say too broad, too narrow or nearby
 - [ ] A15 Load the approved marks (Kishan approves)
 - [ ] A16 Real devices, then open (Kishan merges)
 
@@ -144,11 +145,11 @@ Tapping a single name in All structures starts Learn with that structure.
 The player types, presses Enter and sees the result at once. The check runs on the device against the names list, about 78 KB today, loaded once, so guesses cost nothing on the server. The daily game’s answer check stays as it is.
 
 - **Right:** the main name, another name or shorthand such as IVC, or either of them with a spelling mistake. Longer words allow more mistakes. In a tie, the player gets it.
-- **Yellow:** too broad (“Aorta” for abdominal aorta), too small, a near neighbor (caudate for putamen), partly right, or badly spelled but recognizable. It says what to fix, such as “So close! Be more specific.” The text stays in the box, and the player can try as often as they like.
+- **Yellow:** the message says which way to go. Too broad: the right region, whole, vessel, group or kind (“Wrist” or “Carpal bones” for the scaphoid), or part of the name is missing. Too narrow: a piece of the structure or a name that is too exact. Nearby: another one of the same group, another part of the same structure, a neighbor or a look-alike. Almost: only the position word, the size word, the number or the spelling is off. It never names the answer. The text stays in the box, and the player can try as often as they like.
 - **Wrong:** clearly another structure, or nothing like the answer.
 - **Look-alike names stay apart.** Ileum and ilium are one letter apart but different structures, so one for the other is yellow, not right.
 - **Left and right** are ignored, unless they are different structures, such as the left and right gastric arteries.
-- **Blitz’s four choices** come from the same scan type and nearby anatomy. A name that would also be correct, or close, is never offered as a wrong choice.
+- **Blitz’s four choices** come from the same scan type and nearby anatomy. Another one of the same group, or another part of the same structure, is a good wrong choice. A name that could be right too is never offered: something wider, a piece of the answer, a close neighbor or a look-alike.
 
 Krillion shows the risk of being too forgiving: players typed “James” into every question and its autocorrect [turned it into good answers](https://www.dexerto.com/twitch/krillion-creator-considers-scrapping-autocorrect-as-ludwig-gets-best-score-blindfolded-3431914/). Here a guess only counts as right if it fits the structure on screen, so that trick gets nothing.
 
@@ -386,6 +387,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A13 | Friend matches: screens | Two real phones finish a Battle and a Blitz | High |
 | A14 | Privacy page: counts, totals, matches and reports | Kishan approves the wording | High |
 | A17 | Arrow first, smooth highlight, Learn more, and sets | The arrow never hides the structure, and a set stays on one scan while it scrolls on | High |
+| A18 | More close answers with exact messages | Every name on a close list gets the right message, the same as in the matcher the list was made with | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

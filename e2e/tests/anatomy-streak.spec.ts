@@ -38,8 +38,9 @@ test('a run ends at the first wrong answer, and the best is kept for these filte
   await expect(page.getByRole('button', { name: 'Streak Keep it going Best 0' })).toBeVisible();
 });
 
-test('yellow never ends a run, however often', async ({ page }) => {
+for (const width of [360, 1366]) test(`yellow never ends a run, however often, at ${width}px`, async ({ page }) => {
   test.slow();
+  await page.setViewportSize({ width, height: 768 });
   await openAnatomy(page);
   await startGame(page, 'Streak');
   let score = 0;
@@ -47,10 +48,13 @@ test('yellow never ends a run, however often', async ({ page }) => {
   // Every structure with a close list gets each of its close names first
   while (closeOnes < 5) {
     const { close } = await structureOnScreen(page);
-    for (const [id] of close) {
+    const { y } = (await box(page).boundingBox())!;
+    for (const [id, why] of close) {
       await box(page).fill(inventedLibrary.structures.find((structure) => structure.id === id)!.name);
       await box(page).press('Enter');
-      await expect(page.getByRole('status').getByText(/close/i)).toBeVisible();
+      await expect(page.getByRole('status').getByText({ broad: /^Too broad/, part: /^Too narrow/, near: /^(Nearby|Almost|Close)/ }[why])).toBeVisible();
+      // The message has room, so nothing below it moves
+      expect(Math.abs((await box(page).boundingBox())!.y - y)).toBeLessThan(1);
       closeOnes++;
     }
     await answerRight(page);

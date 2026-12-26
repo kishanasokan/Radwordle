@@ -1,4 +1,7 @@
-import type { AnatomyName, CloseReason } from '@/types/anatomy';
+import type { AnatomyName, CloseHint, CloseReason } from '@/types/anatomy';
+
+/** What a yellow message is about. `cousin` is another one of the same group. The words are in `wording.ts`. */
+export type Hint = CloseHint | 'unfinished' | 'cousin' | 'position' | 'size' | 'number' | 'partial' | 'spelling';
 
 /**
  * Judges a typed answer against the structure on screen (ANATOMY_PLAN.md §3, Answer rules). It runs the same
@@ -7,8 +10,10 @@ import type { AnatomyName, CloseReason } from '@/types/anatomy';
 export interface Judgement {
   /** Close gives another try. Empty is a guess without a single letter or number. */
   result: 'right' | 'close' | 'wrong' | 'empty';
-  /** Only with close: what to fix. */
+  /** Only with close: why. */
   why?: CloseReason | 'spelling' | 'partial';
+  /** Only with close: what to tell the player. It never gives the answer away. */
+  hint?: Hint;
   /** The name the guess was read as. */
   matched?: string;
 }
@@ -26,6 +31,7 @@ interface Entry {
   name: string;
   sided: boolean;
   close: Map<string, CloseReason>;
+  hint: Map<string, CloseHint | undefined>;
   names: NameForm[];
 }
 
@@ -57,6 +63,11 @@ const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi'
 
 const LAST_LETTER: Record<string, string> = { a: 'artery', v: 'vein', n: 'nerve', m: 'muscle' };
 
+// "fith" and "secod" still read as numbers.
+function ordinal(t: string): number {
+  const i = ORD.indexOf(t); if (i >= 0 || t.length < 4 || !/^[fsten]/.test(t) || t.endsWith('eth')) return i + 1;
+  const c = ORD.filter((o) => o !== 'first' && distance(t, o, 1) <= 1); return c.length === 1 ? ORD.indexOf(c[0]) + 1 : 0;
+}
 function words(s: string): string[] {
   const w = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’](s\b)?/g, '')
     .replace(/\bcn([ivx]+|\d+)\b/g, 'cn $1').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
@@ -65,7 +76,7 @@ function words(s: string): string[] {
     let t = w[i];
     const prev = out[out.length - 1];
     if (/^\d+(st|nd|rd|th)$/.test(t)) t = String(parseInt(t, 10));
-    else if (ORD.includes(t)) t = String(ORD.indexOf(t) + 1);
+    else if (ordinal(t)) t = String(ordinal(t));
     else if (ROMAN.includes(t) && (t.length > 1 || ['nerve', 'segment', 'cranial', 'cn', 'lobule'].includes(prev))) t = String(ROMAN.indexOf(t) + 1);
     if (/^\d+$/.test(t) && /^[ctls]$/.test(w[i - 1] || '')) { out[out.length - 1] = w[i - 1] + t; continue; } // "L 4"
     if (i && i === w.length - 1 && w.length > 1) t = LAST_LETTER[t] || t; // "renal a."
@@ -126,7 +137,7 @@ export function makeJudge(list: AnatomyName[]): Judge {
     o.names.push({ ws, k, j }); add(byKey, k, o.id); if (!ws.some((t) => /^\d+$/.test(t))) add(byJoin, j, o.id); ws.forEach((t) => vocab.add(t));
   };
   for (const e of list) {
-    const o: Entry = { id: e.id, name: e.name, sided: !!e.sided, close: new Map(e.close), names: [] };
+    const o: Entry = { id: e.id, name: e.name, sided: !!e.sided, close: new Map(e.close.map(([x, w]) => [x, w])), hint: new Map(e.close.map(([x, , h]) => [x, h])), names: [] };
     for (const n of [e.name, ...e.also]) {
       add(byLit, words(n).join(' '), o.id);
       const { full, short } = parse(n);
@@ -177,7 +188,10 @@ export function makeJudge(list: AnatomyName[]): Judge {
   };
   const PLACE = /^(superior|inferior|anterior|posterior|medial|lateral|middle|left|right|upper|lower|deep|superficial|internal|external|proximal|distal|common|great|greater|lesser|small|long|short|major|minor|\d+)$/;
 
-  function judge(id: string, typed: string): Judgement {
+  const SIZE = /^(major|minor|maximus|medius|minimus|magnus|longus|brevis|long|short|greater|lesser|great|small)$/;
+  const WHERE = /^(superior|inferior|anterior|posterior|medial|lateral|middle|left|right|upper|lower|deep|superficial|internal|external|proximal|distal|common|medialis|lateralis|intermedius|superficialis|profundus|central|transverse|ascending|descending)$/;
+
+  function decide(id: string, typed: string): Judgement {
     const A = E.get(id); if (!A) throw new Error('unknown structure ' + id);
     const { full, short } = parse(typed); if (!full.length) return { result: 'empty' };
     const right: Judgement = { result: 'right', matched: A.name };
@@ -193,7 +207,7 @@ export function makeJudge(list: AnatomyName[]): Judge {
     const ga = R[R.length - 1], j = ga.join('');
 
     // What else could it be? An exact name of another structure is never a typo of this one.
-    const listed = (ids: string[]): Judgement | undefined => { for (const w of ['broad', 'part', 'near'] as const) for (const x of ids) if (A.close.get(x) === w) return { result: 'close', why: w, matched: E.get(x)!.name }; };
+    const listed = (ids: string[]): Judgement | undefined => { for (const w of ['broad', 'part', 'near'] as const) for (const x of ids) if (A.close.get(x) === w) return { result: 'close', why: w, hint: A.hint.get(x), matched: E.get(x)!.name }; };
     const alike = A.names.some((n) => { // ileum for ilium, abductor for adductor
       if (n.ws.length !== ga.length) return false;
       const l = n.ws.filter((w) => !ga.includes(w)), r = ga.filter((w) => !n.ws.includes(w));
@@ -250,7 +264,7 @@ export function makeJudge(list: AnatomyName[]): Judge {
     }
     if (part) return part;
     for (const [x] of A.close) for (const n of E.get(x)!.names) { // "tricuspid" when the answer is the mitral valve
-      if (O.best === Infinity && !fit(ga, n.ws).extra.length && ga.some((t) => !PLACE.test(t) && !GENERIC.has(t))) return { result: 'close', why: 'near', matched: E.get(x)!.name };
+      if (O.best === Infinity && !fit(ga, n.ws).extra.length && ga.some((t) => !PLACE.test(t) && !GENERIC.has(t))) return { result: 'close', why: 'near', hint: A.hint.get(x), matched: E.get(x)!.name };
     }
     if (O.best < Infinity) return { result: 'wrong', matched: E.get(O.ids[0])!.name };
 
@@ -261,7 +275,26 @@ export function makeJudge(list: AnatomyName[]): Judge {
     }
     return { result: 'wrong' };
   }
-  return judge;
+  // Only the position word or the number differs: superior for inferior, L3 for L4.
+  const differs = (A: Entry, typed: string): Hint | undefined => {
+    const { full, short } = parse(typed);
+    for (const ws of [short, full]) for (const { ws: ns } of A.names) {
+      const l = ns.filter((w) => !ws.includes(w)), x = ws.filter((w) => !ns.includes(w));
+      if (!l.length || l.length !== x.length || (l.length === ns.length && !/\d/.test(l[0]))) continue;
+      if ([...l, ...x].every((w) => /\d/.test(w))) return 'number';
+      if (l.length > 1 || ns.length < 2) continue;
+      if (SIZE.test(l[0]) && SIZE.test(x[0])) return 'size';
+      if (WHERE.test(l[0]) && WHERE.test(x[0])) return 'position';
+    }
+  };
+  const hintFor = (id: string, typed: string, why: NonNullable<Judgement['why']>, listed?: Hint): Hint => {
+    if (why === 'near') return differs(E.get(id)!, typed) ?? (listed === 'group' ? 'cousin' : listed ?? 'like');
+    return listed ?? (why === 'broad' ? 'unfinished' : why);
+  };
+  return (id, typed) => {
+    const judged = decide(id, typed);
+    return judged.why ? { ...judged, hint: hintFor(id, typed, judged.why, judged.hint) } : judged;
+  };
 }
 // True if every typed word is in the main name and some of the name is missing.
 function contains(name: string[], ws: string[]) {

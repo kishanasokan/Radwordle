@@ -1,13 +1,26 @@
+import type { Hint } from './judge';
 import { pointsOf, type MatchState } from './match';
-import { isUsedUp, scoreOf, type Answered, type Hint, type Session } from './session';
+import { isUsedUp, scoreOf, type Answered, type Session } from './session';
 
-/** The words a player reads after an answer (ANATOMY_PLAN.md §3). */
+/** The yellow messages (ANATOMY_PLAN.md §3): too broad, too narrow, nearby, or the right idea in the wrong words. */
 export const HINTS: Record<Hint, string> = {
-  broad: 'So close! Be more specific.',
-  part: 'Close! Think bigger.',
-  near: 'Close, but not quite.',
-  spelling: 'Almost! Check the spelling.',
-  partial: 'Partly right. Keep going.',
+  area: 'Too broad. Right area, but name the exact structure.',
+  whole: 'Too broad. The answer is one part of that.',
+  branch: 'Too broad. The answer is a branch of that.',
+  group: 'Too broad. Right group, but name the exact one.',
+  kind: 'Too broad. Right type, but which one is it?',
+  unfinished: 'Be more specific. Part of the name is missing.',
+  part: 'Too narrow. Name the larger structure it belongs to.',
+  general: 'Too narrow. Use the more general name.',
+  cousin: 'Close. Right group, wrong one.',
+  sibling: 'Close. Same structure, different part.',
+  place: 'Nearby, but not that one.',
+  position: 'Almost. Check the position word.',
+  size: 'Almost. Check the size word.',
+  number: 'Almost. Check the number.',
+  like: 'Close, but not quite.',
+  partial: 'Partly right. Some of the words are off.',
+  spelling: 'Almost. Check the spelling.',
 };
 
 /** Named after a person, so the capital stays. */
