@@ -343,7 +343,6 @@ __tests__/
     anatomySync.test.ts               # Learn Anatomy in Save progress, from the page's code to a real Postgres
     statsRecovery.test.tsx            # Lost daily stats come back on whichever page is opened first, with what was played since
     featuredRecovery.test.tsx         # Lost Featured Cases come back, and the daily's recovery stays as it is
-    featuredActivity.test.ts          # Kishan's private views of Featured Case players: counts, Eastern days, no key can read them
     syncDatabase.test.ts              # The sync tables and functions: access, saving, deleting, combining
     syncDevice.test.ts                # Sync on the device: page or server stopped at every step, full storage, two tabs, wrong clock, cleared by Safari
     syncDevice.generated.test.ts      # Made-up players with the site's own code on each device: every game counts once
