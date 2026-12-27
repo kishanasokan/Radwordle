@@ -12,8 +12,8 @@ export interface TestDatabase {
   setNow: (time: number | null) => Promise<void>
 }
 
-export async function openDatabase(): Promise<TestDatabase> {
-  const { db, rpc } = await openSyncDatabase()
+export async function openDatabase(options?: { withAnatomy?: boolean }): Promise<TestDatabase> {
+  const { db, rpc } = await openSyncDatabase(options)
   return {
     rpc,
     query: (sql, role) =>

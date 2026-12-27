@@ -160,7 +160,7 @@ test('a browser that Safari cleared syncs again by itself, with a game it hadnâ€
   });
   await phone.unroute('**/api/sync/**');
   const row = { puzzle_number: today + 1, won: true, guess_count: 1, guesses: [answer], played_at: new Date().toISOString() };
-  await phone.route('**/rest/v1/game_results?*', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: [row] }) : route.fallback()));
+  await phone.route('**/rest/v1/rpc/player_results?*', (route) => route.fulfill({ json: [row] }));
   // The daily's own recovery runs at the same time. It knows that game too, and may not count it again
   const gameStates = [{ dayNumber: today, puzzleNumber: today + 1, won: true, guessCount: 1 }];
   await phone.route('**/api/player-stats*', (route) =>

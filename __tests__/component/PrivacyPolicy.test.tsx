@@ -46,6 +46,13 @@ describe('Privacy policy', () => {
     expect(screen.getByText(/another cookie remembers that sign-in for up to 15 minutes/)).toBeInTheDocument()
   })
 
+  it('says what Learn Anatomy saves and sends', () => {
+    render(<PrivacyPage />)
+    expect(screen.getByText(/how often each highlighted structure was answered right and wrong/)).toBeInTheDocument()
+    expect(screen.getByText(/a scrambled form of the random code in your browser/)).toBeInTheDocument()
+    expect(screen.getByText(/for Learn Anatomy, how often you were asked each structure/)).toBeInTheDocument()
+  })
+
   it('opens the feedback form for contact', async () => {
     render(<PrivacyPage />)
     await userEvent.click(screen.getByRole('button', { name: 'Send Feedback' }))
