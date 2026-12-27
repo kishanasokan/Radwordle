@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
+const rpc = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc } }))
+
 const load = async (isOn: boolean) => {
   vi.resetModules()
   vi.stubEnv('NEXT_PUBLIC_REHEARSAL', isOn ? '1' : '')
@@ -8,7 +11,8 @@ const load = async (isOn: boolean) => {
 }
 
 beforeEach(() => {
-  vi.stubEnv('REHEARSAL_PASSWORD', 'open sesame')
+  vi.stubEnv('REHEARSAL_PASSWORD', 'the weekly one')
+  rpc.mockImplementation(async (_name, { p_password }) => ({ data: p_password === 'open sesame', error: null }))
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -38,12 +42,21 @@ describe('the test site’s password', () => {
   it('opens with the right one only, and stays open', async () => {
     const { proxy } = await load(true)
     expect((await proxy(enter('wrong'))).status).toBe(401)
+    expect((await proxy(enter('the weekly one'))).status).toBe(401)
     const opened = await proxy(enter('open sesame'))
     expect([opened.status, opened.headers.get('location')]).toEqual([303, 'https://test.example/archive?a=1'])
     const cookie = opened.headers.get('set-cookie')!
     expect(cookie).toMatch(/HttpOnly/i)
     expect(cookie).toMatch(/Secure/i)
     expect((await proxy(ask('/', { headers: { cookie: cookie.split(';')[0] } }))).status).toBe(200)
+  })
+
+  it('stays closed when the database can’t check it', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'down' } })
+    const { proxy } = await load(true)
+    const page = await proxy(enter('open sesame'))
+    expect(page.status).toBe(401)
+    expect(await page.text()).toContain('try again')
   })
 
   it('makes a device new again, only after the button', async () => {

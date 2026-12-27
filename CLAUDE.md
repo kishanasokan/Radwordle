@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## This branch is Learn Anatomy's test site
 
-It is never merged. It is the top Anatomy step (`anatomy/19-review-mode` or later) with the test-site parts of the weekly challenge's test site: a password (`proxy.ts`), and a database schema of its own, `rehearsal` (`lib/rehearsal.ts`), so nothing played here reaches players. To update it, merge the newest Anatomy step into it.
+It is never merged. It is the top Anatomy step (`anatomy/19-review-mode` or later) with the test-site parts of the weekly challenge's test site: a password (`proxy.ts`, checked by `rehearsal.anatomy_password` in the database, so never write it here), and a database schema of its own, `rehearsal` (`lib/rehearsal.ts`), so nothing played here reaches players. To update it, merge the newest Anatomy step into it.
 
 ## Project Overview
 

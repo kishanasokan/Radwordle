@@ -1,8 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { IS_REHEARSAL } from '@/lib/rehearsal';
+import { supabase } from '@/lib/supabase';
 
-/** The password in front of the test site (lib/rehearsal.ts). Without REHEARSAL_PASSWORD nothing opens. */
+/**
+ * The password in front of the test site (lib/rehearsal.ts). The database knows it, so that it is not in this
+ * public code. REHEARSAL_PASSWORD, the weekly challenge test site's own, only signs the cookie here: it doesn't
+ * open this site, and without it nothing opens.
+ */
 
 const COOKIE = 'radiordle_rehearsal';
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
@@ -15,8 +20,8 @@ const PAGE_START = `<!DOCTYPE html><html lang="en"><meta charset="utf-8">
 form{display:grid;gap:14px;width:min(320px,85vw)}h1{margin:0;font-size:24px}p{margin:0;line-height:1.5}.wrong{color:#ff8f85}
 input,button{font:inherit;padding:14px;border:0;border-radius:12px}button{background:#f6b83c;color:#111b38;font-weight:700}</style>`;
 
-const askPassword = (isWrong: boolean) => `${PAGE_START}
-<form method="post"><h1>Radiordle test site</h1>${isWrong ? '<p class="wrong">That isn’t the password.</p>' : ''}
+const askPassword = (message = '') => `${PAGE_START}
+<form method="post"><h1>Radiordle test site</h1>${message ? `<p class="wrong">${message}</p>` : ''}
 <input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" required autofocus>
 <button>Open</button></form></html>`;
 
@@ -42,7 +47,7 @@ request.onsuccess = request.onerror = () => location.replace('/');
 request.onblocked = () => { document.querySelector('h1').textContent = 'Close the other test site tabs to finish'; };
 </script>`;
 
-const sign = (password: string) => createHmac('sha256', password).update('rehearsal').digest('hex');
+const sign = (secret: string) => createHmac('sha256', secret).update('learn anatomy').digest('hex');
 const isSame = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 function startOver(isConfirmed: boolean) {
@@ -53,10 +58,10 @@ function startOver(isConfirmed: boolean) {
 
 export async function proxy(request: NextRequest) {
   if (!IS_REHEARSAL) return NextResponse.next();
-  const password = process.env.REHEARSAL_PASSWORD;
-  if (!password) return new NextResponse('The test site has no password yet.', { status: 503, headers: HEADERS });
+  const secret = process.env.REHEARSAL_PASSWORD;
+  if (!secret) return new NextResponse('The test site has no password yet.', { status: 503, headers: HEADERS });
 
-  const key = sign(password);
+  const key = sign(secret);
   if (isSame(request.cookies.get(COOKIE)?.value ?? '', key)) {
     if (request.nextUrl.pathname === START_OVER) return startOver(request.method === 'POST');
     const response = NextResponse.next();
@@ -67,9 +72,11 @@ export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.json({ error: 'The password is needed first.' }, { status: 401, headers: HEADERS });
 
   const isForm = request.method === 'POST' && request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded');
+  let message = '';
   if (isForm) {
     const given = new URLSearchParams(await request.text()).get('password')?.trim() ?? '';
-    if (isSame(sign(given), key)) {
+    const { data: isRight, error } = await supabase.rpc('anatomy_password', { p_password: given });
+    if (isRight === true) {
       const response = NextResponse.redirect(request.nextUrl, { status: 303, headers: HEADERS });
       response.cookies.set(COOKIE, key, {
         httpOnly: true,
@@ -80,8 +87,9 @@ export async function proxy(request: NextRequest) {
       });
       return response;
     }
+    message = error ? 'That couldn’t be checked. Please try again.' : 'That isn’t the password.';
   }
-  return new NextResponse(askPassword(Boolean(isForm)), { status: 401, headers: { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8' } });
+  return new NextResponse(askPassword(message), { status: 401, headers: { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
 // A phone fetches the icon for its home screen without cookies
