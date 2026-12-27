@@ -1,5 +1,7 @@
 import { IMAGE_BASE } from '@/lib/featuredImages';
 import { supabase } from '@/lib/supabase';
+import { IS_REHEARSAL } from '@/lib/rehearsal';
+import { takenOutHere } from './server/arrows';
 import type { LibrarySource } from './library';
 
 /** What the API answers when a function isn't in the database. */
@@ -18,5 +20,8 @@ export async function findLibrary(): Promise<LibrarySource | null> {
     if (process.env.NEXT_PHASE !== 'phase-production-build') throw new Error(`anatomy_current failed: ${error.code} ${error.message}`);
     return null;
   }
-  return data ? { base: IMAGE_BASE, path: data.path, takenOut: data.taken_out } : null;
+  if (!data) return null;
+  // The test site leaves out what Kishan's check of the arrows says (`/arrows`)
+  const takenOut = IS_REHEARSAL ? await takenOutHere(data.path) : data.taken_out;
+  return { base: IMAGE_BASE, path: data.path, takenOut };
 }
