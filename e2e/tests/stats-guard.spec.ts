@@ -73,7 +73,9 @@ for (const { device, viewport } of [
     test.use({ viewport });
 
     test('a long-time player keeps everything', async ({ page }) => {
-      test.setTimeout(120_000);
+      // It opens every page twice and waits for all their pictures, which the dev server draws one by one.
+      // On a slow GitHub runner that alone can take 2 minutes.
+      test.setTimeout(240_000);
       const isPhone = device === 'phone';
       const today = getDayNumber();
       const seeded = longTimePlayer(today);
