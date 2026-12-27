@@ -8,8 +8,8 @@ export type BodySystem = 'neuro' | 'hn' | 'card' | 'chest' | 'gi' | 'gu' | 'vasc
 /** Where a structure is listed. Bones, muscles and joints are the three parts of MSK. */
 export type StructureGroup = Exclude<BodySystem, 'msk'> | 'bone' | 'muscle' | 'joint' | 'major';
 
-/** 0 is Pre-med, 1 Medical student, 2 Resident. Each level includes the ones below it. */
-export type Level = 0 | 1 | 2;
+/** 0 is Normal and 1 is Hard, which includes Normal. Locked structures have none and aren't in a game. */
+export type Level = 0 | 1;
 
 /** Why a guess is close: it is wider than the answer, a piece of it, or a neighbour or look-alike. */
 export type CloseReason = 'broad' | 'part' | 'near';

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { AnatomyLibrary, AnatomyStructure, CloseReason } from '@/types/anatomy';
 import { PuzzleFileError } from '../featured/loadPuzzles';
-import { groupOf, groupsOf, levelOf, type AnatomyFiles, type NameEntry } from './files';
+import { groupOf, groupsOf, isLocked, levelOf, type AnatomyFiles, type NameEntry } from './files';
 import { processScan, type ProcessedScan } from './processScan';
 
 const WHY: Record<string, CloseReason> = { 'too broad': 'broad', 'part of it': 'part', near: 'near' };
@@ -15,7 +15,7 @@ export const toStructure = (entry: NameEntry): AnatomyStructure => ({
   also: [...entry.also_correct, ...entry.spelling_variants],
   ...(entry.left_right_matters && { sided: true }),
   close: entry.close.map(({ id, why, hint }) => (hint ? [id, WHY[why], hint] : [id, WHY[why]])),
-  ...(!entry.guess_only && { groups: groupsOf(entry), level: levelOf(entry) }),
+  ...(!entry.guess_only && !isLocked(entry) && { groups: groupsOf(entry), level: levelOf(entry) }),
   ...(entry.learn_more && { learnMore: entry.learn_more }),
   ...(entry.learn_more && entry.learn_more_kind && WIDER_PAGES.includes(entry.learn_more_kind) && { learnMoreIsWider: true }),
 });

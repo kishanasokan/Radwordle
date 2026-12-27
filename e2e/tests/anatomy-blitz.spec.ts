@@ -51,7 +51,7 @@ test('60 seconds of taps and keys: wrong ones go on, right ones add up', async (
   await expect(page.getByRole('heading', { name: 'Time’s up!' })).toBeVisible();
   await expect(page.getByText('correct in 1 minute. Best 4')).toBeVisible();
   await expect(page.getByText(missed.name, { exact: true })).toBeVisible();
-  expect(await anatomyData(page, 'bests')).toEqual({ 'blitz.all.any.1': 4 });
+  expect(await anatomyData(page, 'bests')).toEqual({ 'blitz.all.any.0': 4 });
 });
 
 test('a second tap on the same question changes nothing', async ({ page }) => {

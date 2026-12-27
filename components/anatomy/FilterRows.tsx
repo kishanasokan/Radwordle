@@ -63,7 +63,7 @@ export default function FilterRows({ library, filters, onChange }: FilterRowsPro
       </section>
       <section className={styles.filter} role="group" aria-label="Difficulty">
         <span className={styles.filterName}>Difficulty</span>
-        <div className={styles.chips}>{LEVEL_NAMES.map((name, i) => chip({ level: i as Level }, name, level === i, undefined, i < level ? styles.included : ''))}</div>
+        <div className={styles.chips}>{LEVEL_NAMES.map((name, i) => chip({ level: i as Level }, name, level === i))}</div>
       </section>
     </div>
   );

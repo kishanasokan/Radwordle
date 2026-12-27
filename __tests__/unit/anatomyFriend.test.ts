@@ -84,7 +84,7 @@ describe('what the page knows of a match', () => {
 })
 
 it('filters survive as text, and nonsense is no filter', () => {
-  const filters = { system: 'bone', scan: 'any', level: 2 } as const
+  const filters = { system: 'bone', scan: 'any', level: 1 } as const
   expect(readFilters(filterText(filters))).toEqual(filters)
-  for (const text of ['', 'x.any.1', 'all.x.1', 'all.any.3', 'toString.any.1']) expect(readFilters(text)).toBeNull()
+  for (const text of ['', 'x.any.1', 'all.x.1', 'all.any.2', 'toString.any.1']) expect(readFilters(text)).toBeNull()
 })

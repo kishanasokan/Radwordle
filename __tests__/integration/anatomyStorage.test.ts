@@ -30,7 +30,7 @@ describe('what the device keeps', () => {
     expect(getSettings()).toEqual({})
     saveSettings({ showHighlight: false })
     saveSettings({ shown: ['a', 'b'], filters: { ...START_FILTERS, system: 'gi' } })
-    expect(getSettings()).toEqual({ showHighlight: false, shown: ['a', 'b'], filters: { system: 'gi', scan: 'any', level: 1 } })
+    expect(getSettings()).toEqual({ showHighlight: false, shown: ['a', 'b'], filters: { system: 'gi', scan: 'any', level: 0 } })
   })
 
   it.each(['not json', '[]', 'null', '{"liver":"many","femur":[1,-2]}'])('a damaged value counts as empty: %s', (value) => {

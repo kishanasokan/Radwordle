@@ -143,7 +143,7 @@ Tapping a single name in All structures starts Learn with that structure.
 
 - **Body system:** Everything, Major organs, Neuro, Head and neck, Cardiac, Chest, GI, GU, Vascular, Spine, and MSK, which opens into Bones and Muscles.
 - **Scan type:** Any, CT, MRI, X-ray and Ultrasound.
-- **Difficulty:** Pre-med, Medical student or Resident. Each level includes the ones below it. Pre-med is basic college anatomy, Medical student adds its own structures, and Resident includes everything, down to small vessels and skull base openings. It starts on Medical student.
+- **Difficulty:** Normal or Hard. Normal is basic college anatomy. Hard adds a medical student’s structures, and includes Normal. It starts on Normal. A resident’s structures are locked: they stay in the list (`difficulty` is `locked`) with their marks, but the build leaves them out of every game, set, badge and Review scan. Typing one still gets a sensible answer. Changing the word brings one back at the next build.
 - A choice stays gray until it has 12 checked structures, so a run doesn’t repeat itself too soon.
 
 ### Answer rules
@@ -404,6 +404,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A19 | Review mode, and the live site’s code | A missed structure opens on its own scan and the game goes on afterwards. Outside Anatomy the code is the same as on `main` | High |
 | A20 | Friend matches ready for many players | A shared address can start 100 matches, an update doesn’t disturb a match, and `friends_on` turns them off alone | High |
 | A21 | Review mode without arrows, and highlights through the whole scan | A highlight stays for as long as its outlines go on, and the images a question shows are the same as before | High |
+| A22 | Normal and Hard instead of three levels | Locked structures show up nowhere, and Kishan has approved which ones are Hard | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

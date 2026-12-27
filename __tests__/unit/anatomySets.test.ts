@@ -7,7 +7,7 @@ import type { Filters } from '@/lib/anatomy/systems'
 import type { AnatomyMark } from '@/types/anatomy'
 
 const library = prepareLibrary(inventedLibrary, { base: '', path: 'anatomy/library/current.json' })
-const EVERYTHING: Filters = { system: 'all', scan: 'any', level: 2 }
+const EVERYTHING: Filters = { system: 'all', scan: 'any', level: 1 }
 const set = (id: string) => library.sets.find((one) => one.id === id)!
 const names = (marks: AnatomyMark[]) => marks.map(({ structure }) => structure)
 

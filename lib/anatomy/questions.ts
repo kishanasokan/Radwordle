@@ -97,7 +97,7 @@ export function makeChoices(library: Library, mark: AnatomyMark, pool: AnatomyMa
   const isSameSystem = (other: AnatomyMark) => systemOf(structureOf(library, other)) === systemOf(answer);
   const sameType = library.marks.filter((other) => library.scans.get(other.scan)!.type === type);
   const inPool = new Set(pool.map((other) => other.id));
-  /** Names from the player's own filters first, so that Pre-med doesn't get a Resident's names. */
+  /** Names from the player's own filters first, so that Normal doesn't get Hard names. */
   const known = sameType.filter((other) => inPool.has(other.id));
 
   const candidates = [

@@ -158,21 +158,14 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
                   <button
                     key={name}
                     type="button"
-                    className={`${styles.chip} ${i < level ? styles.included : ''}`}
+                    className={styles.chip}
                     aria-pressed={level === i}
                     onClick={() => {
                       setAt(slice);
                       setLevel(i as Level);
                     }}
                   >
-                    {name === 'Medical student' ? (
-                      <>
-                        <span className={styles.wideOnly}>Medical student</span>
-                        <span className={styles.phoneOnly}>Med student</span>
-                      </>
-                    ) : (
-                      name
-                    )}
+                    {name}
                   </button>
                 ))}
               </div>
@@ -208,7 +201,7 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
               <h2 className={`${styles.title} text-[20px]`}>{scan.title}</h2>
               {file && (
                 <p className="text-[14px] text-[#75545a]">
-                  {items.length} {items.length === 1 ? 'structure' : 'structures'} at this level
+                  {items.length} {items.length === 1 ? 'structure' : 'structures'} in {LEVEL_NAMES[level]} mode
                 </p>
               )}
             </div>

@@ -160,7 +160,7 @@ export interface Settings {
 export function getSettings(): Partial<Settings> {
   const { filters, showHighlight, showInReview, shown } = read(SETTINGS_KEY);
   return {
-    ...(isRecord(filters) && typeof filters.system === 'string' && typeof filters.scan === 'string' && [0, 1, 2].includes(filters.level as number) && { filters: filters as unknown as Filters }),
+    ...(isRecord(filters) && typeof filters.system === 'string' && typeof filters.scan === 'string' && [0, 1].includes(filters.level as number) && { filters: filters as unknown as Filters }),
     ...(typeof showHighlight === 'boolean' && { showHighlight }),
     ...(typeof showInReview === 'boolean' && { showInReview }),
     ...(Array.isArray(shown) && { shown: shown.filter((id): id is string => typeof id === 'string') }),
