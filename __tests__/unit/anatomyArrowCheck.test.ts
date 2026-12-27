@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { answerTo, chanceOf, findTakenOut, inOrder, notesPath, tally, type ArrowAnswer, type ArrowNotes } from '@/lib/anatomy/arrowCheck'
+import { answerTo, findTakenOut, inOrder, notesPath, tally, type ArrowAnswer, type ArrowNotes } from '@/lib/anatomy/arrowCheck'
 
-const note = (level: 'least' | 'fairly' | 'most', why = 'x') => ({ level, why, by: 'claude' as const, tip: [10, 20] as [number, number], from: [1, 0] as [number, number] })
+const note = (level: 'least' | 'fairly' | 'most', first: number) => ({ level, first, why: 'x', by: 'claude' as const, tip: [10, 20] as [number, number], from: [1, 0] as [number, number] })
 const mark = (id: string, scan = 's', image = 3) => ({ id, scan, image })
 const answer = (verdict: ArrowAnswer['verdict'], tip: [number, number] = [10, 20]): ArrowAnswer => ({ verdict, shown_image: 3, shown_tip: tip, library: '0123456789ab' })
 
-const notes: ArrowNotes = { sure: note('most'), fair: note('fairly'), nerve: note('least', 'got 5 of 12 nerves right'), vessel: note('least', 'got 16 of 25 vessels right'), hard: note('least', 'Placed by Claude, and hard to be sure of on this scan') }
+const notes: ArrowNotes = { sure: note('most', 9), fair: note('fairly', 6), nerve: note('least', 2), vessel: note('least', 4), hard: note('least', 1) }
 const marks = Object.keys(notes).map((id) => mark(id))
 
 describe('the arrow check', () => {
-  it('starts with the least certain, by the blind test within a level', () => {
+  it('starts with the most likely to be wrong', () => {
     expect(inOrder(marks, notes).map(({ id }) => id)).toEqual(['hard', 'nerve', 'vessel', 'fair', 'sure'])
-    expect(chanceOf(notes.nerve)).toBeCloseTo(5 / 12)
   })
 
   it('the game leaves out the least certain until they are agreed with, and whatever is wrong', () => {

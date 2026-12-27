@@ -12,6 +12,8 @@ export const CONFIDENCES: Confidence[] = ['least', 'fairly', 'most'];
 /** How an arrow got its place. Tips are in the pixels of the finished images. */
 export interface ArrowNote {
   level: Confidence;
+  /** 1 is the most likely to be wrong, 9 the least. */
+  first?: number;
   why: string;
   by: 'contributor' | 'claude' | 'tool';
   /** The contributor's own words. */
@@ -68,18 +70,11 @@ export function tally(marks: Pick<AnatomyMark, 'id' | 'image'>[], notes: ArrowNo
   return { total: marks.length, checked: given.length, good: given.filter((verdict) => verdict === 'good').length };
 }
 
-/** How many of its kind were right in a blind test, if the reason says so. Those that are hard to be sure of come before them. */
-export function chanceOf({ why }: Pick<ArrowNote, 'why'>): number {
-  if (/hard to be sure/i.test(why)) return 0;
-  const [, right, all] = why.match(/(\d+) of (\d+)/) ?? [];
-  return right ? Number(right) / Number(all) : 1;
-}
-
-/** Least certain first, by level and then by the blind test. Within that the arrows of one scan follow each other, so its images are already there. */
+/** Most likely to be wrong first. Among equals the arrows of one scan follow each other, so its images are already there. */
 export function inOrder<Mark extends Pick<AnatomyMark, 'id' | 'scan' | 'image'>>(marks: Mark[], notes: ArrowNotes): Mark[] {
-  const rank = ({ id }: Mark) => CONFIDENCES.indexOf(notes[id]?.level ?? 'least');
-  const chance = ({ id }: Mark) => (notes[id] ? chanceOf(notes[id]) : 0);
-  return [...marks].sort((a, b) => rank(a) - rank(b) || chance(a) - chance(b) || a.scan.localeCompare(b.scan) || a.image - b.image || a.id.localeCompare(b.id));
+  const level = ({ id }: Mark) => CONFIDENCES.indexOf(notes[id]?.level ?? 'least');
+  const first = ({ id }: Mark) => notes[id]?.first ?? 0;
+  return [...marks].sort((a, b) => level(a) - level(b) || first(a) - first(b) || a.scan.localeCompare(b.scan) || a.image - b.image || a.id.localeCompare(b.id));
 }
 
 /** On the server: what the marks thread wrote about each arrow. The file never changes. */
