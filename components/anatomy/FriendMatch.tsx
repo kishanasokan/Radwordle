@@ -40,10 +40,12 @@ interface FriendMatchProps {
   /** Sets up a new one. */
   onNew: () => void;
   onMenu: () => void;
+  /** Opens a missed structure in Review mode. */
+  onReview: (mark: AnatomyMark) => void;
 }
 
 /** A match with a friend, from the lobby to the end (ANATOMY_PLAN.md §8). Give each match its own `key`. */
-export default function FriendMatch({ library, code, header, onPlayed, onMatch, onNew, onMenu }: FriendMatchProps) {
+export default function FriendMatch({ library, code, header, onPlayed, onMatch, onNew, onMenu, onReview }: FriendMatchProps) {
   const answers = useRef<{ picks: Picked[]; isDone: boolean }>({ picks: [], isDone: false });
   const { known, problem, isOffline, ask } = useAnatomyMatch(code, () => answers.current);
   const [log, setLog] = useState<Answered[] | null>(null);
@@ -120,6 +122,7 @@ export default function FriendMatch({ library, code, header, onPlayed, onMatch, 
           note={note ?? (state.next ? 'Your friend wants to play again' : null)}
           onAgain={again}
           onMenu={onMenu}
+          onReview={onReview}
         />
       </>
     );

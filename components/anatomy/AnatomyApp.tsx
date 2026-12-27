@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { GameStart } from '@/hooks/useAnatomyGame';
 import { useFeaturedLink } from '@/hooks/useFeaturedLink';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
+import { firstScan, reviewOf, type ReviewStart } from '@/lib/anatomy/review';
 import { getProgress } from '@/lib/anatomy/badges';
 import { sendTotals } from '@/lib/anatomy/feedback';
 import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
@@ -13,18 +14,22 @@ import { startAnatomySync, syncAnatomy } from '@/lib/anatomy/sync';
 import { START_FILTERS } from '@/lib/anatomy/systems';
 import { endOfGame } from '@/lib/anatomy/wording';
 import { getSyncChanges, subscribeToSync } from '@/lib/sync/state';
+import type { AnatomyMark } from '@/types/anatomy';
 import type { NewestCase } from '@/types/featured';
 import HeaderBar from '../HeaderBar';
 import ModeButton from '../ModeButton';
 import SoundButton from '../ui/SoundButton';
 import AnatomyGame from './AnatomyGame';
 import AnatomyMenu from './AnatomyMenu';
+import AnatomyReview from './AnatomyReview';
 import FriendMatch from './FriendMatch';
 import FriendSetup from './FriendSetup';
 import GameDone from './GameDone';
 import styles from './anatomy.module.css';
 
 type Screen = { name: 'menu' } | { name: 'game'; start: GameStart; id: number } | { name: 'done'; start: GameStart; session: Session } | { name: 'friend'; code: string | null };
+
+const BACK_TO = { menu: 'Learn Anatomy', game: 'Back to the game', done: 'Back to the score', friend: 'Back to the score' };
 
 interface AnatomyAppProps {
   source: LibrarySource;
@@ -38,6 +43,8 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
   const [library, setLibrary] = useState<Library | null>(null);
   const [isFailed, setIsFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>(invite ? { name: 'friend', code: invite } : { name: 'menu' });
+  /** Review mode lies over the screen, which is there again afterwards as it was. */
+  const [review, setReview] = useState<ReviewStart | null>(null);
   const featured = useFeaturedLink(newestCase);
   const page = useRef<HTMLDivElement>(null);
   usePhoneKeyboard(page, screen.name !== 'game' && screen.name !== 'friend');
@@ -73,10 +80,13 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
     void syncAnatomy();
     void sendTotals();
   };
+  const level = () => (getSettings().filters ?? START_FILTERS).level;
+  const seeInReview = (mark: AnatomyMark) => setReview(reviewOf(library!, mark, level()));
   const header = <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} />} />;
 
   return (
     <div ref={page} data-mode="anatomy" className={`${styles.page} actual-size`}>
+      <div className="contents" inert={review !== null}>
       {library && screen.name === 'game' ? (
         <AnatomyGame
           key={screen.id}
@@ -87,9 +97,11 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
             send();
           }}
           onQuit={toMenu}
+          onReview={seeInReview}
+          isBehind={review !== null}
         />
       ) : library && screen.name === 'friend' && screen.code ? (
-        <FriendMatch key={screen.code} library={library} code={screen.code} header={header} onPlayed={send} onMatch={toMatch} onNew={() => setScreen({ name: 'friend', code: null })} onMenu={toMenu} />
+        <FriendMatch key={screen.code} library={library} code={screen.code} header={header} onPlayed={send} onMatch={toMatch} onNew={() => setScreen({ name: 'friend', code: null })} onMenu={toMenu} onReview={seeInReview} />
       ) : (
         <>
           {header}
@@ -101,11 +113,12 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
               progress={getProgress(library, getCounts())}
               onAgain={() => begin({ ...screen.start, first: undefined })}
               onMenu={toMenu}
+              onReview={seeInReview}
             />
           ) : library && screen.name === 'friend' ? (
             <FriendSetup library={library} startFilters={getSettings().filters ?? START_FILTERS} onMade={toMatch} onBack={toMenu} />
           ) : library ? (
-            <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} onFriend={() => setScreen({ name: 'friend', code: null })} />
+            <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} onFriend={() => setScreen({ name: 'friend', code: null })} onReview={(from) => setReview({ scan: firstScan(library)!, level: from })} />
           ) : (
             <main className={`${styles.main} flex flex-col items-center justify-center gap-4 p-5 text-center`} aria-busy={!isFailed}>
               <h1 className={`${styles.title} text-[30px]`}>Learn Anatomy</h1>
@@ -128,6 +141,8 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
           )}
         </>
       )}
+      </div>
+      {library && review && <AnatomyReview library={library} start={review} backTo={BACK_TO[screen.name]} onBack={() => setReview(null)} />}
     </div>
   );
 }

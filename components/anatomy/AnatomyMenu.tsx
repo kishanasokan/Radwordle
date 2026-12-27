@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { BookOpen, Flame, Timer, Users } from 'lucide-react';
+import { BookOpen, Flame, ScanSearch, Timer, Users } from 'lucide-react';
 import type { GameStart } from '@/hooks/useAnatomyGame';
 import { canPlay, findMarks, type Library } from '@/lib/anatomy/library';
 import { getBest, getCounts } from '@/lib/anatomy/storage';
 import type { Game } from '@/lib/anatomy/session';
 import type { Filters } from '@/lib/anatomy/systems';
+import type { Level } from '@/types/anatomy';
 import FilterRows from './FilterRows';
 import StructureShelves from './StructureShelves';
 import styles from './anatomy.module.css';
@@ -17,10 +18,11 @@ interface AnatomyMenuProps {
   startFilters: Filters;
   onStart: (start: GameStart) => void;
   onFriend: () => void;
+  onReview: (level: Level) => void;
 }
 
 /** The Anatomy menu: the games, the filters and All structures (ANATOMY_PLAN.md §4). */
-export default function AnatomyMenu({ library, startFilters, onStart, onFriend }: AnatomyMenuProps) {
+export default function AnatomyMenu({ library, startFilters, onStart, onFriend, onReview }: AnatomyMenuProps) {
   const [filters, setFilters] = useState(startFilters);
   const isReady = canPlay(library, filters);
 
@@ -55,6 +57,17 @@ export default function AnatomyMenu({ library, startFilters, onStart, onFriend }
               </span>
               <span className={styles.best}>Invite</span>
             </button>
+            {library.review.length > 0 && (
+              <button type="button" className={`${styles.mode} ${styles.friendMode}`} onClick={() => onReview(filters.level)}>
+                <span className={styles.modeIcon}>
+                  <ScanSearch size={34} aria-hidden="true" />
+                </span>
+                <span>
+                  <b>Review</b>
+                  Scroll through labeled scans
+                </span>
+              </button>
+            )}
           </div>
           {!isReady && <p role="status">Too few structures for a game with these filters. Pick another body system or scan type.</p>}
 

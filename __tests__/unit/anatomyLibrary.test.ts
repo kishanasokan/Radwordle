@@ -12,7 +12,7 @@ import { formatReport } from '@/scripts/anatomy/report'
 import { ANATOMY_AREA, uploadLibrary } from '@/scripts/anatomy/uploadLibrary'
 import { createImageStore, type ImageStore } from '@/scripts/featured/imageStore'
 import { placeArrows, toSmoothPath, turnInside } from '@/scripts/anatomy/geometry'
-import type { AnatomyHighlight } from '@/types/anatomy'
+import type { AnatomyHighlight, AnatomyReview } from '@/types/anatomy'
 import { CONTENT, markEntry, nameEntry, scanEntry, SIZE, square, writeNames, writeScan } from '../fixtures/anatomy/anatomyFiles'
 
 let dataDir: string
@@ -101,8 +101,8 @@ describe('building', () => {
     const { library, files, version } = await buildLibrary(readAnatomyFiles(dataDir))
     expect(library.marks).toHaveLength(100)
     expect(library.scans).toHaveLength(2)
-    // 10 images and 50 highlights for each scan, and the library itself, last
-    expect(files.size).toBe(121)
+    // 10 images, 50 highlights and the file for Review mode for each scan, and the library itself, last
+    expect(files.size).toBe(123)
     expect([...files.keys()].at(-1)).toBe(`anatomy/library/${version}.json`)
     for (const key of files.keys()) expect(key).toMatch(ANATOMY_AREA.key)
   })
@@ -175,6 +175,59 @@ describe('building', () => {
     // Small ones by distance
     expect(await compare(10, 1.5)).toBeNull()
     expect(await compare(10, 3)).toMatch(/3\.0 pixels away/)
+  })
+})
+
+describe('Review mode', () => {
+  const reviewOf = async (drafts = true) => {
+    const { library, files } = await buildLibrary(readAnatomyFiles(dataDir, drafts))
+    const [scan] = library.scans
+    const review: AnatomyReview = JSON.parse(String(await files.get(`${scan.folder}/${scan.review.file}.json`)!()))
+    return { library, files, scan, review }
+  }
+  const spot = (image: number, more = {}) => ({ image, tip: [80, 80], from: [1, -1], ...more })
+  const writeOutlines = (outlines: unknown) => fs.writeFileSync(path.join(dataDir, 'library/scan0001/outlines.json'), JSON.stringify(outlines))
+
+  it('has each structure once, on every image where it is marked', async () => {
+    writeNames(dataDir, [LIVER, nameEntry('spleen')])
+    await writeScan(dataDir, scanEntry('scan0001'), [
+      markEntry('mark0001', 'liver'),
+      markEntry('mark0002', 'spleen', { image: 6, outlines: undefined, tip: [80, 80], from: [1, -1], more: [spot(8), spot(9, { unsure: true })] }),
+      markEntry('mark0003', 'spleen', { image: 2, outlines: undefined, tip: [90, 80], from: [1, -1] }),
+    ], 30)
+    const { review, scan, files } = await reviewOf()
+    expect(review.reach).toBe(1)
+    expect(review.structures.map(({ id, marks, image }) => [id, marks, image])).toEqual([['liver', ['mark0001'], 5], ['spleen', ['mark0002', 'mark0003'], 6]])
+    expect(Object.keys(review.structures[1].spots)).toEqual(['2', '6', '8'])
+    expect(review.structures[0].outlines?.[5]).toMatch(/^M/)
+    // Every image it scrolls through is there
+    for (let image = scan.review.from; image <= scan.review.to; image++) expect(files.has(`${scan.folder}/${String(image).padStart(4, '0')}.webp`)).toBe(true)
+  })
+
+  it('takes places and outlines that nobody approved only as drafts', async () => {
+    writeNames(dataDir, [LIVER])
+    await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver', { more: [spot(8), spot(7, { status: 'approved' })] })], 10)
+    writeOutlines({ liver: { 9: square(60, 60, 40) } })
+    expect(Object.keys((await reviewOf()).review.structures[0].spots)).toEqual(expect.arrayContaining(['7', '8', '9']))
+    const { spots } = (await reviewOf(false)).review.structures[0]
+    expect(spots).toHaveProperty('7')
+    expect(spots).not.toHaveProperty('8')
+    expect(spots).not.toHaveProperty('9')
+  })
+
+  it('offers one scan for each type and body area', async () => {
+    writeNames(dataDir, [LIVER])
+    for (const [i, id] of ['scan0001', 'scan0002', 'scan0003'].entries()) await writeScan(dataDir, scanEntry(id), i === 2 ? [] : [markEntry(`mark000${i}`, 'liver')], 10)
+    const write = (entries: unknown) => fs.writeFileSync(path.join(dataDir, 'review.json'), JSON.stringify(entries))
+    write([{ scan: 'scan0001', area: 'abdomen', reach: 3 }])
+    const { library, review } = await reviewOf(false)
+    expect(library.review).toEqual([{ scan: 'scan0001', area: 'abdomen' }])
+    expect(review.reach).toBe(3)
+    write([{ scan: 'scan0001', area: 'abdomen' }, { scan: 'scan0002', area: 'abdomen' }, { scan: 'scan0003', area: 'chest' }, { scan: 'nothing1', area: 'head' }])
+    const problems = problemsOf().join('\n')
+    for (const text of ['scan0002: there already is', 'scan0003 has no marks', "nothing1 isn't in the library"]) expect(problems).toContain(text)
+    write([{ scan: 'scan0001', area: 'belly' }])
+    expect(problemsOf().join()).toContain('review.json')
   })
 })
 

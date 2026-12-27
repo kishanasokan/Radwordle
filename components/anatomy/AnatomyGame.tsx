@@ -23,9 +23,11 @@ import LearnBar from './LearnBar';
 import LearnMore from './LearnMore';
 import Medal from './Medal';
 import ReportFlag from './ReportFlag';
+import SeeInReview from './SeeInReview';
 import StreakBar from './StreakBar';
 import VersusBar from './VersusBar';
 import VersusSide from './VersusSide';
+import type { AnatomyMark } from '@/types/anatomy';
 import styles from './anatomy.module.css';
 
 const LIST_TITLES = { learn: 'This session', streak: 'This run', blitz: 'This round' };
@@ -38,6 +40,10 @@ interface AnatomyGameProps {
   onEnd: (session: Session) => void;
   /** Stopped before the first answer, or a match that was left. */
   onQuit: () => void;
+  /** Opens a missed structure in Review mode. */
+  onReview?: (mark: AnatomyMark) => void;
+  /** Review mode lies over the game. */
+  isBehind?: boolean;
   /** Blitz with a friend. */
   versus?: {
     startsAt: number;
@@ -49,7 +55,7 @@ interface AnatomyGameProps {
 }
 
 /** A game on screen: the scoreboard, the scan and the answer (ANATOMY_PLAN.md §4). Give each game its own `key`. */
-export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: AnatomyGameProps) {
+export default function AnatomyGame({ library, start, onEnd, onQuit, onReview, isBehind = false, versus }: AnatomyGameProps) {
   const [isReporting, setIsReporting] = useState(false);
   const { session, counts, best, newBadge, picture, waits, goOn, submit, pickChoice, giveUp } = useAnatomyGame(library, start, onEnd, isReporting);
   const { game, mark, isAnswered, hint, closeGuesses, log } = session;
@@ -70,8 +76,10 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
   const state = last ? (isRight ? 'right' : 'wrong') : hint ? 'close' : undefined;
 
   const focusInput = () => input.current?.focus({ preventScroll: true });
-  // Within the tap that started the game, or a phone won't open its keyboard
-  useEffect(focusInput, []);
+  // Within the tap that started the game or came back to it, or a phone won't open its keyboard
+  useEffect(() => {
+    if (!isBehind) focusInput();
+  }, [isBehind]);
 
   const answered = useEffectEvent(() => versus?.onAnswer(session));
   useEffect(() => {
@@ -241,7 +249,10 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, versus }: A
               {game === 'learn' && (
                 <div className={styles.below} data-waits={waits || undefined}>
                   {waits && isReporting ? null : waits ? (
-                    <LearnMore structure={structureOf(library, mark)} />
+                    <>
+                      {onReview && <SeeInReview name={name} onClick={() => onReview(mark)} />}
+                      <LearnMore structure={structureOf(library, mark)} />
+                    </>
                   ) : (
                     <button
                       type="button"

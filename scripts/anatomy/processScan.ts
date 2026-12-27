@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import sharp from 'sharp';
-import type { AnatomyHighlight, AnatomyMark, AnatomyScan } from '@/types/anatomy';
+import type { AnatomyHighlight, AnatomyMark, AnatomyReview, AnatomyScan, ReviewSpot, ReviewStructure } from '@/types/anatomy';
 import { PuzzleFileError } from '../featured/loadPuzzles';
 import { mapLimit } from '../featured/mapLimit';
 import { findContent, fromPixels, readPixels, SINGLE_EDGE, STACK_EDGE, WEBP, type Box } from '../featured/processImages';
 import type { MarkEntry, Ring, ScanEntry } from './files';
-import { placeArrows, toPath, toSmoothPath, turnInside } from './geometry';
+import { placeArrows, placeDot, simplify, toPath, toSmoothPath, turnInside } from './geometry';
 
 /** Raise this when a change below should give every scan new files. */
 const RECIPE = 1;
@@ -200,10 +200,47 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
   };
 }
 
+/** What Review mode shows: each structure of the scan on every image where it is marked. */
+function makeReview(entry: ScanEntry, marks: AnatomyMark[], highlights: AnatomyHighlight[], move: Move): AnatomyReview {
+  const structures = new Map<string, ReviewStructure>();
+  const isStack = entry.scan.type === 'ct' || entry.scan.type === 'mr';
+  entry.marks.forEach((value, i) => {
+    const { id, structure, image } = marks[i];
+    const { arrows, from, outlines } = highlights[i];
+    const found = structures.get(structure) ?? { id: structure, marks: [], image, spots: {} };
+    structures.set(structure, found);
+    found.marks.push(id);
+    if (outlines) found.outlines = { ...outlines, ...found.outlines };
+    const spots: Record<number, ReviewSpot> = {};
+    for (const { image: at, tip, from: side } of value.more ?? []) {
+      const [x, y] = movePoint(tip, move);
+      if (x >= 0 && y >= 0 && x <= move.width && y <= move.height) spots[at] = [round(x), round(y), ...turnInside(tip, side, entry.scan)];
+    }
+    // Where there is an outline the spot lies on the structure, and otherwise where the arrow points
+    for (const at of Object.keys(value.outlines ?? {}).map(Number)) {
+      spots[at] = [...placeDot(value.outlines![at].map((ring) => ring.map((point) => movePoint(point, move)))), ...from];
+    }
+    if (!value.outlines) spots[image] = [...arrows[image], ...from];
+    found.spots = { ...spots, ...found.spots };
+  });
+  for (const [id, byImage] of Object.entries(entry.outlines ?? {})) {
+    const found = structures.get(id);
+    if (!found) continue;
+    found.outlines ??= {};
+    for (const [image, original] of Object.entries(byImage)) {
+      const rings = original.map((ring) => ring.map((point) => movePoint(point, move)));
+      const from = found.spots[Number(image)]?.slice(2) as [number, number] | undefined;
+      found.outlines[Number(image)] = toPath(rings.map((ring) => simplify(ring)));
+      found.spots[Number(image)] = [...placeDot(rings), ...(from ?? [0.707, -0.707] as [number, number])];
+    }
+  }
+  return { reach: entry.reach ?? (isStack ? 1 : 0), structures: [...structures.values()] };
+}
+
 /**
  * Turns one scan and its marks into what the game shows. The images and the outlines go through the same
  * crop and the same change of size. Names come from the contents, so an unchanged scan keeps its files and a
- * changed one gets new ones. Images that no question shows are left out.
+ * changed one gets new ones. Images before the first question's and after the last one's are left out.
  */
 export async function processScan(entry: ScanEntry): Promise<ProcessedScan> {
   const { scan, images } = entry;
@@ -212,16 +249,23 @@ export async function processScan(entry: ScanEntry): Promise<ProcessedScan> {
   const folder = `anatomy/${scan.id}/${hash(String(RECIPE), ...contents).slice(0, 8)}`;
   const files: ProcessedScan['files'] = new Map();
   const marks: AnatomyMark[] = [];
+  const highlights: AnatomyHighlight[] = [];
 
   await mapLimit(entry.marks, AT_ONCE, async (value, i) => {
     const { mark, highlight } = await finishMark(value, move, entry);
     marks[i] = mark;
+    highlights[i] = highlight;
     files.set(`${folder}/${mark.file}.json`, async () => Buffer.from(JSON.stringify(highlight)));
   });
 
   const { crop, width, height } = move;
-  const used = new Set(marks.flatMap(({ from, to }) => Array.from({ length: to - from + 1 }, (_, i) => from + i)));
-  for (const image of [...used].sort((a, b) => a - b)) {
+  const review = makeReview(entry, marks, highlights, move);
+  const reviewFile = `review-${hash(JSON.stringify(review)).slice(0, 8)}`;
+  files.set(`${folder}/${reviewFile}.json`, async () => Buffer.from(JSON.stringify(review)));
+  // Review mode scrolls through everything between the first question's images and the last one's
+  const from = Math.min(...marks.map((mark) => mark.from));
+  const to = Math.max(...marks.map((mark) => mark.to));
+  for (let image = from; image <= to; image++) {
     files.set(`${folder}/${String(image).padStart(4, '0')}.webp`, async () =>
       fromPixels(await readPixels(images[image]))
         .extract(extractOf(crop))
@@ -231,5 +275,5 @@ export async function processScan(entry: ScanEntry): Promise<ProcessedScan> {
     );
   }
   const { id, type, title, credit, link, licence, changed } = scan;
-  return { scan: { id, type, title, folder, width, height, credit, link, licence, changed }, marks, files };
+  return { scan: { id, type, title, folder, width, height, credit, link, licence, changed, review: { file: reviewFile, from, to } }, marks, files };
 }

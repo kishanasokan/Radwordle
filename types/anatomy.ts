@@ -67,6 +67,17 @@ export interface AnatomyScan {
   licence: string;
   /** What was done to the images, which some licences ask to say. */
   changed: string;
+  /** For Review mode: the name of its file, without .json, and the images it shows. */
+  review: { file: string; from: number; to: number };
+}
+
+/** A part of the body to pick a scan by in Review mode. */
+export type BodyArea = 'head' | 'face' | 'neck' | 'spine' | 'chest' | 'abdomen' | 'pelvis' | 'shoulder' | 'elbow' | 'hand' | 'knee' | 'leg' | 'foot';
+
+/** A scan that Review mode offers. */
+export interface ReviewScan {
+  scan: string;
+  area: BodyArea;
 }
 
 /** One structure highlighted in one scan. Image numbers count from 0 in the whole scan. */
@@ -91,6 +102,8 @@ export interface AnatomyLibrary {
   sets: AnatomySet[];
   scans: AnatomyScan[];
   marks: AnatomyMark[];
+  /** At most one for each scan type and body area. */
+  review: ReviewScan[];
 }
 
 /** The arrow and the highlight of one mark, in the pixels of the scan's images. */
@@ -101,6 +114,28 @@ export interface AnatomyHighlight {
   from: [x: number, y: number];
   /** An SVG path for each image that shows the structure. Small things only have an arrow. */
   outlines?: Record<number, string>;
+}
+
+/** A structure's place on one image, and the side its arrow comes from. */
+export type ReviewSpot = [x: number, y: number, fromX: number, fromY: number];
+
+/** One structure everywhere it is marked in a scan. Image numbers count from 0 in the whole scan. */
+export interface ReviewStructure {
+  id: string;
+  /** The marks it comes from. If one is taken out, the structure is too. */
+  marks: string[];
+  /** The image that shows it best. */
+  image: number;
+  spots: Record<number, ReviewSpot>;
+  /** SVG paths, where someone outlined it. */
+  outlines?: Record<number, string>;
+}
+
+/** Everything that is marked in one scan, for Review mode. */
+export interface AnatomyReview {
+  /** A spot also counts for this many images before and after its own. */
+  reach: number;
+  structures: ReviewStructure[];
 }
 
 /** A structure of a set on the scroll bar. */

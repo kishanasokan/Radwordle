@@ -33,6 +33,24 @@ function resample(ring: Ring, count: number): Point[] {
   return points;
 }
 
+/** Leaves out points that change the line by less than half a pixel. A whole stack of outlines is much smaller then. */
+export function simplify(ring: Ring, by = 0.5): Ring {
+  const thin = (points: Point[]): Point[] => {
+    const [first, last] = [points[0], points.at(-1)!];
+    const [dx, dy] = sub(last, first);
+    const length = Math.hypot(dx, dy);
+    let far = { at: 0, distance: 0 };
+    points.forEach((point, at) => {
+      const [x, y] = sub(point, first);
+      const distance = length === 0 ? Math.hypot(x, y) : Math.abs(dx * y - dy * x) / length;
+      if (distance > far.distance) far = { at, distance };
+    });
+    return far.distance <= by ? [first, last] : [...thin(points.slice(0, far.at + 1)).slice(0, -1), ...thin(points.slice(far.at))];
+  };
+  const thinned = thin([...ring, ring[0]]).slice(0, -1);
+  return thinned.length < 3 ? ring : thinned;
+}
+
 /** Moves every point toward the middle of its neighbours, or away from it when `by` is negative. */
 const relax = (points: Point[], by: number): Point[] =>
   points.map((point, i) => between(point, between(points.at(i - 1)!, points[(i + 1) % points.length], 0.5), by));
@@ -95,6 +113,12 @@ function middleOf(ring: Ring): Point {
   }
   return best.point;
 }
+
+/** A point on the structure itself, in its largest part. */
+export const placeDot = (rings: Ring[]): Point => {
+  const [x, y] = middleOf(rings.reduce((a, b) => (areaOf(b) > areaOf(a) ? b : a)));
+  return [round(x), round(y)];
+};
 
 /** How far the ring reaches from a point within it, along a direction. */
 function reach(ring: Ring, [x, y]: Point, [dx, dy]: Point): number {

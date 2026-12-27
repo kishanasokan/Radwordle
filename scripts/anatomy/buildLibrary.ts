@@ -31,9 +31,9 @@ export interface BuiltLibrary {
 export const libraryKey = (version: string) => `anatomy/library/${version}.json`;
 
 /** Puts the whole library into one file, with the images and highlights beside it. Refuses incomplete files. */
-export async function buildLibrary({ names, sets, scans, problems }: AnatomyFiles, onScan?: (done: number, total: number) => void): Promise<BuiltLibrary> {
+export async function buildLibrary({ names, sets, review, scans, problems }: AnatomyFiles, onScan?: (done: number, total: number) => void): Promise<BuiltLibrary> {
   if (problems.length > 0) throw new PuzzleFileError(`Nothing was built. Put these right first:\n${problems.join('\n')}`);
-  const library: AnatomyLibrary = { structures: names.map(toStructure), sets: sets.map((set) => ({ id: set.id, name: set.name, group: groupOf(set), structures: [...new Set(set.structures)] })), scans: [], marks: [] };
+  const library: AnatomyLibrary = { structures: names.map(toStructure), sets: sets.map((set) => ({ id: set.id, name: set.name, group: groupOf(set), structures: [...new Set(set.structures)] })), scans: [], marks: [], review: review.map(({ scan, area }) => ({ scan, area })) };
   const files: BuiltLibrary['files'] = new Map();
   let done = 0;
   // One scan at a time: a stack can take over 1 GB of memory

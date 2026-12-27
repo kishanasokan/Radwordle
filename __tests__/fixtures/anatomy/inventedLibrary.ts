@@ -1,4 +1,4 @@
-import type { AnatomyHighlight, AnatomyLibrary, AnatomyMark, AnatomyName, AnatomyScan, AnatomyStructure, Level, ScanType, StructureGroup } from '@/types/anatomy'
+import type { AnatomyHighlight, AnatomyLibrary, AnatomyMark, AnatomyName, AnatomyReview, AnatomyScan, AnatomyStructure, Level, ScanType, StructureGroup } from '@/types/anatomy'
 
 /**
  * An invented library, to play and test with. The real scans can't be in this public repo. Every structure is
@@ -65,6 +65,7 @@ const scan = (id: string, type: ScanType, title: string, width: number, height: 
     link: 'https://example.org/',
     licence: 'CC BY 4.0',
     changed: 'Drawn for tests.',
+    review: { file: 'review', from: 0, to: images - 1 },
   } satisfies AnatomyScan,
   images,
   shapes,
@@ -121,6 +122,11 @@ export const inventedLibrary: AnatomyLibrary = {
   ],
   scans: SCANS.map(({ record }) => record),
   marks: SCANS.flatMap(({ record, images, shapes }) => shapes.map((shape) => mark(record.id, record.type, images, shape))),
+  review: [
+    { scan: 'inventct', area: 'abdomen' },
+    { scan: 'inventmr', area: 'head' },
+    { scan: 'inventxr', area: 'pelvis' },
+  ],
 }
 
 /** An ellipse grows and shrinks through the images it is on. */
@@ -157,6 +163,26 @@ function inventedHighlight(markId: string): AnatomyHighlight | null {
   return { arrows, from: [1, -1], outlines }
 }
 
+/** What Review mode shows of a scan. The two with only an arrow are marked on one image, and count for one more on each side. */
+export function inventedReview(scanId: string): AnatomyReview | null {
+  const found = SCANS.find(({ record }) => record.id === scanId)
+  if (!found) return null
+  const structures = found.shapes.map((shape) => {
+    const [name, , , x, y, , , first = 0, last = 0] = shape
+    const { id, image } = inventedLibrary.marks.find((entry) => entry.scan === scanId && entry.structure === idOf(name))!
+    const isArrow = ARROWS.includes(idOf(name))
+    const images = isArrow ? [image] : Array.from({ length: last - first + 1 }, (_, i) => first + i)
+    return {
+      id: idOf(name),
+      marks: [id],
+      image,
+      spots: Object.fromEntries(images.map((at) => [at, [x, y, 0.707, -0.707]])),
+      ...(!isArrow && { outlines: Object.fromEntries(images.map((at) => [at, ellipse(x, y, ...sizeAt(shape, at))])) }),
+    }
+  })
+  return { reach: found.images > 1 ? 1 : 0, structures } as AnatomyReview
+}
+
 function drawImage(scanId: string, image: number): string | null {
   const found = SCANS.find(({ record }) => record.id === scanId)
   if (!found || image >= found.images) return null
@@ -175,6 +201,10 @@ export function inventedFile(path: string): { json: unknown } | { svg: string } 
   if (path === 'anatomy/library/current.json') return { json: inventedLibrary }
   const [, scanId, file] = /^anatomy\/(\w+)\/0{8}\/(\w+\.\w+)$/.exec(path) ?? []
   if (!file) return null
+  if (file === 'review.json') {
+    const review = inventedReview(scanId)
+    return review && { json: review }
+  }
   if (file.endsWith('.json')) {
     const highlight = inventedHighlight(file.slice(0, -5))
     return highlight && { json: highlight }

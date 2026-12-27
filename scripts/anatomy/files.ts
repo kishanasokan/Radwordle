@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import type { CloseHint, Level, ScanType, StructureGroup } from '@/types/anatomy';
+import type { BodyArea, CloseHint, Level, ScanType, StructureGroup } from '@/types/anatomy';
 import { PuzzleFileError } from '../featured/loadPuzzles';
 
 /**
@@ -9,7 +9,9 @@ import { PuzzleFileError } from '../featured/loadPuzzles';
  *
  *   names.json                  the structure list
  *   sets.json                   structures to learn together, if there are any
+ *   review.json                 the scans Review mode offers, if there are any
  *   library/<scan>/marks.json   a scan's record and its marks
+ *   library/<scan>/outlines.json   outlines on every image, for Review mode, if someone made them
  *   library/<scan>/000.webp …   its images, uncropped, in scroll order
  */
 
@@ -36,6 +38,15 @@ const setSchema = z.object({ id: text, name: text, body_system: z.string(), stru
 
 const point = z.tuple([z.number(), z.number()]);
 
+const AREAS = ['head', 'face', 'neck', 'spine', 'chest', 'abdomen', 'pelvis', 'shoulder', 'elbow', 'hand', 'knee', 'leg', 'foot'] as const satisfies BodyArea[];
+
+const reviewSchema = z.object({ scan: text, area: z.enum(AREAS), reach: z.int().min(0).max(5).optional() });
+
+const outlinesSchema = z.record(z.string().regex(/^\d+$/), z.array(z.array(point).min(3)).min(1));
+
+/** Another image of the scan where the structure can be seen. */
+const spotSchema = z.object({ image: z.int().min(0), tip: point, from: point, status: z.string().optional(), unsure: z.boolean().optional() });
+
 const markSchema = z.object({
   id: z.string().regex(/^[a-z0-9]{6,16}$/),
   name_id: text,
@@ -43,7 +54,8 @@ const markSchema = z.object({
   image: z.int().min(0),
   tip: point.optional(),
   from: point.optional(),
-  outlines: z.record(z.string().regex(/^\d+$/), z.array(z.array(point).min(3)).min(1)).optional(),
+  outlines: outlinesSchema.optional(),
+  more: z.array(spotSchema).optional(),
 });
 
 const scanSchema = z.object({
@@ -56,12 +68,15 @@ const scanSchema = z.object({
   link: z.url({ protocol: /^https?$/ }),
   licence: text,
   changed: text,
+  /** Whether someone looked at outlines.json. */
+  outlines_status: z.string().optional(),
 });
 
 const scanFileSchema = z.object({ scan: scanSchema, marks: z.array(z.unknown()) });
 
 export type NameEntry = z.infer<typeof nameSchema>;
 export type SetEntry = z.infer<typeof setSchema>;
+export type ReviewEntry = z.infer<typeof reviewSchema>;
 export type MarkEntry = z.infer<typeof markSchema>;
 export type Ring = [x: number, y: number][];
 
@@ -70,11 +85,16 @@ export interface ScanEntry {
   marks: MarkEntry[];
   /** Full paths, in scroll order. */
   images: string[];
+  /** From outlines.json, by structure and then by image. */
+  outlines?: Record<string, Record<string, Ring[]>>;
+  /** For how many images around it a spot counts in Review mode. */
+  reach?: number;
 }
 
 export interface AnatomyFiles {
   names: NameEntry[];
   sets: SetEntry[];
+  review: ReviewEntry[];
   scans: ScanEntry[];
   /** Everything that must be put right first, each with the file it is in. */
   problems: string[];
@@ -156,6 +176,42 @@ function checkSets(value: unknown, names: Map<string, NameEntry>, problems: stri
   return parsed.data;
 }
 
+function checkReview(value: unknown, scans: ScanEntry[], problems: string[]): ReviewEntry[] {
+  const parsed = z.array(reviewSchema).safeParse(value);
+  if (!parsed.success) {
+    problems.push(...issues(parsed.error).map((issue) => `review.json  ${issue}`));
+    return [];
+  }
+  const taken = new Set<string>();
+  for (const { scan: id, area, reach } of parsed.data) {
+    const entry = scans.find(({ scan }) => scan.id === id);
+    if (!entry || entry.marks.length === 0) {
+      problems.push(`review.json  ${id} ${entry ? 'has no marks' : "isn't in the library"}`);
+      continue;
+    }
+    const place = `${entry.scan.type} ${area}`;
+    if (taken.has(place)) problems.push(`review.json  ${id}: there already is a ${entry.scan.modality} of the ${area}`);
+    taken.add(place);
+    entry.reach = reach;
+  }
+  return parsed.data;
+}
+
+/** Outlines on all images of a scan. Without `drafts` only those that someone approved. */
+function readOutlines(folder: string, isApproved: boolean, images: number, problem: (message: string) => void): ScanEntry['outlines'] {
+  const file = path.join(folder, 'outlines.json');
+  if (!isApproved || !fs.existsSync(file)) return undefined;
+  const parsed = z.record(text, outlinesSchema).safeParse(readJson(file));
+  if (!parsed.success) {
+    issues(parsed.error).slice(0, 5).forEach((issue) => problem(`outlines.json  ${issue}`));
+    return undefined;
+  }
+  for (const [id, outlines] of Object.entries(parsed.data)) {
+    if (Object.keys(outlines).some((image) => Number(image) >= images)) problem(`outlines.json  ${id} has an outline on an image that isn’t there`);
+  }
+  return parsed.data;
+}
+
 function readScan(folder: string, names: Map<string, NameEntry>, drafts: boolean, problems: string[]): ScanEntry | null {
   const name = path.basename(folder);
   const problem = (message: string) => problems.push(`${name}  ${message}`);
@@ -202,10 +258,15 @@ function readScan(folder: string, names: Map<string, NameEntry>, drafts: boolean
       if (Object.keys(mark.outlines).some((image) => Number(image) >= images.length)) wrong('has an outline on an image that isn’t there');
     }
     const points = [...(mark.tip ? [mark.tip] : []), ...Object.values(mark.outlines ?? {}).flat(2)];
+    // Each place was looked at on its own, like a mark
+    mark.more = mark.more?.filter(({ unsure, status }) => !unsure && (drafts || status === 'approved'));
+    points.push(...(mark.more ?? []).map(({ tip }) => tip));
+    if (mark.more?.some(({ image }) => image >= images.length)) wrong('is also on an image that isn’t there');
     if (points.some(([x, y]) => x < -1 || y < -1 || x > scan.width + 1 || y > scan.height + 1)) wrong('is partly outside the image');
     marks.push(mark);
   }
-  return { scan: { ...scan, type }, marks, images: images.map((image) => path.join(folder, image)) };
+  const outlines = readOutlines(folder, drafts || scan.outlines_status === 'approved', images.length, problem);
+  return { scan: { ...scan, type }, marks, images: images.map((image) => path.join(folder, image)), outlines };
 }
 
 /** Reads everything and changes nothing. With `drafts`, marks that nobody has approved yet are taken too. */
@@ -227,5 +288,7 @@ export function readAnatomyFiles(dataDir: string, drafts = false): AnatomyFiles 
       seen.add(id);
     }
   }
-  return { names, sets, scans, problems };
+  const reviewFile = path.join(dataDir, 'review.json');
+  const review = fs.existsSync(reviewFile) ? checkReview(readJson(reviewFile), scans, problems) : [];
+  return { names, sets, review, scans, problems };
 }

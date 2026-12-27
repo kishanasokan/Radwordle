@@ -12,6 +12,7 @@ import type { AnatomyHighlight, AnatomyMark } from '@/types/anatomy';
 import HighlightLayer from './HighlightLayer';
 import LearnMore from './LearnMore';
 import Medal from './Medal';
+import SeeInReview from './SeeInReview';
 import Meter, { progressText } from './Meter';
 import styles from './anatomy.module.css';
 
@@ -51,10 +52,12 @@ interface GameDoneProps {
   note?: string | null;
   onAgain: () => void;
   onMenu: () => void;
+  /** Opens a missed structure in Review mode. */
+  onReview: (mark: AnatomyMark) => void;
 }
 
 /** The end of a game: the score, what it added to the badges, what was missed, and where the scans come from. */
-export default function GameDone({ library, end, log, progress, note, onAgain, onMenu }: GameDoneProps) {
+export default function GameDone({ library, end, log, progress, note, onAgain, onMenu, onReview }: GameDoneProps) {
   const [isCopied, setIsCopied] = useState(false);
   const wrong = log.filter((answered) => !isRight(answered));
   const gains = BODY_SYSTEMS.map((system) => ({
@@ -105,7 +108,7 @@ ${SHARE_ADDRESS}`;
           {wrong.length > 0 && (
             <div className="text-left">
               <h2 className={`${styles.title} mb-2 text-[18px]`}>Missed</h2>
-              <ul className="flex max-h-[216px] flex-col gap-2 overflow-y-auto" tabIndex={wrong.length > 3 ? 0 : undefined}>
+              <ul className="flex max-h-[320px] flex-col gap-2 overflow-y-auto" tabIndex={wrong.length > 3 ? 0 : undefined}>
                 {wrong.map(({ mark, said, note: why }, i) => (
                   <li key={i} className={styles.missed}>
                     <Thumb library={library} mark={mark} />
@@ -114,7 +117,10 @@ ${SHARE_ADDRESS}`;
                       <br />
                       <span className="text-[14px] text-[#75545a]">{why ?? (said ? `You said ${inSentence(said)}` : 'Answer shown')}</span>
                     </span>
-                    <LearnMore structure={structureOf(library, mark)} />
+                    <span className={styles.missedLinks}>
+                      <SeeInReview name={structureOf(library, mark).name} onClick={() => onReview(mark)} />
+                      <LearnMore structure={structureOf(library, mark)} />
+                    </span>
                   </li>
                 ))}
               </ul>
