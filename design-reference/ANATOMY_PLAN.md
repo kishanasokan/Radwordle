@@ -23,10 +23,11 @@ Status (each step's pull request ticks its own box):
 - [ ] A14 Privacy page: wording written, Kishan approves it. Friend matches were added with A13. The date is set again on the day it goes live, and `/anatomy` goes into the sitemap then (A16)
 - [ ] A17 Kishan’s feedback: arrow first, smooth highlight, Learn more, and sets
 - [ ] A18 More close answers, and yellow messages that say too broad, too narrow or nearby
+- [ ] A19 Review mode, a way there after a miss, and the live site’s code from `main`
 - [ ] A15 Load the approved marks (Kishan approves)
 - [ ] A16 Real devices, then open (Kishan merges)
 
-Anatomy mode opens with 1,000 checked marks and four games: Learn, Streak, Blitz and Play a friend. Right answers in any of them earn bronze, silver and gold badges for each body system. Site code started on December 25, 2026, on its own branch. The Featured Case still launches first.
+Anatomy mode opens with 1,000 checked marks and four games: Learn, Streak, Blitz and Play a friend. Right answers in any of them earn bronze, silver and gold badges for each body system. Site code started on December 25, 2026, on its own branch. The Featured Case went live on December 26, so Anatomy now builds on `main`.
 
 ## 1. What was decided
 
@@ -74,7 +75,7 @@ If a step seems to need any other change to the daily or the Featured Case, stop
 
 ### 2.3 Branches and approval
 - **`feature/anatomy`** is cut from `feature/featured-case`, not from the rehearsal branch behind the private test site. That one has the same code plus test-only parts that must never be merged.
-- Changes flow one way. Fixes to the weekly challenge are merged **into** `feature/anatomy`. After the Featured Case is live, `main` is merged into it instead.
+- Changes flow one way. Fixes to the weekly challenge are merged **into** `feature/anatomy`. The Featured Case is live since December 26, so from A19 on `main` is merged into it instead.
 - Each step is a branch `anatomy/NN-slug` and a pull request **into `feature/anatomy`**. A step that builds on one still waiting for approval starts from that branch, and says so.
 - **Kishan approves each step** (December 25). When the checks are green, Claude gives a short plain summary: what changed, what to try, and anything near daily code or player data. After the yes, Claude squash-merges it. One approval covers one step. If the pull request changes afterwards, ask again.
 - **Checks before each pull request:** `pnpm lint && node scripts/check-migrations.mjs && pnpm tsc --noEmit && pnpm test && pnpm e2e && pnpm build`. Add `pnpm speed` after a change to the daily page. GitHub runs all but the last again.
@@ -95,7 +96,7 @@ There is one database, and the live game uses it. This is how `FEATURED_PLAN.md`
 Vercel previews may use the live database, so nobody plays on one. `pnpm dev:fake` and `pnpm dev:phone` play on made-up data.
 
 ### 2.6 The images, step by step
-The commands follow `FEATURED_PLAN.md` §5 and share its processing code. The files are in a folder outside the repo, named by `ANATOMY_DATA_DIR` in `.env.local`: `names.json`, and `library/<scan>/` with `marks.json` and the images.
+The commands follow `FEATURED_PLAN.md` §5 and share its processing code. The files are in a folder outside the repo, named by `ANATOMY_DATA_DIR` in `.env.local`: `names.json`, `sets.json`, `review.json` (which scan Review offers for each scan type and body area), and `library/<scan>/` with `marks.json`, the images and sometimes `outlines.json`, outlines on every image for Review. A place in a mark’s `more` list counts only once its own `status` is approved, and `outlines.json` only once the scan’s `outlines_status` is. Drafts take both.
 
 | Command | Does |
 | --- | --- |
@@ -130,6 +131,10 @@ Blitz can also be played with a friend: the same structures, and the most right 
 **Sets.** All structures lists small sets first, such as Shoulder, and single names behind “Single structures”. A set starts Learn on the scan that has the most of its structures and scrolls from one to the next, so a player sees how they lie next to each other. Dots on the scroll bar show where they are. Other scans follow only for structures the first one lacks. A missed one comes back once before the scan changes, and the set ends after its last structure. A set shows only when a scan has at least three of its structures under the filters. It can cross body systems.
 
 **Learn more.** After a miss in Learn, and beside each missed structure at the end of any game, a button opens its Radiopaedia page: a labelled case if there is one, otherwise an article. It says “Read about this area” when the page is about something wider or narrower. Without a page there is no button.
+
+**Review.** A way to study, with no questions, score or saved counts. A player picks a scan type, a body area and a difficulty, and scrolls through the whole scan with its structures named. On wide screens the names stand beside the scan with a line to each, and “Hide names” lets players test themselves. On phones a tap near a dot names it. A picked structure shows its outline, or an arrow if it has none. Bars above the slider show which images name the most. It opens from the menu below Play a friend.
+
+After a miss in Learn, and beside each missed structure at the end of any game, “See in Review” opens the same scan at that structure with everything else named. It lies over the game, which goes on where it was.
 
 Tapping a single name in All structures starts Learn with that structure.
 
@@ -196,6 +201,7 @@ The look is settled in the clickable mockups, and the build follows them.
 | Where it lives | The site still opens on the daily. A Mode button lists Daily, Featured Case and Learn Anatomy, with a yellow dot when a new Featured Case is out and a Beta tag on Learn Anatomy |
 | Look | Red header on a white page. Organ icons only in the background, never behind panels. Game screens are soft red on desktop and phones, with small white icons in the empty space only |
 | Anatomy menu | Learn with a gold border, Streak and Blitz beside it, Play a friend below. Then body system, scan type and difficulty as separate filled rows |
+| Review | The pickers on top, then the scan on black with the names beside it, and the list of structures on the right. On phones the list is below, and the scan stays in view while it scrolls |
 | All structures | One white panel per body system on soft red, with a metallic badge banner, a bar to the next badge and the names |
 | Learn, Streak and Blitz | Scan in the middle, answer under it, scoreboard on top. On desktop, this session’s answers fill the left side. The right side shows badges in Learn and a bar to beat your best in Streak and Blitz. Both sides are white panels, with blocks that stack up, pale at the bottom and darker as they climb. Kishan approved these game screens on December 25 |
 | Play a friend | You on the left in red, your friend on the right in dark, score on top. On desktop, each point adds a block to that player’s white column, with the structure’s name |
@@ -388,6 +394,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A14 | Privacy page: counts, totals, matches and reports | Kishan approves the wording | High |
 | A17 | Arrow first, smooth highlight, Learn more, and sets | The arrow never hides the structure, and a set stays on one scan while it scrolls on | High |
 | A18 | More close answers with exact messages | Every name on a close list gets the right message, the same as in the matcher the list was made with | High |
+| A19 | Review mode, and the live site’s code | A missed structure opens on its own scan and the game goes on afterwards. Outside Anatomy the code is the same as on `main` | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

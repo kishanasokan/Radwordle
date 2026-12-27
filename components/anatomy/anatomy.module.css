@@ -888,6 +888,9 @@
   gap: 6px;
   width: 128px;
 }
+.missedLinks button svg {
+  display: none; /* the words need the room */
+}
 .missed .learnMore {
   padding-inline: 8px;
   font-size: 15px;
@@ -1797,6 +1800,18 @@
   }
   .shelfColumns {
     columns: 1;
+  }
+}
+@container page (max-width: 760px) {
+  .missed {
+    flex-wrap: wrap;
+  }
+  .missedLinks {
+    flex-direction: row;
+    width: 100%;
+  }
+  .missedLinks > * {
+    flex: 1;
   }
 }
 /* Review: the scan stays in view while the names below it scroll */

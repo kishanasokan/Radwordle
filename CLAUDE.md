@@ -68,6 +68,7 @@ pnpm archive:systems check   # Compare organ_systems.csv with the database (load
 - `components/anatomy/AnatomyViewer.tsx`, `HighlightLayer.tsx` - Learn Anatomy's scan and its highlight. Try it at `/dev/anatomy` in development, on invented scans, or on the built library with `ANATOMY_DATA_DIR` set
 - `lib/anatomy/` - Learn Anatomy's rules: `judge.ts` (typed answers), `questions.ts` (which question comes next, Blitz's choices), `session.ts` (one game), `storage.ts` (the only file that saves on the device)
 - `components/anatomy/AnatomyApp.tsx` - `/anatomy`: the menu, the game and its end on one page. `hooks/useAnatomyGame.ts` plays a game. Its look is in `anatomy.module.css`. On the live site the page is a 404 until there is a library (`lib/anatomy/source.ts`)
+- `components/anatomy/AnatomyReview.tsx`, `ReviewScan.tsx`, `lib/anatomy/review.ts` - Review mode: a scan with its structures named, from the menu or after a miss. It lies over the screen it was opened from and saves nothing
 - `components/anatomy/FriendMatch.tsx` - Play a friend, at `/a/<code>`: the lobby, Battle (`BattleGame.tsx`) or Blitz (`AnatomyGame.tsx`), and the end. `hooks/useAnatomyMatch.ts` follows a match by asking `app/api/anatomy/match` again and again, and the database decides who was first
 - `lib/archiveSystems.ts`, `components/archive/RandomPuzzleButton.tsx`, `SystemChips.tsx`, `SystemList.tsx` - Random puzzles and organ systems in the archive (`SystemList` is the one for phones). A system is a hint, so the list is fetched in the browser, never on the server, and no day names its own
 - `lib/organSystems.ts`, `scripts/archive/` - The ten organ systems of the archive, and the command that loads them into `puzzle_systems`. Players can't read that table; `archive_systems()` gives past days only
@@ -328,6 +329,7 @@ __tests__/
     anatomyLibrary.test.ts             # Checking, building and uploading the library, with invented scans
     anatomyFriend.test.ts              # Friend matches on the device: same questions for both, late answers, who won
     anatomyJudge.test.ts               # Typed answers: right, close, wrong and spelling mistakes
+    anatomyReview.test.ts              # Review mode: what an image names, and where the names go beside the scan
     anatomyGame.test.ts                # Filters, the order of questions, Blitz's choices and the three games
     syncSafety.test.ts                 # No sync file deletes saved data or writes the stats, and one place writes game days
     useSyncedGame.test.ts              # A game that arrives from another device, and what goes in the play log
@@ -402,7 +404,7 @@ __tests__/
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`, `feature/featured-case` and `feature/anatomy`, and on PRs into them:
 - **Lint & Type Check** — `pnpm lint` + `node scripts/check-migrations.mjs` (migrations may only add new things) + `pnpm tsc --noEmit`
-- **Tests** — `pnpm test` (1478 tests across 70 files)
+- **Tests** — `pnpm test` (1495 tests across 71 files)
 - **Production Build** — `pnpm build`
 
 All three jobs run in parallel. Fake Supabase env vars are set at the workflow level.
@@ -462,6 +464,7 @@ e2e/
     google-sign-in.spec.ts           # Signing in with Google: save, connect, a second account, combine, cancel, everything lost, delete and bring back
     save-progress.spec.ts            # The Save progress page with two browsers: combine, shared computer, remove, stop syncing, delete, server down
     sync.spec.ts                     # Two browsers: win or start on one and see it on the other, offline, recovered, server down
+    anatomy-review.spec.ts           # Review mode: scrolling, picking, tapping on a phone, and there and back after a miss
     anatomy-friend.spec.ts           # Two browsers in one match: Battle, Blitz, reload, lost connection, leaving, sizes
     featured-saving.spec.ts          # Coming back to a Featured Case: refreshes, results sent once, desktop and phone
 ```
@@ -557,7 +560,7 @@ Runs beside the daily's recovery, and neither waits for or touches the other. It
 
 ## Learn Anatomy (in progress, on `feature/anatomy`)
 
-A third mode for learning to name structures on scans. Before any work on it, read `design-reference/ANATOMY_PLAN.md` in full. It has the rules, the limits and the steps (A01 to A16; the archive's A01 and A02 below are older and unrelated). Each step is a branch `anatomy/NN-slug` with a PR into `feature/anatomy`, never into `main` or `feature/featured-case`. Summarize each step for Kishan, wait for approval, then squash-merge it. Every Anatomy file has `anatomy` in its path, so that `anatomySafety.test.ts` checks it. Never commit scans, marks or the structure list.
+A third mode for learning to name structures on scans. Before any work on it, read `design-reference/ANATOMY_PLAN.md` in full. It has the rules, the limits and the steps (A01 to A19; the archive's A01 and A02 below are older and unrelated). Each step is a branch `anatomy/NN-slug` with a PR into `feature/anatomy`, never into `main` or `feature/featured-case`. Summarize each step for Kishan, wait for approval, then squash-merge it. Every Anatomy file has `anatomy` in its path, so that `anatomySafety.test.ts` checks it. Never commit scans, marks or the structure list.
 
 ## Next launch: Featured Case, sync, archive and redesign (in progress)
 
