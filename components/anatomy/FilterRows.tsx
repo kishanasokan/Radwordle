@@ -7,7 +7,7 @@ import styles from './anatomy.module.css';
 
 const SYSTEM_FILTERS: SystemFilter[] = ['all', 'major', ...BODY_SYSTEMS];
 const MSK_FILTERS: [SystemFilter, string][] = [['msk', 'All MSK'], ['bone', 'Bones'], ['muscle', 'Muscles']];
-const SCAN_FILTERS: Filters['scan'][] = ['any', 'ct', 'mr', 'xr', 'us'];
+const SCAN_FILTERS: Filters['scan'][] = ['any', 'ct', 'mr', 'xr', 'fl', 'us'];
 
 interface FilterRowsProps {
   library: Library;

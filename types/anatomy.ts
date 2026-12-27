@@ -1,6 +1,7 @@
 /** Learn Anatomy's library (ANATOMY_PLAN.md §5, §6). `scripts/anatomy` builds it, and the game only reads it. */
 
-export type ScanType = 'ct' | 'mr' | 'xr' | 'us';
+/** `fl` is fluoroscopy: angiograms and other contrast studies. */
+export type ScanType = 'ct' | 'mr' | 'xr' | 'fl' | 'us';
 
 /** The body systems that have a badge. */
 export type BodySystem = 'neuro' | 'hn' | 'card' | 'chest' | 'gi' | 'gu' | 'vasc' | 'spine' | 'msk';

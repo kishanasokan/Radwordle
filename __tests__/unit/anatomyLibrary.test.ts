@@ -173,6 +173,14 @@ describe('building', () => {
     expect(highlight.arrows[6][1]).toBeGreaterThan(80)
   })
 
+  it('keeps fluoro apart from X-ray', async () => {
+    writeNames(dataDir, [LIVER])
+    await writeScan(dataDir, scanEntry('scan0001', { modality: 'Fluoro' }), [markEntry('mark0001', 'liver')])
+    await writeScan(dataDir, scanEntry('scan0002', { modality: 'X-ray' }), [markEntry('mark0002', 'liver')])
+    const { library } = await buildLibrary(readAnatomyFiles(dataDir))
+    expect(library.scans.map(({ type }) => type)).toEqual(['fl', 'xr'])
+  })
+
   it('shows only its own image for an ultrasound, whose images aren’t neighbours', async () => {
     writeNames(dataDir, [LIVER])
     await writeScan(dataDir, scanEntry('scan0001', { modality: 'Ultrasound' }), [markEntry('mark0001', 'liver', { outlines: { 5: square(70, 60, 40) } })], 10)
