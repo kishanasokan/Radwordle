@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 It is never merged. It is the top Anatomy step (`anatomy/19-review-mode` or later) with the test-site parts of the weekly challenge's test site: a password (`proxy.ts`, checked by `rehearsal.anatomy_password` in the database, so never write it here), and a database schema of its own, `rehearsal` (`lib/rehearsal.ts`), so nothing played here reaches players. To update it, merge the newest Anatomy step into it.
 
-test.radiordle.org shows the branch `claude/project-thread-qqdxeo`, which follows `anatomy/test-site`. To update the address, merge `anatomy/test-site` into that branch with `--no-ff`: Vercel builds a commit once, so the two need commits of their own. Before Anatomy it was at `0f73b5c`, the weekly challenge's test site.
+test.radiordle.org shows the branch `claude/project-thread-qqdxeo`, which follows `anatomy/test-site`. To update the address, merge `anatomy/test-site` into that branch. Before Anatomy it was at `0f73b5c`, the weekly challenge's test site.
 
 ## Project Overview
 
