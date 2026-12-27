@@ -226,6 +226,18 @@ describe('Review mode', () => {
     for (let image = scan.review.from; image <= scan.review.to; image++) expect(files.has(`${scan.folder}/${String(image).padStart(4, '0')}.webp`)).toBe(true)
   })
 
+  it('follows an outline through the whole scan, while the question keeps its own images', async () => {
+    writeNames(dataDir, [LIVER])
+    const outlines = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i + 2, square(70, 60, 40)]))
+    await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver', { image: 12, tip: [90, 80], from: [0, 1], first: 7, last: 17, outlines })], 30)
+    const { library, review, scan, files } = await reviewOf()
+    expect(library.marks[0]).toMatchObject({ image: 12, from: 7, to: 17, first: 7, last: 17 })
+    const highlight: AnatomyHighlight = JSON.parse(String(await files.get(`${scan.folder}/${library.marks[0].file}.json`)!()))
+    expect(Object.keys(highlight.outlines!)).toHaveLength(11)
+    expect(Object.keys(review.structures[0].outlines!)).toHaveLength(24)
+    expect(scan.review).toMatchObject({ from: 2, to: 25 })
+  })
+
   it('takes places and outlines that nobody approved only as drafts', async () => {
     writeNames(dataDir, [LIVER])
     await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver', { more: [spot(8), spot(7, { status: 'approved' })] })], 10)

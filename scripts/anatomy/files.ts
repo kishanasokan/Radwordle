@@ -52,8 +52,12 @@ const markSchema = z.object({
   name_id: text,
   status: z.string(),
   image: z.int().min(0),
+  /** The images a question scrolls through. Without them it depends on the outlines. */
+  first: z.int().min(0).optional(),
+  last: z.int().min(0).optional(),
   tip: point.optional(),
   from: point.optional(),
+  /** On every image where the structure can be seen. A question shows those it scrolls through, and Review mode all. */
   outlines: outlinesSchema.optional(),
   more: z.array(spotSchema).optional(),
 });

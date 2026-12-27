@@ -1384,6 +1384,8 @@
 }
 .dot[aria-pressed='true'] {
   z-index: 3;
+  width: 15px;
+  height: 15px;
   border-color: #000;
   background: #fbbf24;
 }

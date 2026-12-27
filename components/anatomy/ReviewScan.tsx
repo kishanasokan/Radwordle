@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useZoomGestures } from '@/hooks/useZoomGestures';
-import { ARROW, ARROW_EDGE } from '@/lib/anatomy/arrow';
 import { imageUrl } from '@/lib/anatomy/pictures';
 import { layOutNames, nearestNamed, placeNear, type Place } from '@/lib/anatomy/review';
 import { SliceLoader } from '@/lib/sliceLoader';
@@ -29,7 +28,7 @@ interface ReviewScanProps {
   counts: number[];
   /** The structure that is shown, by id. */
   active: string | null;
-  /** The colored area too, and not only the arrow. */
+  /** The colored area. A structure without one, or with it turned off, keeps its dot. */
   showHighlight: boolean;
   /** Null if nothing in this scan has a highlight. */
   onHighlight: (() => void) | null;
@@ -40,7 +39,7 @@ interface ReviewScanProps {
 
 /**
  * The scan in Review mode (ANATOMY_PLAN.md §4): a dot on every structure, and on wide screens its name beside the scan.
- * The one that is picked has an arrow, and its highlight if the player wants it. Give it a new `key` for each scan.
+ * The one that is picked is highlighted, or has a yellow dot if nobody outlined it on this image. Give it a new `key` for each scan.
  */
 export default function ReviewScan({ base, scan, slice, places, counts, active, showHighlight, onHighlight, onSlice, onPick, onHover }: ReviewScanProps) {
   const count = counts.length;
@@ -103,6 +102,7 @@ export default function ReviewScan({ base, scan, slice, places, counts, active, 
   };
 
   const shown = places.find(({ item }) => item.id === active);
+  const highlight = showHighlight ? shown?.outline : undefined;
   const names = showNames ? layOutNames(places, scan, NAME_GAP / scale) : [];
   const line = ({ place: { spot }, side, y }: (typeof names)[number]) => `M${side === 'left' ? -0.022 * scan.width : 1.022 * scan.width} ${y.toFixed(1)}L${spot[0]} ${spot[1]}`;
   const nearest = places.length === 0 ? nearestNamed(counts, slice) : null;
@@ -131,19 +131,8 @@ export default function ReviewScan({ base, scan, slice, places, counts, active, 
                   const isOn = name.place === shown;
                   return <path key={name.place.item.id} d={line(name)} className={styles.notOnPhone} stroke={isOn ? '#fbbf24' : '#fff'} strokeOpacity={isOn ? 1 : 0.55} strokeWidth={isOn ? 2 : 1} fill="none" vectorEffect="non-scaling-stroke" />;
                 })}
-                {showHighlight && shown?.outline && (
-                  <path data-testid="highlight" d={shown.outline} fill="#fbbf24" fillOpacity={0.34} stroke="#fbbf24" strokeWidth={2} strokeLinejoin="round" fillRule="evenodd" vectorEffect="non-scaling-stroke" />
-                )}
-                {shown && (
-                  <path
-                    data-testid="arrow"
-                    d={ARROW}
-                    transform={`translate(${shown.spot[0]} ${shown.spot[1]}) rotate(${45 - (Math.atan2(-shown.spot[3], shown.spot[2]) * 180) / Math.PI}) scale(${Math.max(scan.width, scan.height) / ARROW_EDGE})`}
-                    fill="#fbbf24"
-                    stroke="#000"
-                    strokeWidth={1.5}
-                    vectorEffect="non-scaling-stroke"
-                  />
+                {highlight && (
+                  <path data-testid="highlight" d={highlight} fill="#fbbf24" fillOpacity={0.34} stroke="#fbbf24" strokeWidth={2} strokeLinejoin="round" fillRule="evenodd" vectorEffect="non-scaling-stroke" />
                 )}
               </svg>
               {places.map((place) => (
@@ -152,7 +141,7 @@ export default function ReviewScan({ base, scan, slice, places, counts, active, 
                   type="button"
                   aria-label={place.item.structure.name}
                   aria-pressed={place === shown}
-                  data-hidden={place === shown || undefined}
+                  data-hidden={(place === shown && highlight !== undefined) || undefined}
                   className={styles.dot}
                   style={percent(place.spot[0], place.spot[1])}
                   onClick={() => onPick(place.item.id)}
