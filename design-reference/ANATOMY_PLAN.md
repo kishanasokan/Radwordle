@@ -365,7 +365,7 @@ The player’s own screen says “Checking” until the server confirms the poin
 
 The page asks the server every second during a Battle and every 2 seconds during a Blitz, instead of getting live updates. That was the plan for hospital networks, and it turned out to be enough for everyone: who gets a point is decided by the times, not by how fast the news travels, and the friend hears of it within about a second. So there is one way to test instead of two, and no live connection to pay for.
 
-A Battle of 20 structures takes about 3 minutes, which is about 360 requests to Vercel and as many calls to the database. Each is one small row. The limits of the current Vercel and Supabase plans get checked before friend matches open. If they become a problem, Supabase Realtime can be added later, and the page then asks less often.
+A Battle of 20 structures takes about 3 minutes, which is about 360 requests to Vercel and as many calls to the database. Each is one small row. On a local Postgres, 500 Battles at once took about 3 ms for each call. That server is not the live one, which is smaller and shared with the daily game. Vercel’s free plan includes 1 million requests a month, which is about 90 such Battles a day and nothing else, and a site that goes over can be paused. So the plan has to be checked before friend matches open. If they become a problem, Supabase Realtime can be added later, and the page then asks less often.
 
 ## 9. Build steps
 
@@ -402,6 +402,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A17 | Arrow first, smooth highlight, Learn more, and sets | The arrow never hides the structure, and a set stays on one scan while it scrolls on | High |
 | A18 | More close answers with exact messages | Every name on a close list gets the right message, the same as in the matcher the list was made with | High |
 | A19 | Review mode, and the live site’s code | A missed structure opens on its own scan and the game goes on afterwards. Outside Anatomy the code is the same as on `main` | High |
+| A20 | Friend matches ready for many players | A shared address can start 100 matches, an update doesn’t disturb a match, and `friends_on` turns them off alone | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 
