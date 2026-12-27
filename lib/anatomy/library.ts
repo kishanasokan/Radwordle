@@ -1,4 +1,5 @@
 import type { AnatomyLibrary, AnatomyMark, AnatomyScan, AnatomySet, AnatomyStructure, ReviewScan } from '@/types/anatomy';
+import { dataUrl } from './dataUrl';
 import { makeJudge, type Judge } from './judge';
 import { isInSystem, type Filters } from './systems';
 
@@ -40,7 +41,7 @@ export interface LibrarySource {
 
 export async function loadLibrary(source: LibrarySource): Promise<Library> {
   const { base, path } = source;
-  const response = await fetch(`${base}/${path}`);
+  const response = await fetch(dataUrl(base, path));
   if (!response.ok) throw new Error(`The library couldn't be loaded: ${response.status}`);
   return prepareLibrary(await response.json(), source);
 }

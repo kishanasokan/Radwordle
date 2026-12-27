@@ -19,6 +19,8 @@ if (process.env.NEXT_PUBLIC_SYNC_ENABLED === 'true' && missing.length > 0) {
 }
 
 const nextConfig: NextConfig = {
+  // Learn Anatomy's outlines and lists, which a browser can't read from another address (lib/anatomy/dataUrl.ts)
+  rewrites: async () => [{ source: '/anatomy-files/:path*', destination: 'https://images.radiordle.org/anatomy/:path*' }],
   images: {
     remotePatterns: [
       {
