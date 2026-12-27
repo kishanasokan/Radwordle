@@ -65,9 +65,13 @@ export interface Place {
   outline?: string;
 }
 
-/** Where a structure is on an image: marked there, or on an image close by. Null when it isn't. */
+/**
+ * Where a structure is on an image: marked there, or on an image close by. Null when it isn't. One that is
+ * outlined through the scan ends where its outlines do.
+ */
 export function placeOn(item: ReviewItem, image: number, reach: number): Place | null {
-  for (let far = 0; far <= reach; far++) {
+  const most = Object.keys(item.outlines ?? {}).length > 1 ? 0 : reach;
+  for (let far = 0; far <= most; far++) {
     for (const at of far === 0 ? [image] : [image - far, image + far]) {
       if (item.spots[at]) return { item, spot: item.spots[at], outline: item.outlines?.[image] };
     }

@@ -151,15 +151,18 @@ export function saveFromServer(connection: string, devices: DeviceProgress[]) {
 export interface Settings {
   filters: Filters;
   showHighlight: boolean;
+  /** The same in Review mode, where it is on until someone turns it off. */
+  showInReview: boolean;
   /** The marks that came up in this round, oldest first (`drawMark`). */
   shown: string[];
 }
 
 export function getSettings(): Partial<Settings> {
-  const { filters, showHighlight, shown } = read(SETTINGS_KEY);
+  const { filters, showHighlight, showInReview, shown } = read(SETTINGS_KEY);
   return {
     ...(isRecord(filters) && typeof filters.system === 'string' && typeof filters.scan === 'string' && [0, 1, 2].includes(filters.level as number) && { filters: filters as unknown as Filters }),
     ...(typeof showHighlight === 'boolean' && { showHighlight }),
+    ...(typeof showInReview === 'boolean' && { showInReview }),
     ...(Array.isArray(shown) && { shown: shown.filter((id): id is string => typeof id === 'string') }),
   };
 }

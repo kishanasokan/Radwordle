@@ -145,7 +145,17 @@ async function findMove({ scan, images }: ScanEntry): Promise<Move> {
   return { crop, scaleX: width / size.width, scaleY: height / size.height, width, height };
 }
 
-async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promise<{ mark: AnatomyMark; highlight: AnatomyHighlight }> {
+interface FinishedMark {
+  mark: AnatomyMark;
+  highlight: AnatomyHighlight;
+  /** Also those on images that the question doesn't show. */
+  outlines?: Record<number, string>;
+}
+
+const pickImages = <T>(byImage: Record<number, T>, { from, to }: { from: number; to: number }): Record<number, T> =>
+  Object.fromEntries(Object.entries(byImage).filter(([image]) => Number(image) >= from && Number(image) <= to));
+
+async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promise<FinishedMark> {
   const { scan, images } = entry;
   const fail = (message: string) => {
     throw new PuzzleFileError(`${scan.id}  mark ${mark.id}  ${message}.`);
@@ -153,30 +163,35 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
   const shown = mark.outlines ? Object.keys(mark.outlines).map(Number) : [mark.image];
   // The images of an ultrasound or X-ray are separate pictures, not neighbours
   const isStack = scan.type === 'ct' || scan.type === 'mr';
-  const window = isStack ? imagesFor(mark.image, Math.min(...shown), Math.max(...shown), images.length) : { from: mark.image, to: mark.image };
+  const [first, last] =
+    mark.first !== undefined && mark.last !== undefined
+      ? [Math.min(mark.image, mark.first + AROUND), Math.max(mark.image, mark.last - AROUND)]
+      : [Math.min(...shown), Math.max(...shown)];
+  const window = isStack ? imagesFor(mark.image, first, last, images.length) : { from: mark.image, to: mark.image };
   let highlight: AnatomyHighlight;
+  let everywhere: Record<number, string> | undefined;
   const tipOf = (tip: [number, number]): [number, number] => {
     const [x, y] = movePoint(tip, move);
     if (x < 0 || y < 0 || x > move.width || y > move.height) fail('points at the black border');
     return [round(x), round(y)];
   };
   if (mark.outlines) {
-    const moved: Record<number, Ring[]> = {};
-    const outlines: Record<number, string> = {};
+    const all: Record<number, Ring[]> = {};
+    everywhere = {};
     for (const image of shown.sort((a, b) => a - b)) {
-      if (image < window.from || image > window.to) continue;
       const rings = mark.outlines[image];
-      moved[image] = rings.map((ring) => ring.map((point) => movePoint(point, move)));
-      outlines[image] = toPath(moved[image]);
-      const problem = await compareOutline(rings, outlines[image], move, scan);
+      all[image] = rings.map((ring) => ring.map((point) => movePoint(point, move)));
+      everywhere[image] = toPath(all[image]);
+      const problem = await compareOutline(rings, everywhere[image], move, scan);
       if (problem) fail(`on image ${image} ${problem}`);
       for (const rounds of SMOOTHING) {
-        const smooth = toSmoothPath(moved[image], rounds, Math.max(move.width, move.height) / STACK_EDGE);
+        const smooth = toSmoothPath(all[image], rounds, Math.max(move.width, move.height) / STACK_EDGE);
         if (await compareOutline(rings, smooth, move, scan, MIN_SMOOTH_OVERLAP)) continue;
-        outlines[image] = smooth;
+        everywhere[image] = smooth;
         break;
       }
     }
+    const [moved, outlines] = [pickImages(all, window), pickImages(everywhere, window)];
     if (mark.tip) {
       // An outline never moves or turns the arrow that someone placed
       const tip = tipOf(mark.tip);
@@ -190,6 +205,7 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
     highlight = { arrows: { [mark.image]: tip }, from: turnInside(tip, mark.from!, move) };
   }
   const { from, to } = window;
+  const inside = shown.filter((image) => image >= from && image <= to);
   return {
     mark: {
       id: mark.id,
@@ -197,22 +213,24 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
       structure: mark.name_id,
       file: `${mark.id}-${hash(JSON.stringify(highlight)).slice(0, 8)}`,
       image: mark.image,
-      first: Math.max(from, Math.min(...shown)),
-      last: Math.min(to, Math.max(...shown)),
+      first: Math.min(...inside),
+      last: Math.max(...inside),
       from,
       to,
     },
     highlight,
+    outlines: everywhere,
   };
 }
 
 /** What Review mode shows: each structure of the scan on every image where it is marked. */
-function makeReview(entry: ScanEntry, marks: AnatomyMark[], highlights: AnatomyHighlight[], move: Move): AnatomyReview {
+function makeReview(entry: ScanEntry, finished: FinishedMark[], move: Move): AnatomyReview {
   const structures = new Map<string, ReviewStructure>();
   const isStack = entry.scan.type === 'ct' || entry.scan.type === 'mr';
   entry.marks.forEach((value, i) => {
-    const { id, structure, image } = marks[i];
-    const { arrows, from, outlines } = highlights[i];
+    const { mark, highlight, outlines } = finished[i];
+    const { id, structure, image } = mark;
+    const { arrows, from } = highlight;
     const found = structures.get(structure) ?? { id: structure, marks: [], image, spots: {} };
     structures.set(structure, found);
     found.marks.push(id);
@@ -253,23 +271,24 @@ export async function processScan(entry: ScanEntry): Promise<ProcessedScan> {
   const contents = await mapLimit(images, AT_ONCE, async (file) => hash(await fs.promises.readFile(file)));
   const folder = `anatomy/${scan.id}/${hash(String(RECIPE), ...contents).slice(0, 8)}`;
   const files: ProcessedScan['files'] = new Map();
-  const marks: AnatomyMark[] = [];
-  const highlights: AnatomyHighlight[] = [];
+  const finished: FinishedMark[] = [];
 
   await mapLimit(entry.marks, AT_ONCE, async (value, i) => {
-    const { mark, highlight } = await finishMark(value, move, entry);
-    marks[i] = mark;
-    highlights[i] = highlight;
+    finished[i] = await finishMark(value, move, entry);
+    const { mark, highlight } = finished[i];
     files.set(`${folder}/${mark.file}.json`, async () => Buffer.from(JSON.stringify(highlight)));
   });
 
   const { crop, width, height } = move;
-  const review = makeReview(entry, marks, highlights, move);
+  const marks = finished.map(({ mark }) => mark);
+  const review = makeReview(entry, finished, move);
   const reviewFile = `review-${hash(JSON.stringify(review)).slice(0, 8)}`;
   files.set(`${folder}/${reviewFile}.json`, async () => Buffer.from(JSON.stringify(review)));
-  // Review mode scrolls through everything between the first question's images and the last one's
-  const from = Math.min(...marks.map((mark) => mark.from));
-  const to = Math.max(...marks.map((mark) => mark.to));
+  // Review mode scrolls through everything between the first question's images and the last one's, or further if
+  // something is outlined there
+  const outlined = finished.flatMap(({ outlines = {} }) => Object.keys(outlines).map(Number));
+  const from = Math.min(...marks.map((mark) => mark.from), ...outlined);
+  const to = Math.max(...marks.map((mark) => mark.to), ...outlined);
   for (let image = from; image <= to; image++) {
     files.set(`${folder}/${String(image).padStart(4, '0')}.webp`, async () =>
       fromPixels(await readPixels(images[image]))

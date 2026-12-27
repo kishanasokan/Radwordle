@@ -133,7 +133,7 @@ Blitz can also be played with a friend: the same structures, and the most right 
 
 **Learn more.** After a miss in Learn, and beside each missed structure at the end of any game, a button opens its Radiopaedia page: a labelled case if there is one, otherwise an article. It says “Read about this area” when the page is about something wider or narrower. Without a page there is no button.
 
-**Review.** A way to study, with no questions, score or saved counts. A player picks a scan type, a body area and a difficulty, and scrolls through the whole scan with its structures named. On wide screens the names stand beside the scan with a line to each, and “Hide names” lets players test themselves. On phones a tap near a dot names it. A picked structure shows its outline, or an arrow if it has none. Bars above the slider show which images name the most. It opens from the menu below Play a friend.
+**Review.** A way to study, with no questions, score or saved counts. A player picks a scan type, a body area and a difficulty, and scrolls through the whole scan with its structures named. On wide screens the names stand beside the scan with a line to each, and “Hide names” lets players test themselves. On phones a tap near a dot names it. A picked structure is highlighted on every image where it is outlined. Without an outline, or with the highlight turned off (H), it has a yellow dot. There are no arrows, because the dots and names already show where everything is. Bars above the slider show which images name the most. It opens from the menu below Play a friend.
 
 After a miss in Learn, and beside each missed structure at the end of any game, “See in Review” opens the same scan at that structure with everything else named. It lies over the game, which goes on where it was.
 
@@ -269,7 +269,7 @@ The scan and its highlight are separate files. That lets the player turn the hig
 
 **Keeping highlights in the right place.** Marks are made on the untouched images. The upload then applies the same crop, resize and image selection to the scan and its marks in one step. It draws each finished outline again and compares it with the original. Less than 98% overlap stops the upload. Very small structures are checked by distance instead, at most 2 px.
 
-**The arrow comes first.** An outline never moves or turns an arrow that someone placed. Review mode shows the arrow too, and the highlight is an extra that its button (or H) turns on.
+**The arrow comes first.** An outline never moves or turns an arrow that someone placed. Review mode has no arrows. A question scrolls through the images from `first` to `last` in `marks.json` and shows the outlines on those, and Review mode shows them on the whole scan.
 
 **In the viewer.** The highlight is a new layer inside the frame that already scrolls and zooms, so it moves with the picture. A yellow bar on the slider shows which images contain the structure.
 
@@ -403,6 +403,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A18 | More close answers with exact messages | Every name on a close list gets the right message, the same as in the matcher the list was made with | High |
 | A19 | Review mode, and the live site’s code | A missed structure opens on its own scan and the game goes on afterwards. Outside Anatomy the code is the same as on `main` | High |
 | A20 | Friend matches ready for many players | A shared address can start 100 matches, an update doesn’t disturb a match, and `friends_on` turns them off alone | High |
+| A21 | Review mode without arrows, and highlights through the whole scan | A highlight stays for as long as its outlines go on, and the images a question shows are the same as before | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

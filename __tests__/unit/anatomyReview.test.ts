@@ -32,7 +32,10 @@ describe('what Review names', () => {
 
   it('never draws an outline on an image it wasn’t made for', () => {
     expect(placeOn(item('liver'), 26, 1)?.outline).toBeTruthy()
-    expect(placeOn(item('liver'), 27, 1)).toMatchObject({ outline: undefined })
+    // Outlined through the scan, so it ends with its last outline
+    expect(placeOn(item('liver'), 27, 1)).toBeNull()
+    const [image, outline] = Object.entries(item('liver').outlines!)[0]
+    expect(placeOn({ ...item('liver'), outlines: { [image]: outline } }, 27, 1)).toMatchObject({ outline: undefined })
   })
 
   it('counts the names of each image, and finds the closest image that has some', () => {
