@@ -55,7 +55,8 @@ function createPicture(base: string, scan: AnatomyScan, mark: AnatomyMark): Pict
       try {
         const response = await fetch(highlightUrl(base, scan, mark));
         if (!response.ok) throw new Error(String(response.status));
-        picture.highlight = await response.json();
+        const { outlines, ...arrow }: AnatomyHighlight = await response.json();
+        picture.highlight = mark.plain || !outlines ? arrow : { ...arrow, outlines };
       } catch {
         picture.highlightFailed = true;
       }

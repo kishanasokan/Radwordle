@@ -52,10 +52,10 @@ export interface ReviewItem extends ReviewStructure {
 
 /** The structures of a scan by name. One whose mark was taken out of the game isn't shown here either. */
 export function itemsOf(library: Library, scan: AnatomyScan, review: AnatomyReview): ReviewItem[] {
-  const marks = new Set(library.marks.filter((mark) => mark.scan === scan.id).map(({ id }) => id));
+  const marks = new Map(library.marks.filter((mark) => mark.scan === scan.id).map((mark) => [mark.id, mark]));
   return review.structures
     .filter((item) => item.marks.every((id) => marks.has(id)))
-    .map((item) => ({ ...item, structure: library.structures.get(item.id)! }))
+    .map((item) => ({ ...item, ...(item.marks.some((id) => marks.get(id)!.plain) && { outlines: undefined }), structure: library.structures.get(item.id)! }))
     .sort((a, b) => a.structure.name.localeCompare(b.structure.name));
 }
 

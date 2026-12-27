@@ -20,6 +20,15 @@ export interface ArrowNote {
   wrote?: string;
   tip: [x: number, y: number];
   from: [x: number, y: number];
+  /** Its colored area, if it has one, which is judged on its own. */
+  highlight?: HighlightNote;
+}
+
+export interface HighlightNote {
+  level: Confidence;
+  why: string;
+  /** Changes when the outline does. */
+  shape: string;
 }
 export type ArrowNotes = Record<string, ArrowNote>;
 
@@ -37,6 +46,13 @@ export interface ArrowAnswer {
   decided_at?: string;
 }
 export type ArrowAnswers = Record<string, ArrowAnswer>;
+
+export interface HighlightAnswer {
+  verdict: 'good' | 'bad';
+  /** The outline that was judged. If it changed since, it is checked again. */
+  shape: string;
+}
+export type HighlightAnswers = Record<string, HighlightAnswer>;
 
 export const notesPath = (libraryPath: string) => libraryPath.replace('/library/', '/confidence/');
 
@@ -57,6 +73,27 @@ export function findTakenOut(marks: Pick<AnatomyMark, 'id' | 'image'>[], notes: 
       return verdict === undefined || verdict === 'unsure' ? notes[mark.id]?.level === 'least' : verdict !== 'good';
     })
     .map(({ id }) => id);
+}
+
+export function highlightAnswerTo(id: string, notes: ArrowNotes, answers: HighlightAnswers): HighlightAnswer | null {
+  const answer = answers[id];
+  return answer && answer.shape === notes[id]?.highlight?.shape ? answer : null;
+}
+
+/** Whose highlight the game leaves out: the least certain ones until Kishan agrees with them, and any that is bad. The arrow stays. */
+export function findPlain(marks: Pick<AnatomyMark, 'id'>[], notes: ArrowNotes, answers: HighlightAnswers): string[] {
+  return marks
+    .filter(({ id }) => {
+      const verdict = highlightAnswerTo(id, notes, answers)?.verdict;
+      return verdict ? verdict === 'bad' : notes[id]?.highlight?.level === 'least';
+    })
+    .map(({ id }) => id);
+}
+
+/** The marks that have a highlight, the least certain highlight first. */
+export function inHighlightOrder<Mark extends Pick<AnatomyMark, 'id' | 'scan' | 'image'>>(marks: Mark[], notes: ArrowNotes): Mark[] {
+  const level = ({ id }: Mark) => CONFIDENCES.indexOf(notes[id].highlight!.level);
+  return marks.filter(({ id }) => notes[id]?.highlight).sort((a, b) => level(a) - level(b) || a.scan.localeCompare(b.scan) || a.image - b.image || a.id.localeCompare(b.id));
 }
 
 /** Structures that the game can't ask, because every arrow of theirs is left out. One arrow that is right brings a structure back. */

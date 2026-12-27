@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { answerTo, CONFIDENCES, findMissing, inOrder, notesPath, tally, type ArrowAnswer, type ArrowAnswers, type ArrowNotes, type Confidence, type Verdict } from '@/lib/anatomy/arrowCheck';
+import { answerTo, CONFIDENCES, findMissing, highlightAnswerTo, inHighlightOrder, inOrder, notesPath, tally, type ArrowAnswer, type ArrowAnswers, type ArrowNotes, type Confidence, type HighlightAnswer, type HighlightAnswers, type Verdict } from '@/lib/anatomy/arrowCheck';
 import { dataUrl } from '@/lib/anatomy/dataUrl';
 import { getPicture } from '@/lib/anatomy/pictures';
 import type { AnatomyLibrary, AnatomyMark, ScanType } from '@/types/anatomy';
@@ -16,11 +16,17 @@ const PLACED = { contributor: 'Radiopaedia contributor', claude: 'Claude', tool:
 const SCANS: Record<ScanType, string> = { ct: 'CT', mr: 'MRI', xr: 'X-ray', us: 'Ultrasound' };
 const VERDICTS: Record<Verdict, string> = { good: 'Correct', moved: 'Moved', name: 'Wrong name', remove: 'Taken out', unsure: 'Not sure' };
 
-type Show = 'open' | 'missing' | 'answered' | 'all';
+type Show = 'open' | 'missing' | 'highlights' | 'answered' | 'all';
 interface Filters {
   level: Confidence | 'all';
   type: ScanType | 'all';
   show: Show;
+}
+
+/** Everything that was answered, about arrows and about highlights. */
+interface Known {
+  arrows: ArrowAnswers;
+  highlights: HighlightAnswers;
 }
 
 interface Loaded {
@@ -42,6 +48,7 @@ const select = 'min-h-11 rounded-xl border border-white/25 bg-[#16203a] px-3';
 export default function ArrowCheck({ base, path }: { base: string; path: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [answers, setAnswers] = useState<ArrowAnswers>({});
+  const [highlights, setHighlights] = useState<HighlightAnswers>({});
   const [isFailed, setIsFailed] = useState(false);
   const [filters, setFilters] = useState<Filters>({ level: 'all', type: 'all', show: 'open' });
   /** What is gone through, so that an answer doesn't move the others. */
@@ -66,13 +73,15 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
     [],
   );
   const makeQueue = useCallback(
-    ({ library, notes }: Loaded, known: ArrowAnswers, { level, type, show }: Filters) => {
+    ({ library, notes }: Loaded, { arrows: known, highlights: knownHighlights }: Known, { level, type, show }: Filters) => {
       const types = new Map(library.scans.map((scan) => [scan.id, scan.type]));
       const missing = findMissing(library.marks, notes, known);
-      const list = inOrder(library.marks, notes).filter((mark) => {
+      const isForHighlights = show === 'highlights';
+      const list = (isForHighlights ? inHighlightOrder : inOrder)(library.marks, notes).filter((mark) => {
+        const about = notes[mark.id];
         const isAnswered = answerTo(mark, notes, known) !== null;
-        const isShown = { open: !isAnswered, missing: !isAnswered && missing.has(mark.structure), answered: isAnswered, all: true }[show];
-        return isShown && (level === 'all' || notes[mark.id]?.level === level) && (type === 'all' || types.get(mark.scan) === type);
+        const isShown = { open: !isAnswered, missing: !isAnswered && missing.has(mark.structure), highlights: highlightAnswerTo(mark.id, notes, knownHighlights) === null, answered: isAnswered, all: true }[show];
+        return isShown && (level === 'all' || (isForHighlights ? about.highlight : about)?.level === level) && (type === 'all' || types.get(mark.scan) === type);
       });
       setQueue(list);
       open(list, 0, known);
@@ -81,10 +90,11 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
   );
 
   const load = useCallback(() => {
-    Promise.all([getJson<AnatomyLibrary>(dataUrl(base, path)), getJson<ArrowNotes>(dataUrl(base, notesPath(path))), getJson<ArrowAnswers>('/api/anatomy/arrows')]).then(
+    Promise.all([getJson<AnatomyLibrary>(dataUrl(base, path)), getJson<ArrowNotes>(dataUrl(base, notesPath(path))), getJson<Known>('/api/anatomy/arrows')]).then(
       ([library, notes, known]) => {
         setLoaded({ library, notes });
-        setAnswers(known);
+        setAnswers(known.arrows);
+        setHighlights(known.highlights);
         makeQueue({ library, notes }, known, { level: 'all', type: 'all', show: 'open' });
       },
       () => setIsFailed(true),
@@ -142,6 +152,30 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
     }
   };
 
+  const saveHighlight = async (verdict: HighlightAnswer['verdict'] | null) => {
+    if (!mark || !about?.highlight) return;
+    const given = verdict && { verdict, shape: about.highlight.shape };
+    const before = highlights;
+    const next = { ...highlights };
+    if (given) next[mark.id] = given;
+    else delete next[mark.id];
+    setHighlights(next);
+    setUnsaved(null);
+    if (given && filters.show === 'highlights' && at < queue.length - 1) open(queue, at + 1, answers);
+    try {
+      const response = await fetch('/api/anatomy/arrows', { method: 'POST', body: JSON.stringify({ mark: mark.id, highlight: given }) });
+      if (!response.ok) throw new Error(String(response.status));
+    } catch {
+      setHighlights((now) => {
+        const back = { ...now };
+        if (before[mark.id]) back[mark.id] = before[mark.id];
+        else delete back[mark.id];
+        return back;
+      });
+      setUnsaved(structures.get(mark.structure)?.name ?? mark.id);
+    }
+  };
+
   const scanView = useRef<{ move: (images: number) => void }>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -174,7 +208,7 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
   const change = (part: Partial<Filters>) => {
     const next = { ...filters, ...part };
     setFilters(next);
-    if (loaded) makeQueue(loaded, answers, next);
+    if (loaded) makeQueue(loaded, { arrows: answers, highlights }, next);
   };
 
   if (!loaded) {
@@ -202,6 +236,10 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
   }
 
   const { library, notes } = loaded;
+  const highlightAnswer = mark ? highlightAnswerTo(mark.id, notes, highlights) : null;
+  const withHighlight = library.marks.filter(({ id }) => notes[id]?.highlight);
+  const highlightsGiven = withHighlight.flatMap(({ id }) => highlightAnswerTo(id, notes, highlights) ?? []);
+  const highlightsGood = highlightsGiven.filter(({ verdict }) => verdict === 'good').length;
   const all = tally(library.marks, notes, answers);
   const missing = findMissing(library.marks, notes, answers);
   const groups = [
@@ -236,6 +274,7 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
           <select aria-label="Which arrows" className={select} value={filters.show} onChange={(event) => change({ show: event.target.value as Show })}>
             <option value="open">To check</option>
             <option value="missing">Structures not in the game ({missing.size})</option>
+            <option value="highlights">Highlights to check ({withHighlight.length - highlightsGiven.length})</option>
             <option value="answered">Checked</option>
             <option value="all">All</option>
           </select>
@@ -263,6 +302,12 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
                 </tr>
               );
             })}
+            <tr className="border-t border-white/25">
+              <th className="font-normal">Highlights</th>
+              <td>{withHighlight.length}</td>
+              <td>{highlightsGiven.length}</td>
+              <td>{highlightsGiven.length ? `${Math.round((highlightsGood / highlightsGiven.length) * 100)}%` : 'none yet'}</td>
+            </tr>
           </tbody>
         </table>
       )}
@@ -349,8 +394,33 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
                 </button>
               </div>
             )}
+            {about.highlight && (
+              <div role="group" aria-label="Highlight" className="grid gap-2 rounded-xl border border-white/25 p-3">
+                <p>
+                  <b>Highlight</b> <span className={`mx-1 inline-block rounded-md px-2 py-0.5 text-[13px] font-bold ${LEVELS[about.highlight.level].color}`}>{LEVELS[about.highlight.level].name}</span>
+                  {about.highlight.why}.
+                </p>
+                {highlightAnswer ? (
+                  <p className="flex flex-wrap items-center gap-x-3">
+                    {highlightAnswer.verdict === 'good' ? 'You said the highlight is good.' : 'You removed the highlight. The arrow stays.'}
+                    <button type="button" className="min-h-11 cursor-pointer underline" onClick={() => void saveHighlight(null)}>
+                      Undo
+                    </button>
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" className={quiet} onClick={() => void saveHighlight('good')}>
+                      Good highlight
+                    </button>
+                    <button type="button" className={quiet} onClick={() => void saveHighlight('bad')}>
+                      Remove it
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             <label className="grid gap-1">
-              Note, saved with your answer
+              Note, saved with your answer about the arrow
               <input className="min-h-11 rounded-xl border border-white/25 bg-[#16203a] px-3" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="Such as the right name" />
             </label>
             <p className="flex flex-wrap gap-x-4">

@@ -18,11 +18,12 @@ export interface Library {
   review: ReviewScan[];
 }
 
-export function prepareLibrary({ structures, sets, scans, marks, review }: AnatomyLibrary, { base, path, takenOut = [] }: LibrarySource): Library {
+export function prepareLibrary({ structures, sets, scans, marks, review }: AnatomyLibrary, { base, path, takenOut = [], plain = [] }: LibrarySource): Library {
+  const isPlain = new Set(plain);
   return {
     base,
     version: path.match(/([0-9a-f]{12})\.json$/)?.[1] ?? null,
-    marks: marks.filter(({ id }) => !takenOut.includes(id)),
+    marks: marks.filter(({ id }) => !takenOut.includes(id)).map((mark) => (isPlain.has(mark.id) ? { ...mark, plain: true } : mark)),
     sets,
     structures: new Map(structures.map((structure) => [structure.id, structure])),
     scans: new Map(scans.map((scan) => [scan.id, scan])),
@@ -37,6 +38,8 @@ export interface LibrarySource {
   path: string;
   /** Marks that turned out to be bad, by id. */
   takenOut?: string[];
+  /** Marks whose highlight isn't shown, by id. */
+  plain?: string[];
 }
 
 export async function loadLibrary(source: LibrarySource): Promise<Library> {

@@ -39,7 +39,7 @@ interface AnatomyAppProps {
 }
 
 /** Learn Anatomy: the menu, the game and its end, on one page (ANATOMY_PLAN.md §4). */
-export default function AnatomyApp({ source: { base, path, takenOut }, newestCase, invite }: AnatomyAppProps) {
+export default function AnatomyApp({ source: { base, path, takenOut, plain }, newestCase, invite }: AnatomyAppProps) {
   const [library, setLibrary] = useState<Library | null>(null);
   const [isFailed, setIsFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>(invite ? { name: 'friend', code: invite } : { name: 'menu' });
@@ -50,9 +50,10 @@ export default function AnatomyApp({ source: { base, path, takenOut }, newestCas
   usePhoneKeyboard(page, screen.name !== 'game' && screen.name !== 'friend');
 
   const takenOutIds = takenOut?.join();
+  const plainIds = plain?.join();
   const load = useCallback(() => {
-    loadLibrary({ base, path, takenOut: takenOutIds?.split(',') }).then(setLibrary, () => setIsFailed(true));
-  }, [base, path, takenOutIds]);
+    loadLibrary({ base, path, takenOut: takenOutIds?.split(','), plain: plainIds?.split(',') }).then(setLibrary, () => setIsFailed(true));
+  }, [base, path, takenOutIds, plainIds]);
   useEffect(load, [load]);
 
   // Draws the numbers again when those of another device arrive

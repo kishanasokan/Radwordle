@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { IMAGE_BASE } from '@/lib/featuredImages';
 import type { AnatomyLibrary } from '@/types/anatomy';
-import { findTakenOut, loadNotes, type ArrowAnswer, type ArrowAnswers } from '../arrowCheck';
+import { findPlain, findTakenOut, loadNotes, type ArrowAnswer, type ArrowAnswers, type HighlightAnswer, type HighlightAnswers } from '../arrowCheck';
 import { BadRequest } from './site';
 
 /** The test site's answers about the arrows. Its database functions answer only to its key (lib/rehearsal.ts). */
@@ -28,6 +28,19 @@ export async function saveAnswer(mark: string, answer: ArrowAnswer | null) {
   if (error) throw new Error(`anatomy_arrow_save failed: ${error.code} ${error.message}`);
 }
 
+export async function listHighlightAnswers(): Promise<HighlightAnswers> {
+  const { data, error } = await supabase.rpc('anatomy_highlight_list');
+  if (error) throw new Error(`anatomy_highlight_list failed: ${error.code} ${error.message}`);
+  return data;
+}
+
+/** Null takes the answer back. */
+export async function saveHighlightAnswer(mark: string, answer: HighlightAnswer | null) {
+  const { error } = await supabase.rpc('anatomy_highlight_save', { p_mark: mark, p_verdict: answer?.verdict ?? null, p_shape: answer?.shape ?? null });
+  if (error && ['23514', '23502'].includes(error.code)) throw new BadRequest();
+  if (error) throw new Error(`anatomy_highlight_save failed: ${error.code} ${error.message}`);
+}
+
 /** The newest library's marks. Kept here, because the file is larger than Next.js keeps. */
 let known: { path: string; marks: Promise<AnatomyLibrary['marks']> } | null = null;
 
@@ -45,7 +58,8 @@ function loadMarks(path: string) {
   return known.marks;
 }
 
-export async function takenOutHere(libraryPath: string): Promise<string[]> {
-  const [notes, answers, marks] = await Promise.all([loadNotes(libraryPath), listAnswers(), loadMarks(libraryPath)]);
-  return findTakenOut(marks, notes, answers);
+/** The arrows and the highlights that the test site's game doesn't show. */
+export async function leftOutHere(libraryPath: string): Promise<{ takenOut: string[]; plain: string[] }> {
+  const [notes, answers, highlights, marks] = await Promise.all([loadNotes(libraryPath), listAnswers(), listHighlightAnswers(), loadMarks(libraryPath)]);
+  return { takenOut: findTakenOut(marks, notes, answers), plain: findPlain(marks, notes, highlights) };
 }

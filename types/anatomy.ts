@@ -95,6 +95,8 @@ export interface AnatomyMark {
   /** The images a player can scroll through. */
   from: number;
   to: number;
+  /** Its highlight turned out to be bad, so only the arrow shows. */
+  plain?: boolean;
 }
 
 export interface AnatomyLibrary {
