@@ -180,10 +180,10 @@ export default function FeaturedGame({ featuredCase, conditions, notice, imageBa
           </div>
 
           <section className="contents lg:col-start-2 lg:flex lg:flex-col lg:gap-3.5 lg:min-h-0">
-            <div className="flex-shrink-0 flex items-center justify-between gap-3 my-3 sm:my-4 lg:my-0 keyboard:my-1.5">
-              <h2 className="flex-shrink-0 font-baloo-2 font-extrabold text-[20px] sm:text-[30px] leading-[1.1] keyboard:hidden">What&apos;s the Diagnosis?</h2>
-              {/* Wider screens have this button in the header. Its margins keep the line as low as the text */}
-              <span className="sm:hidden -my-2.5 -mr-2.5 keyboard:hidden">
+            <div className="relative flex-shrink-0 flex items-center justify-between gap-3 my-3 sm:my-4 lg:my-0 keyboard:my-1.5">
+              <h2 className="flex-shrink-0 w-full sm:w-auto text-center sm:text-left font-baloo-2 font-extrabold text-[20px] sm:text-[30px] leading-6 sm:leading-[1.1] keyboard:hidden">What&apos;s the Diagnosis?</h2>
+              {/* Wider screens have this button in the header. Here it is outside the flow, so the text stays centered */}
+              <span className="sm:hidden absolute top-1/2 -right-2.5 -translate-y-1/2 keyboard:hidden">
                 <SoundButton plain />
               </span>
               {notice && <p className="max-lg:hidden text-right text-[14px] font-semibold leading-[1.2] text-muted">{notice}</p>}
