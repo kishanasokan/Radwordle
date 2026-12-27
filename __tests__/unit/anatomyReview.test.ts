@@ -64,7 +64,7 @@ describe('opening it', () => {
 
   it('raises the level when a missed structure needs it', () => {
     const mark = (id: string) => library.marks.find(({ structure }) => structure === id)!
-    expect(reviewOf(library, mark('red-nucleus'), 0)).toMatchObject({ scan: 'inventmr', structure: 'red-nucleus', level: 2 })
+    expect(reviewOf(library, mark('red-nucleus'), 0)).toMatchObject({ scan: 'inventmr', structure: 'red-nucleus', level: 1 })
     expect(reviewOf(library, mark('liver'), 1).level).toBe(1)
   })
 })

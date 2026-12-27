@@ -11,16 +11,16 @@ test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('rad
 
 test('filters choose the questions, gray out what is too small, and are remembered', async ({ page }) => {
   await openAnatomy(page);
-  await expect(filter(page, 'Difficulty', 'Medical student')).toHaveAttribute('aria-pressed', 'true');
+  await expect(filter(page, 'Difficulty', 'Normal')).toHaveAttribute('aria-pressed', 'true');
   // The invented scans have two GU structures and no ultrasound
   await expect(filter(page, 'Body system', 'GU')).toBeDisabled();
   await expect(filter(page, 'Scan type', 'Ultrasound')).toBeDisabled();
 
-  await filter(page, 'Difficulty', 'Resident').click();
+  await filter(page, 'Difficulty', 'Hard').click();
   await filter(page, 'Scan type', 'MRI').click();
   await expect(page.getByText(/of 13 practiced/)).toBeVisible();
   await page.reload();
-  await expect(filter(page, 'Difficulty', 'Resident')).toHaveAttribute('aria-pressed', 'true');
+  await expect(filter(page, 'Difficulty', 'Hard')).toHaveAttribute('aria-pressed', 'true');
   await expect(filter(page, 'Scan type', 'MRI')).toHaveAttribute('aria-pressed', 'true');
 
   await startGame(page, 'Learn');
@@ -34,6 +34,7 @@ test('filters choose the questions, gray out what is too small, and are remember
 test('MSK opens into bones and muscles', async ({ page }) => {
   await openAnatomy(page);
   await expect(page.getByRole('button', { name: 'Bones' })).toHaveCount(0);
+  await filter(page, 'Difficulty', 'Hard').click();
   await filter(page, 'Body system', 'MSK').click();
   await expect(filter(page, 'Body system', 'All MSK')).toHaveAttribute('aria-pressed', 'true');
   await expect(filter(page, 'Body system', 'Muscles')).toBeDisabled();
@@ -71,7 +72,7 @@ test('a new badge shows over the scan the moment it is earned', async ({ page })
 
 test('long lists open with one tap', async ({ page }) => {
   await openAnatomy(page);
-  await filter(page, 'Difficulty', 'Resident').click();
+  await filter(page, 'Difficulty', 'Hard').click();
   const neuro = shelf(page, 'Neuro');
   await expect(neuro.getByRole('button')).toHaveCount(2);
   await neuro.getByRole('button', { name: 'Single structures' }).click();

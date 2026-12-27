@@ -121,11 +121,17 @@ const GROUPS: Record<string, StructureGroup> = {
   'Major organs': 'major',
 };
 
-const LEVELS: Record<string, Level> = { 'pre-med': 0, 'medical student': 1, resident: 2 };
+/** The first three are Kishan's words for now, and the others the ones before them. */
+const LEVELS: Record<string, Level | 'locked'> = { normal: 0, hard: 1, locked: 'locked', 'pre-med': 0, 'medical student': 1, resident: 'locked' };
 
 export const groupsOf = (entry: NameEntry) => entry.body_systems.map((system) => GROUPS[system]);
 export const groupOf = (set: SetEntry) => GROUPS[set.body_system];
-export const levelOf = (entry: NameEntry) => LEVELS[entry.difficulty ?? ''];
+/** Locked structures stay in names.json, so that one word brings them back, but the site has only their names. */
+export const isLocked = (entry: NameEntry) => LEVELS[entry.difficulty ?? ''] === 'locked';
+export const levelOf = (entry: NameEntry): Level | undefined => {
+  const level = LEVELS[entry.difficulty ?? ''];
+  return level === 'locked' ? undefined : level;
+};
 
 function readJson(file: string): unknown {
   try {
@@ -149,7 +155,7 @@ function checkNames(value: unknown, problems: string[]): NameEntry[] {
     if (ids.has(entry.id)) problem('is there twice');
     ids.add(entry.id);
     if (entry.guess_only) continue;
-    if (levelOf(entry) === undefined) problem(`"${entry.difficulty ?? ''}" isn't a difficulty`);
+    if (LEVELS[entry.difficulty ?? ''] === undefined) problem(`"${entry.difficulty ?? ''}" isn't a difficulty`);
     if (entry.body_systems.length === 0) problem('has no body system');
     for (const system of entry.body_systems) if (!GROUPS[system]) problem(`"${system}" isn't a body system`);
     if (entry.body_systems[0] === 'Major organs') problem('needs its own body system before Major organs');
@@ -248,6 +254,7 @@ function readScan(folder: string, names: Map<string, NameEntry>, drafts: boolean
     const structure = names.get(mark.name_id);
     if (!structure) wrong(`"${mark.name_id}" isn't in names.json`);
     else if (structure.guess_only) wrong(`${structure.name} is only a name to type, not an answer`);
+    else if (isLocked(structure)) continue;
     else if (structure.suggested === 'leave out') {
       if (drafts) continue;
       wrong(`${structure.name} was left out of the list`);

@@ -20,7 +20,7 @@ test('what the laptop learned counts on the phone too, and the Save progress pag
   await connect(phone, account, null);
   await expect(phone.getByText('Learn Anatomy: 2 right answers')).toBeVisible();
   await openAnatomy(phone);
-  await expect(phone.getByText(/^[12] of \d+ practiced$/)).toBeVisible();
+  await expect(phone.getByText(/^[12] of \d+ practiced$/).first()).toBeVisible();
   // They stay the laptop's: this device keeps only its own answers under its own name
   expect(await anatomyData(phone, 'counts')).toEqual({});
 
