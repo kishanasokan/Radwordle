@@ -106,7 +106,9 @@ const mark = (scanId: string, type: ScanType, images: number, [name, , , , , , ,
   let to = Math.min(images - 1, last + 5)
   if (to - from >= 30) [from, to] = [Math.max(from, image - 15), Math.max(from, image - 15) + 29]
   const id = `${type}${idOf(name).replaceAll('-', '')}`
-  return { id, scan: scanId, structure: idOf(name), file: id, image, first: Math.max(from, first), last: Math.min(to, last), from, to }
+  // All of it is asked, though its arrow lies on a lobe
+  const whole = name === 'Liver' ? { whole: true as const, parts: ['caudate-lobe'] } : {}
+  return { id, scan: scanId, structure: idOf(name), file: id, image, first: Math.max(from, first), last: Math.min(to, last), from, to, ...whole }
 }
 
 export const inventedLibrary: AnatomyLibrary = {

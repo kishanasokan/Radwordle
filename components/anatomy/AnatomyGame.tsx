@@ -22,6 +22,7 @@ import HighlightButton from './HighlightButton';
 import LearnBar from './LearnBar';
 import LearnMore from './LearnMore';
 import Medal from './Medal';
+import Question from './Question';
 import ReportFlag from './ReportFlag';
 import SeeInReview from './SeeInReview';
 import StreakBar from './StreakBar';
@@ -208,7 +209,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, onReview, i
                   </div>
                 ) : (
                   <h1 className={`${styles.title} ${styles.ask}`}>
-                    {isBlitz && combo >= 3 ? `${combo} in a row!` : 'What’s this?'}
+                    {isBlitz && combo >= 3 ? `${combo} in a row!` : <Question picture={picture} />}
                     {session.set && (
                       <>
                         {' '}

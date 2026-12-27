@@ -18,7 +18,7 @@ export async function answerRight(page: Page) {
   await box(page).fill(name);
   await box(page).press('Enter');
   await expect(page.getByRole('status').getByText(name, { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^What’s (all of )?this/ })).toBeVisible();
 }
 
 export async function openAnatomy(page: Page) {

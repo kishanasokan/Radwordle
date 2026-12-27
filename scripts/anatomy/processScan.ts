@@ -205,6 +205,7 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
     highlight = { arrows: { [mark.image]: tip }, from: turnInside(tip, mark.from!, move) };
   }
   const { from, to } = window;
+  const near = findNear(entry, mark);
   const inside = shown.filter((image) => image >= from && image <= to);
   return {
     mark: {
@@ -217,10 +218,42 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
       last: Math.max(...inside),
       from,
       to,
+      ...(mark.show_whole && { whole: true as const }),
+      ...(mark.part_at_tip?.length && { parts: mark.part_at_tip }),
+      ...(near.length > 0 && { near }),
+      ...(mark.ask === false && { ask: false as const }),
     },
     highlight,
     outlines: everywhere,
   };
+}
+
+/** Two arrow tips this close, as a part of the image's longer edge, point at the same spot. */
+const SAME_SPOT = 0.012;
+
+function isInside([x, y]: [number, number], rings: Ring[]): boolean {
+  let result = false;
+  for (const ring of rings) {
+    ring.forEach(([ax, ay], i) => {
+      const [bx, by] = ring.at(i - 1)!;
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) result = !result;
+    });
+  }
+  return result;
+}
+
+/** The other structures that are at the tip of a mark's arrow, so that a game doesn't call them plain wrong. */
+export function findNear({ scan, marks, outlines = {} }: Pick<ScanEntry, 'scan' | 'marks' | 'outlines'>, { name_id, image, tip }: MarkEntry): string[] {
+  if (!tip) return [];
+  const within = Math.max(scan.width, scan.height) * SAME_SPOT;
+  const found = new Set<string>();
+  for (const other of marks) {
+    const isSameSpot = other.image === image && other.tip && Math.hypot(other.tip[0] - tip[0], other.tip[1] - tip[1]) < within;
+    if (isSameSpot || isInside(tip, other.outlines?.[image] ?? [])) found.add(other.name_id);
+  }
+  for (const [id, byImage] of Object.entries(outlines)) if (isInside(tip, byImage[image] ?? [])) found.add(id);
+  found.delete(name_id);
+  return [...found].sort();
 }
 
 /** What Review mode shows: each structure of the scan on every image where it is marked. */

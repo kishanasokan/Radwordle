@@ -60,6 +60,12 @@ const markSchema = z.object({
   /** On every image where the structure can be seen. A question shows those it scrolls through, and Review mode all. */
   outlines: outlinesSchema.optional(),
   more: z.array(spotSchema).optional(),
+  /** The question is about all of a large structure, so its outline's edge shows from the start. */
+  show_whole: z.boolean().optional(),
+  /** Structures that are fair names for the exact spot of the arrow. */
+  part_at_tip: z.array(text).optional(),
+  /** False keeps it in Review mode only. */
+  ask: z.boolean().optional(),
 });
 
 const scanSchema = z.object({
@@ -267,6 +273,11 @@ function readScan(folder: string, names: Map<string, NameEntry>, drafts: boolean
     if (mark.outlines) {
       if (!mark.outlines[mark.image]) wrong(`has no outline on its own image ${mark.image}`);
       if (Object.keys(mark.outlines).some((image) => Number(image) >= images.length)) wrong('has an outline on an image that isn’t there');
+    }
+    if (mark.show_whole && !mark.outlines?.[mark.image]) wrong('has show_whole without an outline');
+    for (const id of mark.part_at_tip ?? []) {
+      if (!names.has(id)) wrong(`"${id}" in part_at_tip isn't in names.json`);
+      if (id === mark.name_id) wrong('has its own name in part_at_tip');
     }
     const points = [...(mark.tip ? [mark.tip] : []), ...Object.values(mark.outlines ?? {}).flat(2)];
     // Each place was looked at on its own, like a mark

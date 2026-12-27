@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getProgress, goalsOf } from '@/lib/anatomy/badges'
-import { canPlay, countStructures, findMarks, prepareLibrary, structureOf } from '@/lib/anatomy/library'
+import { canPlay, countStructures, findMarks, judgeAnswer, prepareLibrary, structureOf } from '@/lib/anatomy/library'
 import { drawMark, makeChoices } from '@/lib/anatomy/questions'
 import { choose, guess, isLost, marksToLoad, nextQuestion, scoreOf, showAnswer, shownIn, startSession, type Session } from '@/lib/anatomy/session'
 import { BODY_SYSTEMS, systemOf, type Filters } from '@/lib/anatomy/systems'
@@ -123,6 +123,15 @@ describe('Blitz’s choices', () => {
     expect(offered([['femur', 'part', 'part']])).not.toContain('femur')
   })
 
+  it('are never something else at the tip of the arrow', () => {
+    const bones = pool.filter((mark) => mark.scan === 'inventxr')
+    const asked = bones.find((mark) => mark.structure === 'sacroiliac-joint')!
+    const offered = (more: object) => new Set(Array.from({ length: 40 }, (_, i) => makeChoices(library, { ...asked, ...more }, bones, seeded(i + 1))).flat())
+    expect(offered({})).toContain('obturator-foramen')
+    expect(offered({ near: ['obturator-foramen'] })).not.toContain('obturator-foramen')
+    expect(offered({ parts: ['obturator-foramen'] })).not.toContain('obturator-foramen')
+  })
+
   it('the right one is in every place', () => {
     const places = Array.from({ length: 60 }, (_, i) => makeChoices(library, pool[0], pool, seeded(i + 1)).indexOf(pool[0].structure))
     expect(new Set(places)).toEqual(new Set([0, 1, 2, 3]))
@@ -133,6 +142,32 @@ describe('Blitz’s choices', () => {
     const femur = easy.find((mark) => mark.structure === 'femur')!
     const easyBones = easy.filter((mark) => mark.scan === 'inventxr' && mark.structure !== 'femur' && mark.structure !== 'femoral-head')
     expect(makeChoices(library, femur, easy, seeded(3))).toEqual(expect.arrayContaining(easyBones.map((mark) => mark.structure)))
+  })
+})
+
+describe('naming something else that the arrow lies on', () => {
+  const kidney = { ...pool.find((mark) => mark.structure === 'kidney')!, parts: ['gallbladder'], near: ['spleen'] }
+
+  it('gets another try, and a message that says why', () => {
+    expect(judgeAnswer(library, kidney, 'gallbladder')).toMatchObject({ result: 'close', hint: 'inside', matched: 'Gallbladder' })
+    expect(judgeAnswer(library, kidney, 'spleen')).toMatchObject({ result: 'close', hint: 'place', matched: 'Spleen' })
+    expect(judgeAnswer(library, { ...kidney, parts: undefined, near: undefined }, 'spleen').result).toBe('wrong')
+    expect(judgeAnswer(library, kidney, 'kidney').result).toBe('right')
+    expect(judgeAnswer(library, kidney, 'cerebellum').result).toBe('wrong')
+    expect(judgeAnswer(library, kidney, ' ').result).toBe('empty')
+  })
+
+  it('never ends a streak', () => {
+    const session = guess(library, startSession(library, 'streak', EVERYTHING, [], kidney, seeded(4)), 'spleen')
+    expect(session).toMatchObject({ isAnswered: false, hint: 'place', closeGuesses: 1 })
+    expect(isLost(guess(library, session, 'kidney'))).toBe(false)
+  })
+
+  it('one that no game asks is still named in Review mode', () => {
+    const marks = inventedLibrary.marks.map((mark) => (mark.structure === 'liver' ? { ...mark, ask: false as const } : mark))
+    const own = prepareLibrary({ ...inventedLibrary, marks }, { base: '', path: '' })
+    expect(own.marks.some((mark) => mark.structure === 'liver')).toBe(false)
+    expect(own.named.some((mark) => mark.structure === 'liver')).toBe(true)
   })
 })
 
