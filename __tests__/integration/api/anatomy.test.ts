@@ -116,7 +116,9 @@ describe('the library of the live site', () => {
   beforeEach(() => vi.stubEnv('NODE_ENV', 'production'))
 
   it('is the one the database names, or none', async () => {
-    expect(await findLibrary()).toEqual({ base: 'https://images.radiordle.org', path: `anatomy/library/${LIBRARY}.json`, takenOut: [] })
+    expect(await findLibrary()).toEqual({ isFriendOff: false, base: 'https://images.radiordle.org', path: `anatomy/library/${LIBRARY}.json`, takenOut: [] })
+    await db.query('update anatomy_library set friends_on = false')
+    expect(await findLibrary()).toMatchObject({ isFriendOff: true })
     await db.query('delete from anatomy_library')
     expect(await findLibrary()).toBeNull()
   })

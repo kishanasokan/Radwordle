@@ -86,7 +86,7 @@ describe('access', () => {
 
 describe('library', () => {
   it('is null until there is one, and there is never a second', async () => {
-    expect(await db.call('current')).toEqual({ path: `anatomy/library/${LIBRARY}.json`, taken_out: [] })
+    expect(await db.call('current')).toEqual({ friends_on: true, path: `anatomy/library/${LIBRARY}.json`, taken_out: [] })
     await expect(db.query(`insert into anatomy_library (only_row, path, site_key_hash) select false, path, site_key_hash from anatomy_library`)).rejects.toThrow('check')
     await db.query('delete from anatomy_library')
     expect(await db.call('current')).toBeNull()

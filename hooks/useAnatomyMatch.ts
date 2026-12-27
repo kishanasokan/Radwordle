@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { askMatch, learn, type Known, type MatchTurn } from '@/lib/anatomy/friend';
-import { LONGER_SECONDS, type Picked } from '@/lib/anatomy/match';
+import { LONGER_SECONDS, type MatchProblem, type Picked } from '@/lib/anatomy/match';
 
 /** How often the page asks. Friends wait for each other before and after, so that can be slower. */
 const LOBBY_MS = 2000;
@@ -25,14 +25,14 @@ const FAILURES = 3;
  */
 export function useAnatomyMatch(code: string, getPicks: () => { picks: Picked[]; isDone: boolean }) {
   const [known, setKnown] = useState<Known | null>(null);
-  const [problem, setProblem] = useState<'none' | 'full' | null>(null);
+  const [problem, setProblem] = useState<MatchProblem | null>(null);
   const [failures, setFailures] = useState(0);
   const latest = useRef<Known | null>(null);
 
   /** Whether the server answered. */
   const ask = useCallback(async (turn: MatchTurn) => {
     const sentAt = Date.now();
-    const answer = await askMatch(turn);
+    const answer = await askMatch({ ...turn, library: latest.current?.state.library });
     setFailures((count) => (answer ? 0 : count + 1));
     if (answer?.status === 'ok') {
       latest.current = learn(latest.current, answer, sentAt, Date.now());

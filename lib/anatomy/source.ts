@@ -18,5 +18,5 @@ export async function findLibrary(): Promise<LibrarySource | null> {
     if (process.env.NEXT_PHASE !== 'phase-production-build') throw new Error(`anatomy_current failed: ${error.code} ${error.message}`);
     return null;
   }
-  return data ? { base: IMAGE_BASE, path: data.path, takenOut: data.taken_out } : null;
+  return data ? { base: IMAGE_BASE, path: data.path, takenOut: data.taken_out, isFriendOff: data.friends_on === false } : null;
 }

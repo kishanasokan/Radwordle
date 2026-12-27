@@ -38,13 +38,15 @@ export interface MatchState {
   next: string | null;
 }
 
-/** `none`: there is no such match, or no longer. `full`: two others play it, or too many were made from here. */
-export type MatchAnswer = MatchState | { status: 'none' | 'full' };
+/** `none`: there is no such match, or no longer. `full`: two others play it, or too many were made from here. `off`: nobody can play a friend now. */
+export type MatchProblem = 'none' | 'full' | 'off';
+export type MatchAnswer = MatchState | { status: MatchProblem };
 
 /** Blitz: a structure id picked for a mark. */
 export type Picked = [mark: string, structure: string];
 
-export type MatchRequest = { player: string } & (
+/** `library` is the version that the match is played with. */
+export type MatchRequest = { player: string; library?: string } & (
   | { action: 'create'; game: MatchGame; seconds: number; marks: string[]; filters: string; after?: string }
   | { action: 'join' | 'start' | 'look'; code: string }
   | { action: 'claim'; code: string; round: number; mark: string; ms: number; typed: string }

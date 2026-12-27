@@ -37,6 +37,8 @@ export interface LibrarySource {
   path: string;
   /** Marks that turned out to be bad, by id. */
   takenOut?: string[];
+  /** Playing a friend is turned off in `anatomy_library`. */
+  isFriendOff?: boolean;
 }
 
 export async function loadLibrary(source: LibrarySource): Promise<Library> {
