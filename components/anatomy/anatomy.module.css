@@ -359,6 +359,10 @@
   color: #fff;
   font: 700 15px/1 var(--font-baloo-2);
 }
+.onScanRight {
+  right: 10px;
+  left: auto;
+}
 .onScan[aria-pressed='true'] {
   border-color: #fbbf24;
   background: #fbbf24;

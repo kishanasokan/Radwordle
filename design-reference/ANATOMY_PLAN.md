@@ -269,6 +269,8 @@ The scan and its highlight are separate files. That lets the player turn the hig
 
 **Keeping highlights in the right place.** Marks are made on the untouched images. The upload then applies the same crop, resize and image selection to the scan and its marks in one step. It draws each finished outline again and compares it with the original. Less than 98% overlap stops the upload. Very small structures are checked by distance instead, at most 2 px.
 
+**The arrow comes first.** An outline never moves or turns an arrow that someone placed. Review mode shows the arrow too, and the highlight is an extra that its button (or H) turns on.
+
 **In the viewer.** The highlight is a new layer inside the frame that already scrolls and zooms, so it moves with the picture. A yellow bar on the slider shows which images contain the structure.
 
 **Speed.** A question opens on its marked image, and the few images around it load outward from there. In the 681 draft marks, trimming takes a typical question from about 96 images to 13, or roughly 0.3 MB. The next two questions load in the background, so Blitz never waits.

@@ -19,6 +19,11 @@ test('scrolling, picking and hiding names on a wide screen', async ({ page }) =>
   await page.setViewportSize({ width: 1440, height: 900 });
   await openReview(page);
   await expect(review(page).getByRole('heading', { name: 'Brain MRI, axial' })).toBeVisible();
+  const highlightButton = review(page).getByRole('button', { name: 'Highlight' });
+  await expect(highlightButton).toHaveAttribute('aria-pressed', 'false');
+  await highlightButton.click();
+  await expect(highlightButton).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('h');
   const before = await page.evaluate(() => JSON.stringify(localStorage));
 
   // Another scan type has other body areas
@@ -27,13 +32,19 @@ test('scrolling, picking and hiding names on a wide screen', async ({ page }) =>
   await expect(review(page).getByRole('button', { name: 'Abdomen', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(names(page)).toContainText('18 structures at this level');
 
-  // A name goes to its image and shows the highlight
+  // A name goes to its image and shows the arrow, and the highlight only with its button
   await names(page).getByRole('button', { name: 'Kidney', exact: true }).click();
+  await expect(review(page).getByTestId('arrow')).toBeVisible();
+  await expect(review(page).getByTestId('highlight')).toHaveCount(0);
+  await page.keyboard.press('h');
   await expect(review(page).getByTestId('highlight')).toBeVisible();
+  await expect(review(page).getByTestId('arrow')).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(review(page).getByTestId('highlight')).toHaveCount(0);
   await expect(names(page).getByRole('status')).toHaveText('Kidney');
   await expect(names(page).getByRole('link', { name: 'Learn more about Kidney on Radiopaedia' })).toBeVisible();
 
-  // Without an outline it shows an arrow, on its image only
+  // One that is marked on a single image has its arrow only there
   await names(page).getByRole('button', { name: 'Celiac trunk', exact: true }).click();
   await expect(review(page).getByTestId('arrow')).toBeVisible();
   await expect(slider(page)).toHaveValue('15');
@@ -62,7 +73,7 @@ test('scrolling, picking and hiding names on a wide screen', async ({ page }) =>
   await review(page).getByRole('button', { name: 'Pre-med' }).click();
   await expect(names(page)).toContainText('9 structures at this level');
 
-  // Nothing is saved, and Escape lets go before it closes
+  // Nothing else is saved, and Escape lets go before it closes
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);
   await page.keyboard.press('Escape');
   await expect(names(page).getByRole('status')).toHaveCount(0);
@@ -84,7 +95,7 @@ test('after a miss it opens that scan, and the game goes on where it was', async
   const scan = inventedLibrary.scans.find(({ id }) => id === mark.scan)!;
   await expect(review(page).getByRole('heading', { name: scan.title })).toBeVisible();
   await expect(names(page).getByRole('status')).toHaveText(missed.name);
-  await expect(review(page).getByTestId(/^(highlight|arrow)$/)).toBeVisible();
+  await expect(review(page).getByTestId('arrow')).toBeVisible();
   // Others beside it
   await expect(names(page).getByRole('heading', { name: 'On this image' })).toBeVisible();
   expect(await names(page).getByRole('list').first().getByRole('button').count()).toBeGreaterThan(1);
