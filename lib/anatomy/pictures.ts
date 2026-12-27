@@ -24,6 +24,9 @@ export interface Picture {
   loadHighlight: () => void;
 }
 
+/** Whether the edge of the outline shows from the start, because the arrow alone could seem to mean only a part. */
+export const hasEdge = ({ mark, highlight }: Picture): boolean => mark.whole === true && highlight?.outlines?.[mark.image] !== undefined;
+
 /** The question on screen, the next two, and a few before, so that a mistake can be looked at again at once. */
 const KEPT = 8;
 const pictures = new Map<string, Picture>();

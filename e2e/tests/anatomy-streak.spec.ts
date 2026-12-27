@@ -52,7 +52,7 @@ for (const width of [360, 1366]) test(`yellow never ends a run, however often, a
     for (const [id, why] of close) {
       await box(page).fill(inventedLibrary.structures.find((structure) => structure.id === id)!.name);
       await box(page).press('Enter');
-      await expect(page.getByRole('status').getByText({ broad: /^Too broad/, part: /^Too narrow/, near: /^(Nearby|Almost|Close)/ }[why])).toBeVisible();
+      await expect(page.getByRole('status').getByText({ broad: /^Too broad/, part: /^(Too narrow|Right spot)/, near: /^(Nearby|Almost|Close)/ }[why])).toBeVisible();
       // The message has room, so nothing below it moves
       expect(Math.abs((await box(page).boundingBox())!.y - y)).toBeLessThan(1);
       closeOnes++;

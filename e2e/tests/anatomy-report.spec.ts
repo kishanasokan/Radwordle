@@ -31,7 +31,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 500 
 
     await report.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^What’s (all of )?this/ })).toBeVisible();
   });
 }
 

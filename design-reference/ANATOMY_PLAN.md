@@ -406,6 +406,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A21 | Review mode without arrows, and highlights through the whole scan | A highlight stays for as long as its outlines go on, and the images a question shows are the same as before | High |
 | A22 | Normal and Hard instead of three levels | Locked structures show up nowhere, and Kishan has approved which ones are Hard | High |
 | A23 | Fluoro as its own scan type | Angiograms and contrast studies are under Fluoro in the games, Play a friend and Review, and no longer under X-ray | Low |
+| A24 | Fair questions on large structures | The edge of a marked large structure shows from the start, naming anything at the arrow’s tip gets another try, and Blitz never offers it as a wrong choice | Medium |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

@@ -19,7 +19,7 @@ test('a session with right, close and wrong answers, and its end', async ({ page
 
   // Nothing typed is no answer
   await box(page).press('Enter');
-  await expect(status(page)).toHaveText('What’s this?');
+  await expect(status(page)).toHaveText(/^What’s (all of )?this/);
 
   // Wrong: the answer shows, and Enter goes on
   const missed = await structureOnScreen(page);
@@ -31,7 +31,7 @@ test('a session with right, close and wrong answers, and its end', async ({ page
   await expect(page.getByText('An invented drawing, CC BY 4.0')).toBeVisible();
   await expect(page.getByRole('link', { name: `Learn more about ${missed.name} on Radiopaedia` })).toHaveCount(missed.learnMore ? 1 : 0);
   await box(page).press('Enter');
-  await expect(status(page)).toHaveText('What’s this?');
+  await expect(status(page)).toHaveText(/^What’s (all of )?this/);
 
   // Asking for the answer counts as wrong
   await page.getByRole('button', { name: 'Show the answer' }).click();
@@ -121,7 +121,7 @@ test('the next question is loaded before it is asked', async ({ page }) => {
   page.on('request', (request) => asked.push(request.url()));
   await box(page).fill((await structureOnScreen(page)).name);
   await box(page).press('Enter');
-  await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^What’s (all of )?this/ })).toBeVisible();
   await expect(page.getByTestId('arrow')).toBeVisible();
   const next = await structureOnScreen(page);
   const file = next.id.replaceAll('-', '');
@@ -190,7 +190,7 @@ test('a set stays on one scan, scrolls from structure to structure, and ends by 
   const asked: string[] = [];
   let last = -1;
   for (let i = 1; i <= 6; i++) {
-    await expect(page.getByRole('heading', { name: `What’s this? ${i} of 6` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: new RegExp(`^What’s (all of )?this.*\\? ${i} of 6`) })).toBeVisible();
     await expect(page.getByTestId('arrow')).toBeVisible();
     const { id, name } = await structureOnScreen(page);
     asked.push(id);
@@ -211,10 +211,28 @@ test('a set stays on one scan, scrolls from structure to structure, and ends by 
   }
   expect([...asked].sort()).toEqual([...UPPER_ABDOMEN].sort());
   // The missed one comes back at the end
-  await expect(page.getByRole('heading', { name: 'What’s this? Once more' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^What’s (all of )?this.*Once more/ })).toBeVisible();
   await box(page).fill(asked[1].replaceAll('-', ' '));
   await box(page).press('Enter');
   await expect(page.getByRole('heading', { name: 'Upper abdomen done!' })).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
-  await expect(page.getByRole('heading', { name: 'What’s this? 1 of 6' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^What’s (all of )?this.* 1 of 6/ })).toBeVisible();
+});
+
+test('a large structure shows its whole edge, and a part of it gets another try', async ({ page }) => {
+  await openAnatomy(page);
+  await startSet(page, 'Upper abdomen');
+  for (let i = 0; i < UPPER_ABDOMEN.length && (await structureOnScreen(page)).id !== 'liver'; i++) {
+    await expect(page.getByTestId('arrow')).toBeVisible();
+    await expect(page.getByTestId('edge')).toHaveCount(0);
+    await answerRight(page);
+  }
+  await expect(status(page)).toHaveText(/^What’s all of this\?/);
+  await expect(page.getByTestId('edge')).toHaveAttribute('fill', 'none');
+  await expect(page.getByTestId('arrow')).toBeVisible();
+  await expect(page.getByTestId('highlight')).toHaveCount(0);
+  await box(page).fill('caudate lobe');
+  await box(page).press('Enter');
+  await expect(status(page)).toContainText('Right spot, but name the whole structure.');
+  await answerRight(page);
 });

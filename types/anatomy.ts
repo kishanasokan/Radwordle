@@ -98,6 +98,14 @@ export interface AnatomyMark {
   to: number;
   /** Its highlight turned out to be bad, so only the arrow shows. */
   plain?: boolean;
+  /** A large structure whose arrow could seem to mean only a part of it. The edge of its outline always shows. */
+  whole?: true;
+  /** Names that are fair for the exact spot of the arrow, such as a lobe of the liver. They get another try. */
+  parts?: string[];
+  /** Other structures of the scan that are at the tip of the arrow too. Naming one gets another try as well. */
+  near?: string[];
+  /** False for one that Review mode names and no game asks. */
+  ask?: false;
 }
 
 export interface AnatomyLibrary {

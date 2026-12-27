@@ -1,7 +1,7 @@
 import type { AnatomyName, CloseHint, CloseReason } from '@/types/anatomy';
 
-/** What a yellow message is about. `cousin` is another one of the same group. The words are in `wording.ts`. */
-export type Hint = CloseHint | 'unfinished' | 'cousin' | 'position' | 'size' | 'number' | 'partial' | 'spelling';
+/** What a yellow message is about. `cousin` is another one of the same group, and `inside` a part that the arrow lies on. The words are in `wording.ts`. */
+export type Hint = CloseHint | 'inside' | 'unfinished' | 'cousin' | 'position' | 'size' | 'number' | 'partial' | 'spelling';
 
 /**
  * Judges a typed answer against the structure on screen (ANATOMY_PLAN.md §3, Answer rules). It runs the same
