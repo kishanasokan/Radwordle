@@ -298,14 +298,16 @@ export class Page {
 // ── For vi.mock ──────────────────────────────────────────────────────────────
 
 const TABLES: Record<string, () => object[]> = {
-  game_results: () => site.results,
   puzzle_schedule: () => Array.from({ length: 460 }, (_, day) => ({ day_number: day, puzzle_id: `puzzle-${puzzleOf(day)}` })),
   puzzles: () => Array.from({ length: 460 }, (_, i) => ({ id: `puzzle-${i + 1}`, puzzle_number: i + 1 })),
 }
 
 /** `supabase`, for the routes and for the page. */
 export const fakeSupabase = {
-  rpc: (name: string, args: Record<string, unknown>) => site.db.rpc(name, args),
+  rpc: (name: string, args: Record<string, unknown>) =>
+    name === 'player_results'
+      ? site.page!.readTable(site.results.filter(({ player_hash }) => player_hash === args.p_hash))
+      : site.db.rpc(name, args),
   from: (table: string) => {
     let rows = TABLES[table]() as Record<string, unknown>[]
     const query = {

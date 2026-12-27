@@ -1,17 +1,18 @@
 import { describe, it, expect, vi } from 'vitest'
 
-vi.hoisted(() => {
+const mockFrom = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co'
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
+  return vi.fn()
 })
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => ({
-    from: vi.fn(),
+    from: mockFrom,
   })),
 }))
 
-import { getHintsFromPuzzle, calculatePercentileBeat, calculatePuzzlePercentile } from '@/lib/supabase'
+import { getHintsFromPuzzle, calculatePercentileBeat, calculatePuzzlePercentile, getGlobalStats } from '@/lib/supabase'
 import type { Puzzle } from '@/lib/supabase'
 
 function makePuzzle(overrides: Partial<Puzzle> = {}): Puzzle {
@@ -206,5 +207,16 @@ describe('calculatePuzzlePercentile', () => {
     // worseThanUser = 40 (losers) + 0 (no worse winners) = 40
     // 40/100 = 40%
     expect(result).toBe(40)
+  })
+})
+
+describe('getGlobalStats', () => {
+  it('reads the guess distribution and not the slow overall view', async () => {
+    mockFrom.mockReturnValue({
+      select: async () => ({ data: [{ guess_count: 1, wins: 20 }, { guess_count: 2, wins: 30 }], error: null }),
+    })
+
+    expect(await getGlobalStats()).toEqual({ guessDistribution: { 1: 20, 2: 30 } })
+    expect(mockFrom.mock.calls).toEqual([['game_stats_guess_distribution']])
   })
 })

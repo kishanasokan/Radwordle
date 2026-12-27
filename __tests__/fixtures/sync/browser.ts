@@ -1,6 +1,7 @@
 import { NextRequest, type NextResponse } from 'next/server'
 import type { SavedProgress, SentGame, SentStart } from '@/lib/sync/saved'
 import * as account from '@/app/api/sync/accounts/[id]/route'
+import * as anatomy from '@/app/api/sync/anatomy/route'
 import * as connection from '@/app/api/sync/connection/route'
 import * as device from '@/app/api/sync/devices/[id]/route'
 import * as download from '@/app/api/sync/download/route'
@@ -16,7 +17,7 @@ import type { FakeGoogle } from '../../../e2e/fixtures/fakeGoogle.mjs'
 
 type Route = (request: NextRequest, context: { params: Promise<Record<string, string>> }) => Promise<NextResponse>
 const ROUTES: Record<string, Partial<Record<string, Route>>> = {
-  connection, download, profile, progress,
+  anatomy, connection, download, profile, progress,
   google, 'google/add': googleAdd, 'google/callback': googleCallback, 'google/check': googleCheck, 'google/combine': googleCombine,
 }
 
