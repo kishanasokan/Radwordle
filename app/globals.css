@@ -101,6 +101,22 @@ html:has(> body > [data-mode='featured']) {
   }
 }
 
+/* Learn Anatomy: a red header on a white page (ANATOMY_PLAN.md §4). Only the header's shared parts take their
+   colours from here. The rest of the page has its own in components/anatomy, and the popups beside the page stay navy. */
+[data-mode='anatomy'] {
+  --ground: #ffffff;
+  --bar: #cf2439;
+  --bar-line: #a51a2c;
+  --panel: #b51d30;
+  --line: #dd5a6a;
+  --hover: #a51a2c;
+  --muted: #ffe3e6;
+  --dim: #ffc9cf;
+}
+html:has(> body > [data-mode='anatomy']) {
+  --ground: #ffffff;
+}
+
 /* A light box in a dark popup, as white as the guess bar. The shared parts inside it take these colours. */
 .on-white {
   --muted: #5a5470;

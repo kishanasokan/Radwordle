@@ -64,21 +64,42 @@ test.describe('on the game page', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Menu' }).click();
     const links = await page.locator('header a').evaluateAll((all) => all.map((link) => link.getAttribute('href')!));
-    expect(new Set(links)).toEqual(new Set(['/', '/archive', '/sync', '/about', '/install', '/featured']));
+    expect(new Set(links)).toEqual(new Set(['/', '/archive', '/sync', '/about', '/install']));
     for (const link of new Set(links)) expect((await request.get(link)).status(), link).toBe(200);
   });
 
   test('desktop: every item works by keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const order = ['Archive', 'Stats', 'Save progress', 'Radiordle home', 'Turn sound off', 'About', 'Feedback', 'Featured Case'];
+    const order = ['Archive', 'Stats', 'Save progress', 'Radiordle home', 'Turn sound off', 'About', 'Feedback', 'Mode'];
     for (const name of order) {
       await page.keyboard.press('Tab');
-      await expect(page.locator('header').getByRole(/Archive|Save|home|About|Featured/.test(name) ? 'link' : 'button', { name })).toBeFocused();
+      await expect(page.locator('header').getByRole(/Archive|Save|home|About/.test(name) ? 'link' : 'button', { name })).toBeFocused();
     }
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
   });
+
+  for (const width of [320, 390, 768, 1440]) {
+    test(`the Mode button's list fits and works by keyboard at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const mode = page.getByRole('button', { name: /^Mode/ });
+      await mode.focus();
+      await page.keyboard.press('Enter');
+      const list = page.getByRole('group', { name: 'Modes' });
+      for (const row of await list.getByRole('link').all()) {
+        await page.keyboard.press('Tab');
+        await expect(row).toBeFocused();
+        const { x, width: rowWidth, height } = (await row.boundingBox())!;
+        expect(x).toBeGreaterThan(0);
+        expect(x + rowWidth).toBeLessThan(width);
+        expect(height).toBeGreaterThan(43.5);
+      }
+      await page.keyboard.press('Escape');
+      await expect(list).toHaveCount(0);
+      await expect(mode).toBeFocused();
+    });
+  }
 
   test('phone: the menu works by keyboard, in order', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -127,7 +148,15 @@ test.describe('on the game page', () => {
     const title = (await page.getByRole('heading', { name: "What's the Diagnosis?" }).boundingBox())!;
     const button = (await sound.boundingBox())!;
     expect(Math.min(button.width, button.height)).toBeCloseTo(44, 0);
-    expect(button.x).toBeGreaterThan(title.x + title.width);
+    // The title is centered on the screen, and its words end before the button.
+    const words = await page.getByRole('heading', { name: "What's the Diagnosis?" }).evaluate((heading) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const { left, right } = range.getBoundingClientRect();
+      return { left, right };
+    });
+    expect(Math.abs((words.left + words.right) / 2 - 195)).toBeLessThan(1);
+    expect(button.x).toBeGreaterThan(words.right);
     expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThan(2);
 
     await sound.click();
