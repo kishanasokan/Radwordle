@@ -9,6 +9,7 @@ import GameClient from './GameClient';
 import GuessBubbles from './GuessBubbles';
 import PageBackground from './PageBackground';
 import { PhoneScanRulers, PhoneScanSpace } from './PhoneScan';
+import ModeButton from './ModeButton';
 import TopBar from './TopBar';
 import SoundButton from './ui/SoundButton';
 import StatsModal from './StatsModal';
@@ -162,7 +163,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
         <TopBar
           onStats={() => setShowStats(true)}
           onFeedback={() => setShowFeedback(true)}
-          action={featured.action}
+          mode={<ModeButton current="daily" featured={featured.link} dot={featured.dot} streak={stats.currentStreak} />}
         />
 
         {/* From 1024px: the picture on the left, and on the right a column of the same height with
@@ -242,13 +243,13 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
               </div>
             </div>
 
-            {/* Question. On phones the sound button shares its line; wider screens have it in the header.
-                Its negative margins keep the line as tall as the text. */}
-            <div className="shrink-0 flex items-center justify-between w-full gap-3 group-data-typing/page:hidden">
-              <h2 className="text-[22px] sm:text-[30px] leading-[1.1] text-white font-extrabold font-baloo-2">
+            {/* Question. On phones it is centered and the sound button sits at the end of its line, outside the
+                flow so it can't push the text aside. Wider screens have the button in the header. */}
+            <div className="relative shrink-0 flex items-center justify-between w-full gap-3 group-data-typing/page:hidden">
+              <h2 className="w-full sm:w-auto text-center sm:text-left text-[22px] sm:text-[30px] leading-7 sm:leading-[1.1] text-white font-extrabold font-baloo-2">
                 What&apos;s the Diagnosis?
               </h2>
-              <span className="sm:hidden -my-2 -mr-2.5">
+              <span className="sm:hidden absolute top-1/2 -right-2.5 -translate-y-1/2">
                 <SoundButton plain />
               </span>
             </div>

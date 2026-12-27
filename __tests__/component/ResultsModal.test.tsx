@@ -50,7 +50,7 @@ const DISTRIBUTION = { 1: 20, 2: 30, 3: 15, 4: 7, 5: 3 }
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('radiordle_statistics', longTimePlayer(359).localStorage.radiordle_statistics)
-  mockGetGlobalStats.mockResolvedValue({ totalGames: 100, guessDistribution: DISTRIBUTION })
+  mockGetGlobalStats.mockResolvedValue({ guessDistribution: DISTRIBUTION })
   mockGetPuzzleGuessDistribution.mockResolvedValue({ distribution: DISTRIBUTION, totalAttempts: 100 })
 })
 
