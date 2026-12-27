@@ -140,6 +140,28 @@ describe('building', () => {
     expect([image.width, image.height, image.format]).toEqual([scan.width, scan.height, 'webp'])
   })
 
+  it('never moves or turns a placed arrow because of an outline', async () => {
+    writeNames(dataDir, [LIVER])
+    const build = async (more = {}) => {
+      await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver', { outlines: undefined, tip: [90, 80], from: [0, 1], ...more })], 10)
+      const { library, files } = await buildLibrary(readAnatomyFiles(dataDir))
+      const [{ file, ...mark }] = library.marks
+      const read = async (name: string) => JSON.parse(String(await files.get(`${library.scans[0].folder}/${name}.json`)!()))
+      return { mark, highlight: (await read(file)) as AnatomyHighlight, spots: ((await read(library.scans[0].review.file)) as AnatomyReview).structures[0].spots }
+    }
+    const plain = await build()
+    const outlined = await build({ outlines: { 5: square(70, 60, 40) } })
+    expect(outlined.highlight.outlines).toHaveProperty('5')
+    expect(outlined.mark).toEqual(plain.mark)
+    expect(outlined.highlight).toMatchObject(plain.highlight)
+    expect(outlined.spots).toEqual(plain.spots)
+    // On the other images the arrow comes from the same side
+    const { highlight } = await build({ outlines: { 5: square(70, 60, 40), 6: square(70, 60, 40) } })
+    expect(highlight.from).toEqual([0, 1])
+    expect(highlight.arrows[5]).toEqual(plain.highlight.arrows[5])
+    expect(highlight.arrows[6][1]).toBeGreaterThan(80)
+  })
+
   it('shows only its own image for an ultrasound, whose images aren’t neighbours', async () => {
     writeNames(dataDir, [LIVER])
     await writeScan(dataDir, scanEntry('scan0001', { modality: 'Ultrasound' }), [markEntry('mark0001', 'liver', { outlines: { 5: square(70, 60, 40) } })], 10)

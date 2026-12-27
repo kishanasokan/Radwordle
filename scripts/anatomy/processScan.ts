@@ -177,11 +177,17 @@ async function finishMark(mark: MarkEntry, move: Move, entry: ScanEntry): Promis
         break;
       }
     }
-    highlight = { ...placeArrows(moved, move), outlines };
-    if (mark.tip) highlight.arrows[mark.image] = tipOf(mark.tip);
+    if (mark.tip) {
+      // An outline never moves or turns the arrow that someone placed
+      const tip = tipOf(mark.tip);
+      const from = mark.from && turnInside(tip, mark.from, move);
+      highlight = { ...placeArrows(moved, move, from), outlines };
+      highlight.arrows[mark.image] = tip;
+      if (from) highlight.from = from;
+    } else highlight = { ...placeArrows(moved, move), outlines };
   } else {
     const tip = tipOf(mark.tip!);
-    highlight = { arrows: { [mark.image]: tip }, from: turnInside(tip, mark.from!, scan) };
+    highlight = { arrows: { [mark.image]: tip }, from: turnInside(tip, mark.from!, move) };
   }
   const { from, to } = window;
   return {
@@ -214,13 +220,13 @@ function makeReview(entry: ScanEntry, marks: AnatomyMark[], highlights: AnatomyH
     const spots: Record<number, ReviewSpot> = {};
     for (const { image: at, tip, from: side } of value.more ?? []) {
       const [x, y] = movePoint(tip, move);
-      if (x >= 0 && y >= 0 && x <= move.width && y <= move.height) spots[at] = [round(x), round(y), ...turnInside(tip, side, entry.scan)];
+      if (x >= 0 && y >= 0 && x <= move.width && y <= move.height) spots[at] = [round(x), round(y), ...turnInside([x, y], side, move)];
     }
-    // Where there is an outline the spot lies on the structure, and otherwise where the arrow points
+    // Where nobody placed an arrow the spot lies on the structure
     for (const at of Object.keys(value.outlines ?? {}).map(Number)) {
       spots[at] = [...placeDot(value.outlines![at].map((ring) => ring.map((point) => movePoint(point, move)))), ...from];
     }
-    if (!value.outlines) spots[image] = [...arrows[image], ...from];
+    if (value.tip) spots[image] = [...arrows[image], ...from];
     found.spots = { ...spots, ...found.spots };
   });
   for (const [id, byImage] of Object.entries(entry.outlines ?? {})) {
@@ -229,9 +235,8 @@ function makeReview(entry: ScanEntry, marks: AnatomyMark[], highlights: AnatomyH
     found.outlines ??= {};
     for (const [image, original] of Object.entries(byImage)) {
       const rings = original.map((ring) => ring.map((point) => movePoint(point, move)));
-      const from = found.spots[Number(image)]?.slice(2) as [number, number] | undefined;
       found.outlines[Number(image)] = toPath(rings.map((ring) => simplify(ring)));
-      found.spots[Number(image)] = [...placeDot(rings), ...(from ?? [0.707, -0.707] as [number, number])];
+      found.spots[Number(image)] ??= [...placeDot(rings), 0.707, -0.707];
     }
   }
   return { reach: entry.reach ?? (isStack ? 1 : 0), structures: [...structures.values()] };

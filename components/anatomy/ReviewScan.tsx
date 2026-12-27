@@ -8,6 +8,7 @@ import { imageUrl } from '@/lib/anatomy/pictures';
 import { layOutNames, nearestNamed, placeNear, type Place } from '@/lib/anatomy/review';
 import { SliceLoader } from '@/lib/sliceLoader';
 import type { AnatomyScan } from '@/types/anatomy';
+import { HighlightToggle } from './HighlightButton';
 import styles from './anatomy.module.css';
 
 /** Between two names beside the scan, on screen. */
@@ -28,6 +29,10 @@ interface ReviewScanProps {
   counts: number[];
   /** The structure that is shown, by id. */
   active: string | null;
+  /** The colored area too, and not only the arrow. */
+  showHighlight: boolean;
+  /** Null if nothing in this scan has a highlight. */
+  onHighlight: (() => void) | null;
   onSlice: (slice: number) => void;
   onPick: (id: string) => void;
   onHover: (id: string | null) => void;
@@ -35,9 +40,9 @@ interface ReviewScanProps {
 
 /**
  * The scan in Review mode (ANATOMY_PLAN.md §4): a dot on every structure, and on wide screens its name beside the scan.
- * The one that is picked shows its highlight, or an arrow if nobody outlined it. Give it a new `key` for each scan.
+ * The one that is picked has an arrow, and its highlight if the player wants it. Give it a new `key` for each scan.
  */
-export default function ReviewScan({ base, scan, slice, places, counts, active, onSlice, onPick, onHover }: ReviewScanProps) {
+export default function ReviewScan({ base, scan, slice, places, counts, active, showHighlight, onHighlight, onSlice, onPick, onHover }: ReviewScanProps) {
   const count = counts.length;
   const [loader] = useState(() => {
     const made = new SliceLoader(counts.map((_, i) => imageUrl(base, scan, scan.review.from + i)));
@@ -126,10 +131,10 @@ export default function ReviewScan({ base, scan, slice, places, counts, active, 
                   const isOn = name.place === shown;
                   return <path key={name.place.item.id} d={line(name)} className={styles.notOnPhone} stroke={isOn ? '#fbbf24' : '#fff'} strokeOpacity={isOn ? 1 : 0.55} strokeWidth={isOn ? 2 : 1} fill="none" vectorEffect="non-scaling-stroke" />;
                 })}
-                {shown?.outline && (
+                {showHighlight && shown?.outline && (
                   <path data-testid="highlight" d={shown.outline} fill="#fbbf24" fillOpacity={0.34} stroke="#fbbf24" strokeWidth={2} strokeLinejoin="round" fillRule="evenodd" vectorEffect="non-scaling-stroke" />
                 )}
-                {shown && !shown.outline && (
+                {shown && (
                   <path
                     data-testid="arrow"
                     d={ARROW}
@@ -147,7 +152,7 @@ export default function ReviewScan({ base, scan, slice, places, counts, active, 
                   type="button"
                   aria-label={place.item.structure.name}
                   aria-pressed={place === shown}
-                  data-hidden={(place === shown && !place.outline) || undefined}
+                  data-hidden={place === shown || undefined}
                   className={styles.dot}
                   style={percent(place.spot[0], place.spot[1])}
                   onClick={() => onPick(place.item.id)}
@@ -189,6 +194,7 @@ export default function ReviewScan({ base, scan, slice, places, counts, active, 
         <button type="button" className={`${styles.onScan} ${styles.notOnPhone}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => setShowNames(!showNames)}>
           {showNames ? 'Hide names' : 'Show names'}
         </button>
+        {onHighlight && <HighlightToggle isOn={showHighlight} onToggle={onHighlight} className={styles.onScanRight} />}
         {nearest !== null && (
           <div className={styles.unnamed} onPointerDown={(event) => event.stopPropagation()}>
             No names on this image

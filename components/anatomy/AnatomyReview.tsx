@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { ChevronLeft } from 'lucide-react';
 import type { Library } from '@/lib/anatomy/library';
 import { AREA_NAMES, AREAS, countPlaces, findScan, itemsOf, placeOn, placesOn, reviewUrl, type ReviewItem, type ReviewStart } from '@/lib/anatomy/review';
+import { getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { LEVEL_NAMES, SCAN_NAMES } from '@/lib/anatomy/systems';
 import { clampSlice } from '@/lib/viewer';
 import type { AnatomyReview as ReviewFile, Level, ScanType } from '@/types/anatomy';
@@ -24,7 +25,7 @@ interface AnatomyReviewProps {
 }
 
 /**
- * Review mode (ANATOMY_PLAN.md §4): scroll through a scan with its structures named. Nothing is asked, counted or saved.
+ * Review mode (ANATOMY_PLAN.md §4): scroll through a scan with its structures named. Nothing is asked or counted, and only the highlight's button is remembered.
  * It lies over the screen it was opened from, which stays as it was.
  */
 export default function AnatomyReview({ library, start, backTo, onBack }: AnatomyReviewProps) {
@@ -36,6 +37,7 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
   const [at, setAt] = useState<number | null>(null);
   const [picked, setPicked] = useState<string | null>(start.structure ?? null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? false);
   const back = useRef<HTMLButtonElement>(null);
 
   const scan = library.scans.get(opened.scan)!;
@@ -66,6 +68,12 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
   const pickedItem = items.find(({ id }) => id === picked);
   const active = hovered && here.has(hovered) ? hovered : picked;
 
+  const toggleHighlight = () => {
+    setShowHighlight(!showHighlight);
+    saveSettings({ showHighlight: !showHighlight });
+  };
+  const hasHighlights = items.some(({ outlines }) => outlines);
+
   const goTo = (next: number) => {
     setAt(clampSlice(next, counts.length));
     setHovered(null);
@@ -92,7 +100,8 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
     if (event.key === 'Escape') {
       if (picked) setPicked(null);
       else onBack();
-    } else if (SCROLL_KEYS[event.key] && !(event.target instanceof HTMLInputElement)) {
+    } else if (event.key.toLowerCase() === 'h' && hasHighlights) toggleHighlight();
+    else if (SCROLL_KEYS[event.key] && !(event.target instanceof HTMLInputElement)) {
       event.preventDefault();
       goTo(slice + SCROLL_KEYS[event.key]);
     }
@@ -188,6 +197,8 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
             places={places}
             counts={counts}
             active={active}
+            showHighlight={showHighlight}
+            onHighlight={hasHighlights ? toggleHighlight : null}
             onSlice={goTo}
             onPick={(id) => pick(items.find((item) => item.id === id)!)}
             onHover={setHovered}

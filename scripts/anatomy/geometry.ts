@@ -142,19 +142,23 @@ export interface Arrows {
   from: Point;
 }
 
-/** Places an arrow on every outlined image: from outside, just before the edge, and within the picture. */
-export function placeArrows(outlines: Record<number, Ring[]>, { width, height }: { width: number; height: number }): Arrows {
+/**
+ * Places an arrow on every outlined image: from outside, just before the edge, and within the picture. It comes from
+ * the side with the most room, unless someone already chose one.
+ */
+export function placeArrows(outlines: Record<number, Ring[]>, { width, height }: { width: number; height: number }, chosen?: Point): Arrows {
   const scale = Math.max(width, height) / ARROW_EDGE;
   const images = Object.entries(outlines).map(([image, rings]) => {
     const largest = rings.reduce((a, b) => (lengthOf(b) > lengthOf(a) ? b : a));
     return { image: Number(image), rings, largest, middle: middleOf(largest) };
   });
   let best: (Arrows & { cost: number }) | null = null;
-  for (let i = 0; i < DIRECTIONS; i++) {
+  for (let i = 0; i < (chosen ? 1 : DIRECTIONS); i++) {
     // From the top right if everything else is equal, as arrows on scans often do
     const turn = i <= DIRECTIONS / 2 ? i : i - DIRECTIONS;
     const angle = -Math.PI / 4 + (turn * 2 * Math.PI) / DIRECTIONS;
-    const from: Point = [Math.cos(angle), Math.sin(angle)];
+    const length = chosen && Math.hypot(...chosen);
+    const from: Point = chosen && length ? [chosen[0] / length, chosen[1] / length] : [Math.cos(angle), Math.sin(angle)];
     let cost = Math.abs(turn) * 0.02 * images.length;
     const arrows: Arrows['arrows'] = {};
     for (const { image, rings, largest, middle } of images) {
