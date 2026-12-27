@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { DATABASE_OPTIONS } from './rehearsal';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -15,7 +16,7 @@ if (!supabaseAnonKey) {
   );
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, DATABASE_OPTIONS);
 
 export interface Puzzle {
   id: string;
