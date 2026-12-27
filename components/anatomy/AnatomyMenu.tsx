@@ -17,7 +17,8 @@ interface AnatomyMenuProps {
   /** The last ones used on this device. */
   startFilters: Filters;
   onStart: (start: GameStart) => void;
-  onFriend: () => void;
+  /** Without it, playing a friend is turned off. */
+  onFriend?: () => void;
   onReview: (level: Level) => void;
 }
 
@@ -47,16 +48,18 @@ export default function AnatomyMenu({ library, startFilters, onStart, onFriend, 
             {mode('learn', 'Learn', 'Practice at your own pace', <BookOpen size={34} aria-hidden="true" />, styles.gold)}
             {mode('streak', 'Streak', 'Keep it going', <Flame size={34} aria-hidden="true" />)}
             {mode('blitz', 'Blitz', 'Beat the clock', <Timer size={34} aria-hidden="true" />)}
-            <button type="button" className={`${styles.mode} ${styles.friendMode}`} onClick={onFriend}>
-              <span className={styles.modeIcon}>
-                <Users size={34} aria-hidden="true" />
-              </span>
-              <span>
-                <b>Play a friend</b>
-                Go head to head
-              </span>
-              <span className={styles.best}>Invite</span>
-            </button>
+            {onFriend && (
+              <button type="button" className={`${styles.mode} ${styles.friendMode}`} onClick={onFriend}>
+                <span className={styles.modeIcon}>
+                  <Users size={34} aria-hidden="true" />
+                </span>
+                <span>
+                  <b>Play a friend</b>
+                  Go head to head
+                </span>
+                <span className={styles.best}>Invite</span>
+              </button>
+            )}
             {library.review.length > 0 && (
               <button type="button" className={`${styles.mode} ${styles.friendMode}`} onClick={() => onReview(filters.level)}>
                 <span className={styles.modeIcon}>

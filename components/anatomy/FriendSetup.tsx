@@ -17,6 +17,12 @@ interface FriendSetupProps {
 }
 
 /** What the host picks before there is a link. A match can't change afterwards. */
+const PROBLEMS = {
+  none: 'That didn’t work. Try again.',
+  full: 'That’s a lot of matches at once. Try again in 10 minutes.',
+  off: 'Playing a friend is turned off for now. The other games still work.',
+};
+
 export default function FriendSetup({ library, startFilters, onMade, onBack }: FriendSetupProps) {
   const [game, setGame] = useState<MatchGame>('battle');
   const [wanted, setWanted] = useState(10);
@@ -33,7 +39,7 @@ export default function FriendSetup({ library, startFilters, onMade, onBack }: F
     const made = await makeMatch(library, { game, length, seconds: game === 'battle' ? seconds : BLITZ_SECONDS, filters });
     if (made?.status === 'ok') return onMade(made.code);
     setIsMaking(false);
-    setProblem(made ? 'That’s a lot of matches at once. Try again in 10 minutes.' : 'It didn’t work. Check your connection and try again.');
+    setProblem(made ? PROBLEMS[made.status] : 'It didn’t work. Check your connection and try again.');
   };
 
   const kind = (value: MatchGame, name: string, about: string, Icon: typeof Timer) => (

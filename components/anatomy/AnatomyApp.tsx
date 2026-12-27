@@ -39,7 +39,7 @@ interface AnatomyAppProps {
 }
 
 /** Learn Anatomy: the menu, the game and its end, on one page (ANATOMY_PLAN.md §4). */
-export default function AnatomyApp({ source: { base, path, takenOut, plain }, newestCase, invite }: AnatomyAppProps) {
+export default function AnatomyApp({ source: { base, path, takenOut, plain, isFriendOff }, newestCase, invite }: AnatomyAppProps) {
   const [library, setLibrary] = useState<Library | null>(null);
   const [isFailed, setIsFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>(invite ? { name: 'friend', code: invite } : { name: 'menu' });
@@ -119,7 +119,7 @@ export default function AnatomyApp({ source: { base, path, takenOut, plain }, ne
           ) : library && screen.name === 'friend' ? (
             <FriendSetup library={library} startFilters={getSettings().filters ?? START_FILTERS} onMade={toMatch} onBack={toMenu} />
           ) : library ? (
-            <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} onFriend={() => setScreen({ name: 'friend', code: null })} onReview={(from) => setReview({ scan: firstScan(library)!, level: from })} />
+            <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} onFriend={isFriendOff ? undefined : () => setScreen({ name: 'friend', code: null })} onReview={(from) => setReview({ scan: firstScan(library)!, level: from })} />
           ) : (
             <main className={`${styles.main} flex flex-col items-center justify-center gap-4 p-5 text-center`} aria-busy={!isFailed}>
               <h1 className={`${styles.title} text-[30px]`}>Learn Anatomy</h1>

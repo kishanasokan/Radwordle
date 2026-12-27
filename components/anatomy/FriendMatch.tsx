@@ -21,6 +21,7 @@ import styles from './anatomy.module.css';
 const PROBLEMS = {
   none: 'This link doesn’t work anymore. A link lasts 24 hours.',
   full: 'Two others are already playing this match.',
+  off: 'Playing a friend is turned off for now. The other games still work.',
   old: 'This page is from before an update. Load it again to play.',
   changed: 'One of its structures was taken out because its highlight was wrong. Set up a new match.',
   offline: 'We can’t reach the match. Check your connection.',

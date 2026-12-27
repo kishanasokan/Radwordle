@@ -21,6 +21,7 @@ export async function findLibrary(): Promise<LibrarySource | null> {
     return null;
   }
   if (!data) return null;
+  const source = { base: IMAGE_BASE, path: data.path, isFriendOff: data.friends_on === false };
   // The test site leaves out what Kishan's check of the arrows says (`/arrows`)
-  return { base: IMAGE_BASE, path: data.path, ...(IS_REHEARSAL ? await leftOutHere(data.path) : { takenOut: data.taken_out }) };
+  return { ...source, ...(IS_REHEARSAL ? await leftOutHere(data.path) : { takenOut: data.taken_out }) };
 }
