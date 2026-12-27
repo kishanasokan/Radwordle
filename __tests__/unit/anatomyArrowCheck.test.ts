@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerTo, findTakenOut, inOrder, notesPath, tally, type ArrowAnswer, type ArrowNotes } from '@/lib/anatomy/arrowCheck'
+import { answerTo, findMissing, findTakenOut, inOrder, notesPath, tally, type ArrowAnswer, type ArrowNotes } from '@/lib/anatomy/arrowCheck'
 
 const note = (level: 'least' | 'fairly' | 'most', first: number) => ({ level, first, why: 'x', by: 'claude' as const, tip: [10, 20] as [number, number], from: [1, 0] as [number, number] })
 const mark = (id: string, scan = 's', image = 3) => ({ id, scan, image })
@@ -16,6 +16,13 @@ describe('the arrow check', () => {
   it('the game leaves out the least certain until they are agreed with, and whatever is wrong', () => {
     expect(findTakenOut(marks, notes, {})).toEqual(['nerve', 'vessel', 'hard'])
     expect(findTakenOut(marks, notes, { nerve: answer('good'), vessel: answer('unsure'), sure: answer('name'), fair: answer('unsure') })).toEqual(['sure', 'vessel', 'hard'])
+  })
+
+  it('a structure is out of the game until one arrow of it counts', () => {
+    const list = [{ ...mark('nerve'), structure: 'a' }, { ...mark('hard'), structure: 'a' }, { ...mark('vessel'), structure: 'b' }, { ...mark('fair'), structure: 'b' }]
+    expect([...findMissing(list, notes, {})]).toEqual(['a'])
+    expect([...findMissing(list, notes, { nerve: answer('good') })]).toEqual([])
+    expect([...findMissing(list, notes, { nerve: answer('good'), fair: answer('remove') })]).toEqual(['b'])
   })
 
   it('an answer no longer counts once the arrow has moved', () => {

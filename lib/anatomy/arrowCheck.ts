@@ -59,6 +59,14 @@ export function findTakenOut(marks: Pick<AnatomyMark, 'id' | 'image'>[], notes: 
     .map(({ id }) => id);
 }
 
+/** Structures that the game can't ask, because every arrow of theirs is left out. One arrow that is right brings a structure back. */
+export function findMissing(marks: Pick<AnatomyMark, 'id' | 'image' | 'structure'>[], notes: ArrowNotes, answers: ArrowAnswers): Set<string> {
+  const out = new Set(findTakenOut(marks, notes, answers));
+  const missing = new Set(marks.map(({ structure }) => structure));
+  for (const { id, structure } of marks) if (!out.has(id)) missing.delete(structure);
+  return missing;
+}
+
 export interface Tally {
   total: number;
   checked: number;

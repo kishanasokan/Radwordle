@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { answerTo, CONFIDENCES, inOrder, notesPath, tally, type ArrowAnswer, type ArrowAnswers, type ArrowNotes, type Confidence, type Verdict } from '@/lib/anatomy/arrowCheck';
+import { answerTo, CONFIDENCES, findMissing, inOrder, notesPath, tally, type ArrowAnswer, type ArrowAnswers, type ArrowNotes, type Confidence, type Verdict } from '@/lib/anatomy/arrowCheck';
 import { dataUrl } from '@/lib/anatomy/dataUrl';
 import { getPicture } from '@/lib/anatomy/pictures';
 import type { AnatomyLibrary, AnatomyMark, ScanType } from '@/types/anatomy';
@@ -16,7 +16,7 @@ const PLACED = { contributor: 'Radiopaedia contributor', claude: 'Claude', tool:
 const SCANS: Record<ScanType, string> = { ct: 'CT', mr: 'MRI', xr: 'X-ray', us: 'Ultrasound' };
 const VERDICTS: Record<Verdict, string> = { good: 'Correct', moved: 'Moved', name: 'Wrong name', remove: 'Taken out', unsure: 'Not sure' };
 
-type Show = 'open' | 'answered' | 'all';
+type Show = 'open' | 'missing' | 'answered' | 'all';
 interface Filters {
   level: Confidence | 'all';
   type: ScanType | 'all';
@@ -68,9 +68,11 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
   const makeQueue = useCallback(
     ({ library, notes }: Loaded, known: ArrowAnswers, { level, type, show }: Filters) => {
       const types = new Map(library.scans.map((scan) => [scan.id, scan.type]));
+      const missing = findMissing(library.marks, notes, known);
       const list = inOrder(library.marks, notes).filter((mark) => {
         const isAnswered = answerTo(mark, notes, known) !== null;
-        return (level === 'all' || notes[mark.id]?.level === level) && (type === 'all' || types.get(mark.scan) === type) && (show === 'all' || isAnswered === (show === 'answered'));
+        const isShown = { open: !isAnswered, missing: !isAnswered && missing.has(mark.structure), answered: isAnswered, all: true }[show];
+        return isShown && (level === 'all' || notes[mark.id]?.level === level) && (type === 'all' || types.get(mark.scan) === type);
       });
       setQueue(list);
       open(list, 0, known);
@@ -201,6 +203,7 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
 
   const { library, notes } = loaded;
   const all = tally(library.marks, notes, answers);
+  const missing = findMissing(library.marks, notes, answers);
   const groups = [
     ...CONFIDENCES.map((level) => ({ name: LEVELS[level].name, marks: library.marks.filter(({ id }) => notes[id]?.level === level) })),
     ...(Object.keys(SCANS) as ScanType[]).map((type) => ({ name: SCANS[type], marks: library.marks.filter((item) => scans.get(item.scan)?.type === type) })),
@@ -232,6 +235,7 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
           </select>
           <select aria-label="Which arrows" className={select} value={filters.show} onChange={(event) => change({ show: event.target.value as Show })}>
             <option value="open">To check</option>
+            <option value="missing">Structures not in the game ({missing.size})</option>
             <option value="answered">Checked</option>
             <option value="all">All</option>
           </select>
@@ -295,6 +299,7 @@ export default function ArrowCheck({ base, path }: { base: string; path: string 
               <span className={`mr-2 inline-block rounded-md px-2 py-0.5 text-[13px] font-bold ${LEVELS[about.level].color}`}>{LEVELS[about.level].name}</span>
               {about.why}.
             </p>
+            {missing.has(mark.structure) && <p>This structure isn’t in the game yet. One correct arrow brings it in.</p>}
             {about.wrote && <p>The contributor’s label says “{about.wrote}”.</p>}
             {answer && (
               <p className="flex flex-wrap items-center gap-x-3 rounded-xl bg-white/10 px-3 py-1">
