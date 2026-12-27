@@ -11,6 +11,7 @@ const openReview = async (page: Page) => {
   await expect(review(page).getByRole('heading', { name: 'On this image' })).toBeVisible();
 };
 const slider = (page: Page) => review(page).getByRole('slider');
+const dot = (page: Page, name: string) => review(page).getByRole('region', { name: 'Scan' }).getByRole('button', { name, exact: true });
 const names = (page: Page) => review(page).getByRole('complementary');
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('radiordle_cookie_consent', 'accepted')));
@@ -20,9 +21,9 @@ test('scrolling, picking and hiding names on a wide screen', async ({ page }) =>
   await openReview(page);
   await expect(review(page).getByRole('heading', { name: 'Brain MRI, axial' })).toBeVisible();
   const highlightButton = review(page).getByRole('button', { name: 'Highlight' });
-  await expect(highlightButton).toHaveAttribute('aria-pressed', 'false');
-  await highlightButton.click();
   await expect(highlightButton).toHaveAttribute('aria-pressed', 'true');
+  await highlightButton.click();
+  await expect(highlightButton).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('h');
   const before = await page.evaluate(() => JSON.stringify(localStorage));
 
@@ -32,25 +33,27 @@ test('scrolling, picking and hiding names on a wide screen', async ({ page }) =>
   await expect(review(page).getByRole('button', { name: 'Abdomen', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(names(page)).toContainText('18 structures at this level');
 
-  // A name goes to its image and shows the arrow, and the highlight only with its button
+  // A name goes to its image and is highlighted. Without the highlight its dot is yellow, and there is never an arrow
   await names(page).getByRole('button', { name: 'Kidney', exact: true }).click();
-  await expect(review(page).getByTestId('arrow')).toBeVisible();
+  await expect(review(page).getByTestId('highlight')).toBeVisible();
+  await expect(dot(page, 'Kidney')).toHaveCSS('opacity', '0');
+  await page.keyboard.press('h');
   await expect(review(page).getByTestId('highlight')).toHaveCount(0);
+  await expect(dot(page, 'Kidney')).toHaveCSS('opacity', '1');
   await page.keyboard.press('h');
   await expect(review(page).getByTestId('highlight')).toBeVisible();
-  await expect(review(page).getByTestId('arrow')).toBeVisible();
-  await page.keyboard.press('h');
-  await expect(review(page).getByTestId('highlight')).toHaveCount(0);
   await expect(names(page).getByRole('status')).toHaveText('Kidney');
   await expect(names(page).getByRole('link', { name: 'Learn more about Kidney on Radiopaedia' })).toBeVisible();
 
-  // One that is marked on a single image has its arrow only there
+  // One that is marked on a single image has its dot only there
   await names(page).getByRole('button', { name: 'Celiac trunk', exact: true }).click();
-  await expect(review(page).getByTestId('arrow')).toBeVisible();
+  await expect(dot(page, 'Celiac trunk')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dot(page, 'Celiac trunk')).toHaveCSS('opacity', '1');
   await expect(slider(page)).toHaveValue('15');
   await page.mouse.move(2, 2);
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   await expect(slider(page)).toHaveValue('18');
+  await expect(dot(page, 'Celiac trunk')).toHaveCount(0);
   await expect(review(page).getByTestId('arrow')).toHaveCount(0);
   await names(page).getByRole('button', { name: 'Show it' }).click();
   await expect(slider(page)).toHaveValue('15');
@@ -95,7 +98,7 @@ test('after a miss it opens that scan, and the game goes on where it was', async
   const scan = inventedLibrary.scans.find(({ id }) => id === mark.scan)!;
   await expect(review(page).getByRole('heading', { name: scan.title })).toBeVisible();
   await expect(names(page).getByRole('status')).toHaveText(missed.name);
-  await expect(review(page).getByTestId('arrow')).toBeVisible();
+  await expect(dot(page, missed.name)).toHaveAttribute('aria-pressed', 'true');
   // Others beside it
   await expect(names(page).getByRole('heading', { name: 'On this image' })).toBeVisible();
   expect(await names(page).getByRole('list').first().getByRole('button').count()).toBeGreaterThan(1);

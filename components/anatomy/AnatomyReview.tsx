@@ -37,7 +37,7 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
   const [at, setAt] = useState<number | null>(null);
   const [picked, setPicked] = useState<string | null>(start.structure ?? null);
   const [hovered, setHovered] = useState<string | null>(null);
-  const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? false);
+  const [showHighlight, setShowHighlight] = useState(() => getSettings().showInReview ?? true);
   const back = useRef<HTMLButtonElement>(null);
 
   const scan = library.scans.get(opened.scan)!;
@@ -70,7 +70,7 @@ export default function AnatomyReview({ library, start, backTo, onBack }: Anatom
 
   const toggleHighlight = () => {
     setShowHighlight(!showHighlight);
-    saveSettings({ showHighlight: !showHighlight });
+    saveSettings({ showInReview: !showHighlight });
   };
   const hasHighlights = items.some(({ outlines }) => outlines);
 

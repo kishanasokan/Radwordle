@@ -9,7 +9,7 @@ interface HighlightToggleProps {
   className?: string;
 }
 
-/** Shows or hides the colored area. The arrow always stays. */
+/** Shows or hides the colored area. A question's arrow always stays. */
 export function HighlightToggle({ isOn, onToggle, className = '' }: HighlightToggleProps) {
   return (
     <button type="button" aria-pressed={isOn} onPointerDown={(event) => event.stopPropagation()} onClick={onToggle} className={`${styles.onScan} ${className}`}>
