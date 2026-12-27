@@ -19,7 +19,7 @@ test('a run ends at the first wrong answer, and the best is kept for these filte
   await expect(page.getByRole('complementary', { name: 'Beat your best' })).toContainText('New best!');
 
   // Saved already, in case the page closes
-  expect(await anatomyData(page, 'bests')).toEqual({ 'streak.all.any.1': 3 });
+  expect(await anatomyData(page, 'bests')).toEqual({ 'streak.all.any.0': 3 });
   await box(page).fill('xqzw jjk');
   await box(page).press('Enter');
   await expect(page.getByText(/It’s the/)).toBeVisible();
@@ -34,7 +34,7 @@ test('a run ends at the first wrong answer, and the best is kept for these filte
   await expect(page.getByText('in a row. Best 3')).toBeVisible();
   await page.getByRole('button', { name: 'Anatomy menu' }).click();
   await expect(page.getByRole('button', { name: 'Streak Keep it going Best 3' })).toBeVisible();
-  await page.getByRole('button', { name: 'CT', exact: true }).click();
+  await page.getByRole('button', { name: 'Hard', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Streak Keep it going Best 0' })).toBeVisible();
 });
 

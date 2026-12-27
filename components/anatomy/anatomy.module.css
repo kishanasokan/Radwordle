@@ -1135,11 +1135,6 @@
   font-weight: 600;
   line-height: 1;
 }
-/* A level that the chosen one includes */
-.included {
-  border-color: #e9a9b2;
-  background: var(--blush);
-}
 .system[aria-pressed='true'],
 .system[aria-pressed='true']:hover,
 .chip[aria-pressed='true'] {

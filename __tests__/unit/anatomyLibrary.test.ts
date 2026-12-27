@@ -69,11 +69,11 @@ describe('checking the files', () => {
   })
 
   it('finds a missing image, a mark that is there twice, and mistakes in the list', async () => {
-    writeNames(dataDir, [LIVER, LIVER, nameEntry('spleen', { difficulty: 'hard', body_systems: ['Belly'], close: [{ id: 'nothing', why: 'near' }] })])
+    writeNames(dataDir, [LIVER, LIVER, nameEntry('spleen', { difficulty: 'expert', body_systems: ['Belly'], close: [{ id: 'nothing', why: 'near' }] })])
     await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver'), markEntry('mark0001', 'liver')], 10)
     fs.rmSync(path.join(dataDir, 'library/scan0001/008.png'))
     const problems = problemsOf().join('\n')
-    for (const text of ['liver: is there twice', '"hard"', '"Belly"', '"nothing"', 'image 8 is missing', 'mark mark0001  is there twice']) expect(problems).toContain(text)
+    for (const text of ['liver: is there twice', '"expert"', '"Belly"', '"nothing"', 'image 8 is missing', 'mark mark0001  is there twice']) expect(problems).toContain(text)
   })
 })
 
@@ -138,6 +138,17 @@ describe('building', () => {
     expect(images).toHaveLength(14)
     const image = await sharp(await files.get(images[0])!()).metadata()
     expect([image.width, image.height, image.format]).toEqual([scan.width, scan.height, 'webp'])
+  })
+
+  it('leaves locked structures out everywhere, and keeps their names for typed answers', async () => {
+    writeNames(dataDir, [{ ...LIVER, close: [{ id: 'spleen', why: 'near' }] }, nameEntry('spleen', { difficulty: 'locked' }), nameEntry('kidney', { difficulty: 'hard' })])
+    await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver'), markEntry('mark0002', 'spleen'), markEntry('mark0003', 'kidney')])
+    const { library, files } = await buildLibrary(readAnatomyFiles(dataDir))
+    expect(library.marks.map(({ structure }) => structure)).toEqual(['liver', 'kidney'])
+    expect(library.structures.map(({ level }) => level)).toEqual([0, undefined, 1])
+    expect(library.structures[1].groups).toBeUndefined()
+    const review: AnatomyReview = JSON.parse(String(await files.get(`${library.scans[0].folder}/${library.scans[0].review.file}.json`)!()))
+    expect(review.structures.map(({ id }) => id)).toEqual(['liver', 'kidney'])
   })
 
   it('never moves or turns a placed arrow because of an outline', async () => {

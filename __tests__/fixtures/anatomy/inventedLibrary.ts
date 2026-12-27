@@ -41,7 +41,7 @@ const MR: Shape[] = [
   ['Occipital lobe', 'neuro', 0, 390, 610, 62, 46, 6, 16],
   ['Cerebellum', 'neuro', 0, 320, 560, 110, 60, 0, 4],
   ['Pons', 'neuro', 0, 320, 440, 40, 34, 1, 4],
-  ['Red nucleus', 'neuro', 2, 306, 452, 8, 8, 6, 7],
+  ['Red nucleus', 'neuro', 1, 306, 452, 8, 8, 6, 7],
 ]
 
 const XR: Shape[] = [
@@ -54,7 +54,7 @@ const XR: Shape[] = [
   ['Acetabulum', 'bone', 1, 470, 800, 60, 50],
   ['Femur', 'bone', 0, 300, 1210, 60, 120],
   ['Sacroiliac joint', 'joint', 1, 640, 460, 14, 110],
-  ['Obturator foramen', 'bone', 2, 640, 1020, 46, 38],
+  ['Obturator foramen', 'bone', 1, 640, 1020, 46, 38],
 ]
 
 const scan = (id: string, type: ScanType, title: string, width: number, height: number, images: number, shapes: Shape[]) => ({

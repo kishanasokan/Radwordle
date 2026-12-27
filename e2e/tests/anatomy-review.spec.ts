@@ -31,7 +31,9 @@ test('scrolling, picking and hiding names on a wide screen', async ({ page }) =>
   await review(page).getByRole('button', { name: 'CT', exact: true }).click();
   await expect(review(page).getByRole('heading', { name: 'Abdomen CT, axial' })).toBeVisible();
   await expect(review(page).getByRole('button', { name: 'Abdomen', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(names(page)).toContainText('18 structures at this level');
+  await expect(names(page)).toContainText('9 structures in Normal mode');
+  await review(page).getByRole('button', { name: 'Hard' }).click();
+  await expect(names(page)).toContainText('18 structures in Hard mode');
 
   // A name goes to its image and is highlighted. Without the highlight its dot is yellow, and there is never an arrow
   await names(page).getByRole('button', { name: 'Kidney', exact: true }).click();
@@ -72,9 +74,9 @@ test('scrolling, picking and hiding names on a wide screen', async ({ page }) =>
   await page.mouse.wheel(0, 200);
   await expect(slider(page)).not.toHaveValue('15');
 
-  // Pre-med has fewer
-  await review(page).getByRole('button', { name: 'Pre-med' }).click();
-  await expect(names(page)).toContainText('9 structures at this level');
+  // Normal has fewer
+  await review(page).getByRole('button', { name: 'Normal' }).click();
+  await expect(names(page)).toContainText('9 structures in Normal mode');
 
   // Nothing else is saved, and Escape lets go before it closes
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);

@@ -10,7 +10,7 @@ import { inventedLibrary } from '../fixtures/anatomy/inventedLibrary'
 /** Which question comes next, and the three games (ANATOMY_PLAN.md §3). */
 
 const library = prepareLibrary(inventedLibrary, { base: '', path: '' })
-const EVERYTHING: Filters = { system: 'all', scan: 'any', level: 2 }
+const EVERYTHING: Filters = { system: 'all', scan: 'any', level: 1 }
 const pool = findMarks(library, EVERYTHING)
 
 /** The same numbers in every run. */
@@ -30,12 +30,10 @@ describe('filters', () => {
     expect(ids({ system: 'major' }).map((mark) => mark.structure)).toContain('kidney')
   })
 
-  it('a level includes the ones below it', () => {
-    const [premed, student, resident] = ([0, 1, 2] as const).map((level) => ids({ level }).map((mark) => mark.id))
-    expect(student).toEqual(expect.arrayContaining(premed))
-    expect(resident).toEqual(expect.arrayContaining(student))
-    expect(premed.length).toBeLessThan(student.length)
-    expect(student.length).toBeLessThan(resident.length)
+  it('Hard includes Normal', () => {
+    const [normal, hard] = ([0, 1] as const).map((level) => ids({ level }).map((mark) => mark.id))
+    expect(hard).toEqual(expect.arrayContaining(normal))
+    expect(normal.length).toBeLessThan(hard.length)
   })
 
   it('a choice with fewer than 12 structures can’t be played', () => {

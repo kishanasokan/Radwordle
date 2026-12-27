@@ -23,7 +23,7 @@ export const SYSTEM_NAMES: Record<SystemFilter, string> = {
 
 export const SCAN_NAMES: Record<ScanType, string> = { ct: 'CT', mr: 'MRI', xr: 'X-ray', us: 'Ultrasound' };
 
-export const LEVEL_NAMES = ['Pre-med', 'Medical student', 'Resident'] as const;
+export const LEVEL_NAMES = ['Normal', 'Hard'] as const;
 
 export interface Filters {
   system: SystemFilter;
@@ -31,7 +31,7 @@ export interface Filters {
   level: Level;
 }
 
-export const START_FILTERS: Filters = { system: 'all', scan: 'any', level: 1 };
+export const START_FILTERS: Filters = { system: 'all', scan: 'any', level: 0 };
 
 const MSK_GROUPS: StructureGroup[] = ['bone', 'muscle', 'joint'];
 
