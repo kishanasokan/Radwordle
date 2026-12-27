@@ -74,11 +74,23 @@ describe('before the start', () => {
     expect(await db.query('select code from anatomy_matches')).toHaveLength(1)
   })
 
-  it('one address makes at most 10 in 10 minutes', async () => {
-    for (let i = 0; i < 10; i++) expect((await create()).status).toBe('ok')
+  it('one address makes at most 100 in 10 minutes, enough for a hospital or a class', async () => {
+    for (let i = 0; i < 100; i++) expect((await create()).status).toBe('ok')
     expect((await create()).status).toBe('full')
     expect((await create('battle', { address: 'elsewhere' })).status).toBe('ok')
     await wait(10 * 60 * 1000)
+    expect((await create()).status).toBe('ok')
+  })
+
+  it('can be turned off, and a match that is on goes on', async () => {
+    const [on, waiting] = [await create(), await create()]
+    await join(on.code)
+    await db.query('update anatomy_library set friends_on = false')
+    expect(await create()).toEqual({ status: 'off' })
+    expect(await join(waiting.code)).toEqual({ status: 'off' })
+    expect(await join(on.code)).toMatchObject({ status: 'ok', me: 2 })
+    expect(await turn(on.code, HOST, 'start')).toMatchObject({ status: 'ok', starts_in: 4000 })
+    await db.query('update anatomy_library set friends_on = true')
     expect((await create()).status).toBe('ok')
   })
 

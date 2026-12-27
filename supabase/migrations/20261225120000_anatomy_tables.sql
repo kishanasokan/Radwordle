@@ -14,6 +14,7 @@ create table anatomy_library (
   path text not null check (path ~ '^anatomy/library/[0-9a-f]{12}\.json$'),
   taken_out text[] not null default '{}' check (array_position(taken_out, null) is null),  -- marks taken out by hand
   site_key_hash bytea not null check (octet_length(site_key_hash) = 32),
+  friends_on boolean not null default true,  -- false turns off playing a friend, and nothing else
   updated_at timestamptz not null default now()
 );
 
@@ -130,7 +131,7 @@ $$;
 -- The library in use and the marks taken out of it, or null. A mark also goes out by itself when 5 devices say
 -- that its highlight or name is wrong, until Kishan has looked. At most 20 can be out that way.
 create function anatomy_current() returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('path', path, 'taken_out', to_jsonb(taken_out || array(
+  select jsonb_build_object('path', path, 'friends_on', friends_on, 'taken_out', to_jsonb(taken_out || array(
     select mark from public.anatomy_reports where settled_at is null and reason in ('highlight', 'name')
     group by mark having count(*) >= 5 order by max(created_at), mark limit 20)))
   from public.anatomy_library

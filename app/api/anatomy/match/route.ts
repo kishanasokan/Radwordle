@@ -1,29 +1,45 @@
 import type { NextRequest } from 'next/server';
-import { loadLibrary, type Library } from '@/lib/anatomy/library';
+import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
 import { NO_VERSION, type MatchAnswer } from '@/lib/anatomy/match';
 import { BadRequest, callAsSite, hashAddress, hashPlayer, siteRoute } from '@/lib/anatomy/server/site';
 import { findLibrary } from '@/lib/anatomy/source';
+import { IMAGE_BASE } from '@/lib/featuredImages';
 
 /** The database gives a point this long after the first right answer. */
 const DECIDED_MS = 350;
 const TYPED_LENGTH = 100;
 
-let known: { path: string; library: Promise<Library> } | null = null;
+/** The newest and the one before it, for matches that began before an update. */
+const KEPT = 2;
+const known = new Map<string, Promise<Library>>();
 
-/** The library, to check answers with. It is downloaded once for each version. */
-async function getLibrary(request: NextRequest): Promise<Library> {
+function load(source: LibrarySource, request: NextRequest): Promise<Library> {
+  const before = known.get(source.path);
+  if (before) return before;
+  // In development it comes from this site itself
+  const base = source.base.startsWith('/') ? new URL(source.base, request.headers.get('origin')!).toString() : source.base;
+  const library = loadLibrary({ ...source, base });
+  known.set(source.path, library);
+  library.catch(() => known.delete(source.path));
+  if (known.size > KEPT) known.delete(known.keys().next().value!);
+  return library;
+}
+
+/** The library that a new match gets. */
+async function getNewest(request: NextRequest): Promise<Library> {
   const source = await findLibrary();
   if (!source) throw new BadRequest();
-  if (known?.path !== source.path) {
-    // In development it comes from this site itself
-    const base = source.base.startsWith('/') ? new URL(source.base, request.headers.get('origin')!).toString() : source.base;
-    const library = loadLibrary({ ...source, base });
-    known = { path: source.path, library };
-    library.catch(() => {
-      known = null;
-    });
-  }
-  return known.library;
+  return load(source, request);
+}
+
+/**
+ * The library that a match is played with, to check answers. The page says which, so an update changes nothing
+ * for a match that is on, and nothing has to be looked up. The files of older versions stay in the storage.
+ */
+async function getPlayed(request: NextRequest, version: unknown): Promise<Library> {
+  if (typeof version !== 'string' || version === NO_VERSION) return getNewest(request);
+  if (!/^[0-9a-f]{12}$/.test(version)) throw new BadRequest();
+  return load({ base: IMAGE_BASE, path: `anatomy/library/${version}.json` }, request);
 }
 
 const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -42,7 +58,7 @@ export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
   const p_player = hashPlayer(player);
 
   if (action === 'create') {
-    const library = await getLibrary(request);
+    const library = await getNewest(request);
     const isKnown = new Set(library.marks.map(({ id }) => id));
     if (!isStrings(body.marks) || !body.marks.every((id) => isKnown.has(id))) throw new BadRequest();
     return callAsSite('anatomy_match_create', {
@@ -69,7 +85,7 @@ export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
     case 'typing':
       return turn({ p_action: 'typing', p_round: body.round });
     case 'claim': {
-      const library = await getLibrary(request);
+      const library = await getPlayed(request, body.library);
       const mark = library.marks.find(({ id }) => id === body.mark);
       const isRight = mark && typeof body.typed === 'string' && library.judge(mark.structure, body.typed.slice(0, TYPED_LENGTH)).result === 'right';
       if (!isRight || !Number.isInteger(body.ms)) throw new BadRequest();
@@ -80,7 +96,7 @@ export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
     }
     case 'score':
     case 'done':
-      return turn({ p_action: action, p_score: countRight(await getLibrary(request), body.picks) });
+      return turn({ p_action: action, p_score: countRight(await getPlayed(request, body.library), body.picks) });
     default:
       throw new BadRequest();
   }

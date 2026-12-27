@@ -9,7 +9,7 @@ import { anatomyData, box, openAnatomy } from '../fixtures/anatomy';
 const heard = new WeakMap<Page, MatchState>();
 
 async function openPlayer(browser: Browser, viewport = { width: 1440, height: 900 }) {
-  // From an address of its own, because one address can only make 10 matches in 10 minutes
+  // From an address of its own, because one address can only make 100 matches in 10 minutes
   const page = await (await browser.newContext({ viewport, extraHTTPHeaders: { 'x-forwarded-for': `test-${Math.random()}` } })).newPage();
   await page.addInitScript(() => localStorage.setItem('radiordle_cookie_consent', 'accepted'));
   page.on('response', async (response) => {

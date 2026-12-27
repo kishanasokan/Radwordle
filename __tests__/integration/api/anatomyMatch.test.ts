@@ -77,6 +77,19 @@ describe('a friend match', () => {
     expect((await ask({ action: 'look', player: HOST, code })).winners).toEqual([])
   })
 
+  it('checks a match that is on with the library it began with', async () => {
+    const code = await begin('battle')
+    // Since then the site has a library without this structure's name
+    const loaded = vi.fn(async (url: string) =>
+      Response.json(url.includes('aaaaaaaaaaaa') ? inventedLibrary : { ...inventedLibrary, marks: inventedLibrary.marks.slice(5) }))
+    vi.stubGlobal('fetch', loaded)
+    const claim = { action: 'claim', player: FRIEND, code, round: 1, mark: MARKS[0].id, ms: 1500, typed: nameOf(MARKS[0].structure) }
+    expect((await send({ ...claim, library: 'bbbbbbbbbbbb' })).status).toBe(400)
+    expect((await send({ ...claim, library: 'aaaaaaaaaaaa' })).status).toBe(200)
+    expect((await send({ ...claim, library: '../../other' })).status).toBe(400)
+    expect(loaded.mock.calls.map(([url]) => url)).toEqual(['bbbbbbbbbbbb', 'aaaaaaaaaaaa'].map((version) => `https://images.radiordle.org/anatomy/library/${version}.json`))
+  })
+
   it('counts Blitz itself, each structure once', async () => {
     const code = await begin('blitz')
     const right = MARKS.slice(0, 3).map(({ id, structure }) => [id, structure] as [string, string])

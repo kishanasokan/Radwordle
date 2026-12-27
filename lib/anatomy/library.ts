@@ -40,6 +40,8 @@ export interface LibrarySource {
   takenOut?: string[];
   /** Marks whose highlight isn't shown, by id. */
   plain?: string[];
+  /** Playing a friend is turned off in `anatomy_library`. */
+  isFriendOff?: boolean;
 }
 
 export async function loadLibrary(source: LibrarySource): Promise<Library> {

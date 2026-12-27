@@ -349,7 +349,9 @@ The player’s own screen says “Checking” until the server confirms the poin
 | A player loses connection | They come back to the same match with their score. After 15 seconds the other sees “Friend left” and can finish |
 | Live updates are blocked, as on some hospital networks | The page asks the server every second instead |
 | The link isn’t used | It expires after 24 hours |
-| Someone creates many matches | At most 10 in 10 minutes from one address |
+| Someone creates many matches | At most 100 in 10 minutes from one address, because a hospital or a class shares one |
+| The library is updated during a match | The match goes on with the version it began with |
+| Playing a friend has to stop, for example because of too much traffic | `friends_on` in `anatomy_library` turns it off within about a minute. Matches that are on come to their end, and the rest of the site stays as it is |
 
 ### How the screens work
 

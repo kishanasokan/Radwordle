@@ -33,6 +33,11 @@ create table anatomy_matches (
 create index anatomy_matches_created on anatomy_matches (created_at);
 create index anatomy_matches_address on anatomy_matches (address_hash, created_at);
 
+-- The off switch. Without it no match can be made or joined, and those that are on come to their end.
+create function anatomy_friends_on() returns boolean language sql stable set search_path = '' as $$
+  select coalesce((select friends_on from public.anatomy_library), false)
+$$;
+
 -- Catches up with the clock: gives the point once the other player had a third of a second to be faster, and
 -- ends a structure when its time is over.
 create function anatomy_match_catch_up(m anatomy_matches) returns anatomy_matches language plpgsql set search_path = '' as $$
@@ -84,9 +89,10 @@ begin
   -- Locked first, so that two who press at the same time end up in one match
   select next_code into v_next from public.anatomy_matches where code = p_after and p_player = any(players) for update;
   if v_next is not null then return public.anatomy_match_join(p_site_key, v_next, p_player); end if;
+  if not public.anatomy_friends_on() then return '{"status": "off"}'; end if;
   delete from public.anatomy_matches where code in (
     select code from public.anatomy_matches where created_at < now() - interval '1 day' limit 50 for update skip locked);
-  if (select count(*) from public.anatomy_matches where address_hash = p_address and created_at > now() - interval '10 minutes') >= 10 then
+  if (select count(*) from public.anatomy_matches where address_hash = p_address and created_at > now() - interval '10 minutes') >= 100 then
     return '{"status": "full"}';
   end if;
   for attempt in 1..20 loop
@@ -103,7 +109,7 @@ begin
   raise exception 'No free code';
 end $$;
 
--- 'none' when there is no such match, and 'full' when two others are in it. Joining again does nothing.
+-- 'none' when there is no such match, 'full' when two others are in it, and 'off' when friend matches are off. Joining again does nothing.
 create function anatomy_match_join(p_site_key text, p_code text, p_player text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare m public.anatomy_matches;
@@ -113,6 +119,7 @@ begin
   if not found then return '{"status": "none"}'; end if;
   if array_position(m.players, p_player) is null then
     if cardinality(m.players) = 2 then return '{"status": "full"}'; end if;
+    if not public.anatomy_friends_on() then return '{"status": "off"}'; end if;
     update public.anatomy_matches set players = players || p_player, seen_at = seen_at || now() where code = p_code returning * into m;
   end if;
   return public.anatomy_match_state(m, array_position(m.players, p_player));
@@ -170,6 +177,6 @@ end $$;
 
 alter table anatomy_matches enable row level security;
 revoke all on anatomy_matches from public, anon, authenticated, service_role;
-revoke all on function anatomy_match_catch_up, anatomy_match_state, anatomy_match_create, anatomy_match_join, anatomy_match_turn
+revoke all on function anatomy_friends_on, anatomy_match_catch_up, anatomy_match_state, anatomy_match_create, anatomy_match_join, anatomy_match_turn
   from public, anon, authenticated, service_role;
 grant execute on function anatomy_match_create, anatomy_match_join, anatomy_match_turn to anon;
