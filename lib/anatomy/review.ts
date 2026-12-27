@@ -1,3 +1,4 @@
+import { dataUrl } from './dataUrl';
 import type { AnatomyMark, AnatomyReview, AnatomyScan, AnatomyStructure, BodyArea, Level, ReviewSpot, ReviewStructure, ScanType } from '@/types/anatomy';
 import type { Library } from './library';
 
@@ -28,7 +29,7 @@ export interface ReviewStart {
   level: Level;
 }
 
-export const reviewUrl = (base: string, { folder, review }: AnatomyScan) => `${base}/${folder}/${review.file}.json`;
+export const reviewUrl = (base: string, { folder, review }: AnatomyScan) => dataUrl(base, `${folder}/${review.file}.json`);
 
 /** The scan to open first from the menu. */
 export const firstScan = ({ review }: Library): string | null => (review.find(({ area }) => area === 'head') ?? review[0])?.scan ?? null;

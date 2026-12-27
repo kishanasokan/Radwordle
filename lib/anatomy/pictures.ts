@@ -1,10 +1,11 @@
 import type { AnatomyHighlight, AnatomyMark, AnatomyScan } from '@/types/anatomy';
 import { SliceLoader } from '../sliceLoader';
+import { dataUrl } from './dataUrl';
 import { isSameStack } from './sets';
 
 /** Where a scan's files are, in the image storage or on this computer. */
 export const imageUrl = (base: string, { folder }: AnatomyScan, image: number) => `${base}/${folder}/${String(image).padStart(4, '0')}.webp`;
-export const highlightUrl = (base: string, { folder }: AnatomyScan, { file }: AnatomyMark) => `${base}/${folder}/${file}.json`;
+export const highlightUrl = (base: string, { folder }: AnatomyScan, { file }: AnatomyMark) => dataUrl(base, `${folder}/${file}.json`);
 
 /** What one question shows: its images, counted from 0 at the first one a player can see, and its highlight. */
 export interface Picture {

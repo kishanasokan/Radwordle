@@ -70,6 +70,7 @@ Approval doesn’t cover changes to the live database, uploads or merging into `
 3. A highlight layer that viewers draw only when they are given one (A05).
 4. Anatomy's own counts in Save progress, in new tables and routes (A11).
 5. The privacy text (A14), `app/sitemap.ts`, CI branch names and `CLAUDE.md`.
+6. One new address in `next.config.ts`, `/anatomy-files/…`, which passes Anatomy's own files on from the image storage (A19).
 
 If a step seems to need any other change to the daily or the Featured Case, stop and ask Kishan.
 
@@ -261,6 +262,8 @@ The scan and its highlight are separate files. That lets the player turn the hig
 - **Outlines** are shapes for each image in the stack, stored as points in the final picture’s own pixels. In the mockups, a typical outline file was about 0.6 KB compressed, and the largest, the liver, was 12 KB.
 - **Arrows** are a tip, a direction and an image number, for structures too small or uncertain to outline.
 - **Files** go in a new `anatomy/` folder in Cloudflare. Names are random codes, so they never give the answer away. Nothing is overwritten: a changed file gets a new name.
+
+**Reading them.** A browser may show pictures from `images.radiordle.org`, but not read the JSON files there, because the storage doesn’t allow other sites to. Changing that would be a change to the live storage, so the JSON files come through the site’s own `/anatomy-files/…`.
 
 **Arrows and smoothing.** The build puts each arrow’s tip just outside the outline, from the same side on every image. Arrows that a person placed keep their tip, and turn only when their tail would be cut off. After the overlap check below, outlines are smoothed for display, and must still overlap by 93%.
 
