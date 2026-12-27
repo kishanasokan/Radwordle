@@ -15,6 +15,7 @@ test('filters choose the questions, gray out what is too small, and are remember
   // The invented scans have two GU structures and no ultrasound
   await expect(filter(page, 'Body system', 'GU')).toBeDisabled();
   await expect(filter(page, 'Scan type', 'Ultrasound')).toBeDisabled();
+  await expect(filter(page, 'Scan type', 'Fluoro')).toBeDisabled();
 
   await filter(page, 'Difficulty', 'Hard').click();
   await filter(page, 'Scan type', 'MRI').click();

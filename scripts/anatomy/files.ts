@@ -104,7 +104,7 @@ export interface AnatomyFiles {
   problems: string[];
 }
 
-const TYPES: Record<string, ScanType> = { CT: 'ct', MRI: 'mr', 'X-ray': 'xr', Ultrasound: 'us' };
+const TYPES: Record<string, ScanType> = { CT: 'ct', MRI: 'mr', 'X-ray': 'xr', Fluoro: 'fl', Ultrasound: 'us' };
 
 const GROUPS: Record<string, StructureGroup> = {
   Neuro: 'neuro',
