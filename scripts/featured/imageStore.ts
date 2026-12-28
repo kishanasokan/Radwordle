@@ -4,19 +4,32 @@ import type { StorageSettings } from './settings';
 
 /**
  * The image storage, Cloudflare R2. The bucket also holds the daily game's pictures, so this file can
- * only list and add. It has no way to delete, and it refuses every name outside a Featured Case folder.
+ * only list and add. It has no way to delete, and it refuses every name outside the folders it was made for.
  */
 export interface ImageStore {
   /** The names of all files that start with `prefix`. */
   list(prefix: string): Promise<Set<string>>;
-  /** Adds a new WebP file. It never replaces one. */
+  /** Adds a new file. It never replaces one. */
   add(key: string, body: Buffer): Promise<void>;
 }
 
-const FEATURED_KEY = /^featured\/c\d{3}-[a-z0-9]{6}\/(\d{2}-[a-z0-9-]+\/v\d+\/(\d{4}|thumb)|preview-v\d+)\.webp$/;
-const FEATURED_FOLDER = /^featured\/c\d{3}-[a-z0-9]{6}\/$/;
+/** The part of the storage that one kind of upload may use. */
+export interface StoreArea {
+  /** What it holds, for messages, such as "a Featured Case". */
+  name: string;
+  /** The files it may add. */
+  key: RegExp;
+  /** The folders it may list. */
+  folder: RegExp;
+}
 
-export function createImageStore({ endpoint, bucket, accessKeyId, secretAccessKey }: StorageSettings): ImageStore {
+const FEATURED: StoreArea = {
+  name: 'a Featured Case',
+  key: /^featured\/c\d{3}-[a-z0-9]{6}\/(\d{2}-[a-z0-9-]+\/v\d+\/(\d{4}|thumb)|preview-v\d+)\.webp$/,
+  folder: /^featured\/c\d{3}-[a-z0-9]{6}\/$/,
+};
+
+export function createImageStore({ endpoint, bucket, accessKeyId, secretAccessKey }: StorageSettings, area = FEATURED): ImageStore {
   const client = new S3Client({
     region: 'auto',
     endpoint,
@@ -30,7 +43,7 @@ export function createImageStore({ endpoint, bucket, accessKeyId, secretAccessKe
 
   return {
     async list(prefix) {
-      if (!FEATURED_FOLDER.test(prefix)) throw new Error(`Refused to list "${prefix}": it isn't a Featured Case folder.`);
+      if (!area.folder.test(prefix)) throw new Error(`Refused to list "${prefix}": it isn't ${area.name} folder.`);
       const keys = new Set<string>();
       let ContinuationToken: string | undefined;
       do {
@@ -42,14 +55,14 @@ export function createImageStore({ endpoint, bucket, accessKeyId, secretAccessKe
     },
 
     async add(key, body) {
-      if (!FEATURED_KEY.test(key)) throw new Error(`Refused to upload "${key}": it isn't a Featured Case image.`);
+      if (!area.key.test(key)) throw new Error(`Refused to upload "${key}": it isn't ${area.name} image.`);
       try {
         await client.send(
           new PutObjectCommand({
             Bucket: bucket,
             Key: key,
             Body: body,
-            ContentType: 'image/webp',
+            ContentType: key.endsWith('.json') ? 'application/json' : 'image/webp',
             CacheControl: 'public, max-age=31536000, immutable',
             // The storage itself refuses when a file with this name exists.
             IfNoneMatch: '*',
