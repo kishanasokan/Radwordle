@@ -1,7 +1,7 @@
 import type { AnatomyMark, AnatomySet } from '@/types/anatomy';
 import type { Hint } from './judge';
 import type { Picked } from './match';
-import { findMarks, type Library } from './library';
+import { findMarks, judgeAnswer, type Library } from './library';
 import { drawMark, makeChoices, seededRandom, showMark } from './questions';
 import { isSameStack, marksInSet, planSet } from './sets';
 import type { Filters } from './systems';
@@ -148,7 +148,7 @@ function answer(session: Session, answered: Answered): Session {
 export function guess(library: Library, session: Session, typed: string): Session {
   if (session.isAnswered) return session;
   const { mark, closeGuesses } = session;
-  const { result, hint, matched } = library.judge(mark.structure, typed);
+  const { result, hint, matched } = judgeAnswer(library, mark, typed);
   if (result === 'empty') return session;
   if (result === 'close') return { ...session, hint: hint!, closeGuesses: closeGuesses + 1 };
   if (result === 'right') return answer(session, { mark, result: closeGuesses > 0 ? 'close' : 'right' });

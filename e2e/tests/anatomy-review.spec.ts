@@ -109,7 +109,7 @@ test('after a miss it opens that scan, and the game goes on where it was', async
   await expect(page.getByText(new RegExp(`^It’s the ${missed.name}`, 'i'))).toBeVisible();
   await expect(box(page)).toBeFocused();
   await box(page).press('Enter');
-  await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^What’s (all of )?this/ })).toBeVisible();
   const counts: Record<string, [number, number]> = await anatomyData(page, 'counts');
   expect(counts[missed.id]).toEqual([1, 0]);
 

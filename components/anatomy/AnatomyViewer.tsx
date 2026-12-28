@@ -4,7 +4,7 @@ import type { AnatomyStop } from '@/types/anatomy';
 import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { useZoomGestures } from '@/hooks/useZoomGestures';
 import { clampSlice } from '@/lib/viewer';
-import type { Picture } from '@/lib/anatomy/pictures';
+import { hasEdge, type Picture } from '@/lib/anatomy/pictures';
 import HighlightLayer from './HighlightLayer';
 
 /** Scrolling on to the next structure: this long for each image, but never longer than the maximum. */
@@ -106,7 +106,7 @@ export default function AnatomyViewer({ picture, showHighlight, stops = [], chil
           style={{ transform: isZoomed || glide ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : undefined }}
         >
           <canvas ref={canvas} width={scan.width} height={scan.height} className="h-full w-full object-contain" />
-          {highlight && isHere && <HighlightLayer scan={scan} highlight={highlight} image={mark.from + slice} showHighlight={showHighlight} zoom={zoom.scale} />}
+          {highlight && isHere && <HighlightLayer scan={scan} highlight={highlight} image={mark.from + slice} showHighlight={showHighlight} showEdge={hasEdge(picture)} zoom={zoom.scale} />}
         </div>
       </div>
 

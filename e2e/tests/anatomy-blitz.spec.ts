@@ -42,7 +42,7 @@ test('60 seconds of taps and keys: wrong ones go on, right ones add up', async (
   await take(page, true);
   await expect(page.getByRole('heading', { name: '3 in a row!' })).toBeVisible();
   const missed = await take(page, false, true);
-  await expect(page.getByRole('heading', { name: 'What’s this?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^What’s (all of )?this/ })).toBeVisible();
   await take(page, true);
   await expect(score(page)).toContainText('4');
   await expect(page.getByRole('timer')).toHaveText(/^0:[0-5]\d$/);

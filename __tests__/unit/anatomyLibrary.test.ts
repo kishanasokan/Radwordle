@@ -151,6 +151,25 @@ describe('building', () => {
     expect(review.structures.map(({ id }) => id)).toEqual(['liver', 'kidney'])
   })
 
+  it('takes how a large structure is asked, and finds what else is at its arrow', async () => {
+    writeNames(dataDir, [LIVER, nameEntry('spleen'), nameEntry('kidney')])
+    const at = { tip: [90, 80], from: [0, 1] }
+    await writeScan(dataDir, scanEntry('scan0001'), [
+      markEntry('mark0001', 'liver', { ...at, outlines: { 5: square(70, 60, 40) }, show_whole: true, part_at_tip: ['kidney'] }),
+      markEntry('mark0002', 'spleen', { tip: [72, 62], from: [0, 1], outlines: undefined, ask: false }),
+      markEntry('mark0003', 'kidney', { tip: [120, 90], from: [0, 1], outlines: undefined }),
+    ], 10)
+    const { library } = await buildLibrary(readAnatomyFiles(dataDir))
+    expect(library.marks[0]).toMatchObject({ whole: true, parts: ['kidney'] })
+    expect(library.marks[0]).not.toHaveProperty('near')
+    expect(library.marks[1]).toMatchObject({ ask: false, near: ['liver'] })
+    expect(library.marks[2]).not.toHaveProperty('near')
+
+    await writeScan(dataDir, scanEntry('scan0001'), [markEntry('mark0001', 'liver', { ...at, outlines: undefined, show_whole: true, part_at_tip: ['liver', 'nothing'] })], 10)
+    const problems = readAnatomyFiles(dataDir).problems.join('\n')
+    for (const text of ['has show_whole without an outline', 'has its own name in part_at_tip', '"nothing" in part_at_tip']) expect(problems).toContain(text)
+  })
+
   it('never moves or turns a placed arrow because of an outline', async () => {
     writeNames(dataDir, [LIVER])
     const build = async (more = {}) => {
@@ -171,6 +190,14 @@ describe('building', () => {
     expect(highlight.from).toEqual([0, 1])
     expect(highlight.arrows[5]).toEqual(plain.highlight.arrows[5])
     expect(highlight.arrows[6][1]).toBeGreaterThan(80)
+  })
+
+  it('keeps fluoro apart from X-ray', async () => {
+    writeNames(dataDir, [LIVER])
+    await writeScan(dataDir, scanEntry('scan0001', { modality: 'Fluoro' }), [markEntry('mark0001', 'liver')])
+    await writeScan(dataDir, scanEntry('scan0002', { modality: 'X-ray' }), [markEntry('mark0002', 'liver')])
+    const { library } = await buildLibrary(readAnatomyFiles(dataDir))
+    expect(library.scans.map(({ type }) => type)).toEqual(['fl', 'xr'])
   })
 
   it('shows only its own image for an ultrasound, whose images aren’t neighbours', async () => {

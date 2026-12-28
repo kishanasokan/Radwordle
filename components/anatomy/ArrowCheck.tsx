@@ -13,7 +13,7 @@ const LEVELS: Record<Confidence, { name: string; color: string }> = {
   most: { name: 'Most sure', color: 'bg-[#7fd6b0] text-black' },
 };
 const PLACED = { contributor: 'Radiopaedia contributor', claude: 'Claude', tool: 'Marking tool or open collection' };
-const SCANS: Record<ScanType, string> = { ct: 'CT', mr: 'MRI', xr: 'X-ray', us: 'Ultrasound' };
+const SCANS: Record<ScanType, string> = { ct: 'CT', mr: 'MRI', xr: 'X-ray', fl: 'Fluoro', us: 'Ultrasound' };
 const VERDICTS: Record<Verdict, string> = { good: 'Correct', moved: 'Moved', name: 'Wrong name', remove: 'Taken out', unsure: 'Not sure' };
 
 type Show = 'open' | 'missing' | 'highlights' | 'answered' | 'all';

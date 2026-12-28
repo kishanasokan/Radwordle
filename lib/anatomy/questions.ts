@@ -109,7 +109,7 @@ export function makeChoices(library: Library, mark: AnatomyMark, pool: AnatomyMa
     library.marks,
   ];
   const wrong: string[] = [];
-  const refused = new Set([answer.id]);
+  const refused = new Set([answer.id, ...(mark.parts ?? []), ...(mark.near ?? [])]);
   for (const group of candidates) {
     for (const { structure } of shuffle(group, random)) {
       if (wrong.length === 3) return shuffle([answer.id, ...wrong], random);

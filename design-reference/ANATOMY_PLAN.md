@@ -142,7 +142,7 @@ Tapping a single name in All structures starts Learn with that structure.
 ### Filters
 
 - **Body system:** Everything, Major organs, Neuro, Head and neck, Cardiac, Chest, GI, GU, Vascular, Spine, and MSK, which opens into Bones and Muscles.
-- **Scan type:** Any, CT, MRI, X-ray and Ultrasound.
+- **Scan type:** Any, CT, MRI, X-ray, Fluoro and Ultrasound. Fluoro has the angiograms and other contrast studies.
 - **Difficulty:** Normal or Hard. Normal is basic college anatomy. Hard adds a medical student’s structures, and includes Normal. It starts on Normal. A resident’s structures are locked: they stay in the list (`difficulty` is `locked`) with their marks, but the build leaves them out of every game, set, badge and Review scan. Typing one still gets a sensible answer. Changing the word brings one back at the next build.
 - A choice stays gray until it has 12 checked structures, so a run doesn’t repeat itself too soon.
 
@@ -405,6 +405,8 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A20 | Friend matches ready for many players | A shared address can start 100 matches, an update doesn’t disturb a match, and `friends_on` turns them off alone | High |
 | A21 | Review mode without arrows, and highlights through the whole scan | A highlight stays for as long as its outlines go on, and the images a question shows are the same as before | High |
 | A22 | Normal and Hard instead of three levels | Locked structures show up nowhere, and Kishan has approved which ones are Hard | High |
+| A23 | Fluoro as its own scan type | Angiograms and contrast studies are under Fluoro in the games, Play a friend and Review, and no longer under X-ray | Low |
+| A24 | Fair questions on large structures | The edge of a marked large structure shows from the start, naming anything at the arrow’s tip gets another try, and Blitz never offers it as a wrong choice | Medium |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

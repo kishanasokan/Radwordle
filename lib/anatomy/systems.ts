@@ -21,7 +21,7 @@ export const SYSTEM_NAMES: Record<SystemFilter, string> = {
   muscle: 'Muscles',
 };
 
-export const SCAN_NAMES: Record<ScanType, string> = { ct: 'CT', mr: 'MRI', xr: 'X-ray', us: 'Ultrasound' };
+export const SCAN_NAMES: Record<ScanType, string> = { ct: 'CT', mr: 'MRI', xr: 'X-ray', fl: 'Fluoro', us: 'Ultrasound' };
 
 export const LEVEL_NAMES = ['Normal', 'Hard'] as const;
 

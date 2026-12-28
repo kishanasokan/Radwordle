@@ -6,7 +6,7 @@ import { useAnatomyClock } from '@/hooks/useAnatomyClock';
 import { useSound } from '@/hooks/useSound';
 import { noteAnswer } from '@/lib/anatomy/feedback';
 import type { MatchTurn } from '@/lib/anatomy/friend';
-import { structureOf, type Library } from '@/lib/anatomy/library';
+import { judgeAnswer, structureOf, type Library } from '@/lib/anatomy/library';
 import { LONGER_SECONDS, type MatchState } from '@/lib/anatomy/match';
 import { getPicture } from '@/lib/anatomy/pictures';
 import { showMark } from '@/lib/anatomy/questions';
@@ -16,6 +16,7 @@ import { HINTS, inSentence } from '@/lib/anatomy/wording';
 import type { AnatomyMark } from '@/types/anatomy';
 import AnatomyViewer, { type ViewerHandle } from './AnatomyViewer';
 import HighlightButton from './HighlightButton';
+import Question from './Question';
 import VersusBar from './VersusBar';
 import VersusSide from './VersusSide';
 import styles from './anatomy.module.css';
@@ -139,7 +140,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
     focusInput();
     if (!isPlaying || clock.left === 0 || claimed === round) return;
     const ms = Date.now() - (seen.current?.round === round ? seen.current.at : startsAt);
-    const { result, hint: reason, matched } = library.judge(mark.structure, text);
+    const { result, hint: reason, matched } = judgeAnswer(library, mark, text);
     if (result === 'empty') return;
     if (result !== 'right') {
       play('close');
@@ -233,7 +234,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
                     {winner === me && <Check size={26} strokeWidth={3} aria-hidden="true" />}
                   </div>
                 ) : (
-                  <h1 className={`${styles.title} ${styles.ask}`}>{clock.left === 0 ? 'Time’s up!' : is_longer && clock.left <= LONGER_SECONDS ? 'Finish typing!' : 'What’s this?'}</h1>
+                  <h1 className={`${styles.title} ${styles.ask}`}>{clock.left === 0 ? 'Time’s up!' : is_longer && clock.left <= LONGER_SECONDS ? 'Finish typing!' : <Question picture={picture} />}</h1>
                 )}
               </div>
               <form
