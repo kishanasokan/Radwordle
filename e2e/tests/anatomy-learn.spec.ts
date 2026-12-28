@@ -233,6 +233,6 @@ test('a large structure shows its whole edge, and a part of it gets another try'
   await expect(page.getByTestId('highlight')).toHaveCount(0);
   await box(page).fill('caudate lobe');
   await box(page).press('Enter');
-  await expect(status(page)).toContainText('Right spot, but name the whole structure.');
+  await expect(status(page)).toContainText('Too narrow. Right spot, but name the whole structure.');
   await answerRight(page);
 });
