@@ -1,0 +1,463 @@
+/* The skeleton (Skeleton.tsx) and his height chart (HeightChart.tsx). Only transforms and opacity move, or phones lag. */
+.figure {
+  --bone: #fffaf0;
+  --shoe: #cf2439;
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform-origin: 50% 98%;
+}
+.figure[data-tone='blue'] {
+  --bone: #dfeaff;
+  --shoe: #2f66bd;
+}
+.figure * {
+  transform-box: view-box;
+}
+.bone {
+  fill: var(--bone);
+}
+.boneLine {
+  stroke: var(--bone);
+}
+.shoe {
+  fill: var(--shoe);
+  stroke: #2b1216;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.drawn {
+  stroke: #2b1216;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.label {
+  font-family: var(--font-baloo-2);
+  font-weight: 800;
+}
+.happy {
+  fill: none;
+  stroke: #2b1216;
+  stroke-linecap: round;
+}
+.star {
+  fill: #ffd34d;
+  stroke: #2b1216;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.sweat {
+  fill: #9fd8ff;
+}
+.happy,
+.star,
+.lid,
+.sweat {
+  opacity: 0;
+}
+.pupil {
+  transform: translate(var(--look-x, 0), var(--look-y, 0));
+}
+.eyes {
+  transform-origin: 60px 36px;
+  animation: blink 4.6s linear infinite;
+}
+.arm {
+  transition: transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.left {
+  transform-origin: 46px 82px;
+}
+.right {
+  transform-origin: 74px 82px;
+}
+.jaw {
+  transition: transform 0.16s;
+}
+.skull,
+.torso,
+.legs {
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.skull {
+  transform-origin: 60px 80px;
+}
+
+/* ── Moods ── */
+.figure[data-mood='calm'] .skull {
+  animation: nod 2.6s ease-in-out infinite;
+}
+.figure:is([data-mood='glad'], [data-mood='wow']) .open {
+  opacity: 0;
+}
+.figure:is([data-mood='glad'], [data-mood='wow']) .jaw {
+  transform: translateY(8px);
+}
+.figure[data-mood='glad'] .happy,
+.figure[data-mood='wow'] .star,
+.figure[data-mood='sad'] .lid {
+  opacity: 1;
+}
+.figure[data-mood='glad'] .left { transform: rotate(55deg); }
+.figure[data-mood='glad'] .right { transform: rotate(-55deg); }
+.figure[data-mood='wow'] .left { transform: rotate(82deg); }
+.figure[data-mood='wow'] .right { transform: rotate(-82deg); }
+.figure[data-mood='hurry'] .sweat {
+  animation: sweat 0.8s ease-in infinite;
+}
+.figure[data-mood='sleepy'] .eyes {
+  animation: none;
+  transform: scaleY(0.32);
+}
+.figure[data-talks] .jaw {
+  animation: clack 0.17s ease-in-out 8 alternate;
+}
+
+/* ── In pieces ── */
+.figure[data-apart] .skull {
+  transform: translate(26px, 52px) rotate(24deg);
+  transform-origin: 60px 60px;
+}
+.figure[data-apart] .torso {
+  transform: translate(-52px, 18px) rotate(-78deg);
+  transform-origin: 60px 112px;
+}
+.figure[data-apart] .legs {
+  transform: translate(-24px, -2px) rotate(30deg);
+  transform-origin: 60px 135px;
+}
+
+/* ── Once ── */
+.figure[data-act='wave'] { animation: arrive 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.figure[data-act='climb'] { animation: climb 0.5s ease-out; }
+.figure[data-act='party'] { animation: party 0.9s ease-out; transform-origin: 50% 50%; }
+.figure[data-act='slip'] { animation: slip 0.5s ease-out; }
+.figure[data-act='think'] { animation: think 0.6s ease-in-out; }
+.figure[data-act='poke'] { animation: poke 0.42s cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+/* ── The height chart. Everything in it is measured in units of --u, one for each cm ── */
+.chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  border-radius: 18px;
+  background: #fdeede;
+  isolation: isolate;
+}
+.chart > * {
+  --u: min(100cqw / 300, 100cqh / 440);
+  position: absolute;
+}
+.sky,
+.stars {
+  inset: 0;
+}
+.sky {
+  background: linear-gradient(to top, #fdeede, #d3e9fb 6%, #8cc4f4 30%, #4a72c4 75%, #120a33) 0 100% / 100% 2600%;
+  transition: background-position 0.55s;
+}
+.stars {
+  background:
+    radial-gradient(circle at 20% 30%, #fff 0 1.5px, #0000 2px) 0 0 / 97px 113px,
+    radial-gradient(circle at 70% 60%, #ffe9a8 0 1.2px, #0000 1.8px) 0 0 / 139px 151px,
+    radial-gradient(circle at 40% 80%, #a2c6ff 0 1.8px, #0000 2.2px) 0 0 / 173px 127px;
+  transition: opacity 0.5s;
+}
+.ruler {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(34 * var(--u));
+  border-right: 3px solid #2b1216;
+  background: #ffe08a;
+}
+.world {
+  right: 0;
+  bottom: 40px;
+  left: 0;
+  height: 0;
+  transform: translateY(calc(var(--view) * var(--u)));
+  transition: transform 0.5s cubic-bezier(0.3, 1.1, 0.5, 1);
+}
+.world > * {
+  position: absolute;
+}
+.floor {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 60px;
+  border-top: 5px solid #8a5630;
+  background: #b57a4c;
+}
+.cloud {
+  bottom: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+}
+.landmark,
+.landmarkBody {
+  right: -6px;
+}
+.landmark {
+  bottom: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+}
+.landmark svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.landmarkBody {
+  bottom: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  margin-right: calc(var(--r) * var(--u));
+  border-inline: 3px solid #2b1216;
+}
+/* A foot on the ruler, with its line and the short one half a foot below */
+.foot {
+  bottom: calc(var(--y) * var(--u));
+  left: 0;
+  width: calc(32 * var(--u));
+  color: #2b1216;
+  font: 800 calc(13 * var(--u)) / 1 var(--font-baloo-2);
+  text-align: right;
+  translate: 0 50%;
+}
+.foot::before,
+.foot::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 34%;
+  height: 2px;
+  background: #2b1216;
+  content: '';
+}
+.foot::before {
+  top: calc(50% + 15.24 * var(--u));
+  width: 20%;
+  opacity: 0.6;
+}
+.mark {
+  right: 0;
+  bottom: calc(var(--y) * var(--u));
+  left: 0;
+  z-index: 2;
+  border-top: 3px dashed var(--mark, #cf2439);
+}
+.mark b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 60cqw;
+  overflow: hidden;
+  padding: 5px 7px 3px 9px;
+  border-radius: 7px 0 0;
+  background: var(--mark, #cf2439);
+  color: #fff;
+  font: 800 14px/1.1 var(--font-baloo-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mark[data-passed] {
+  --mark: #407763;
+}
+.mark[data-tone='blue'] {
+  --mark: #234e92;
+}
+.pile {
+  bottom: 0;
+  left: 53%;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  transform-origin: 0 calc(var(--pivot) * var(--u) * -1);
+  animation: sway 3.4s ease-in-out infinite alternate;
+}
+.item {
+  position: absolute;
+  bottom: calc(var(--y) * var(--u));
+  left: calc((var(--x) - 100) * var(--u));
+  width: calc(200 * var(--u));
+}
+.new {
+  animation: shove 0.38s 0.06s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+.thing {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.bookIcon {
+  filter: invert(1);
+}
+.climber {
+  position: absolute;
+  bottom: 0;
+  left: calc(-54 * var(--u));
+  width: calc(108 * var(--u));
+  transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u) * -1));
+  transition: transform 0.38s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.poke {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Goes away by itself */
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  max-width: min(180px, 62cqw);
+  padding: 8px 13px 6px;
+  border-radius: 13px;
+  background: #2b1216;
+  color: #fff;
+  font: 700 15px/1.2 var(--font-baloo-2);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  translate: -50%;
+  animation: said 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), gone 0.2s 2.6s forwards;
+}
+.bubble[data-stays] {
+  animation: said 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.bubble[data-tone='blue'] {
+  background: #234e92;
+}
+.bubble::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 7px solid transparent;
+  border-top-color: #2b1216;
+  content: '';
+  translate: -50%;
+}
+.bubble[data-tone='blue']::after {
+  border-top-color: #234e92;
+}
+
+/* The run is over: everything comes down, however high it was */
+.chart[data-lost] :is(.world, .climber) {
+  transition: transform 0.7s cubic-bezier(0.6, 0, 0.85, 0.7);
+}
+.chart[data-lost] .item {
+  opacity: 0;
+  transform: translate(var(--away), 500px) rotate(var(--turn));
+  transition: transform 0.65s cubic-bezier(0.4, 0, 0.9, 0.6), opacity 0.15s 0.55s;
+}
+.heap {
+  bottom: 0;
+  left: 50%;
+  z-index: 2;
+  opacity: 0;
+}
+.heap > div {
+  position: absolute;
+  bottom: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(150 * var(--u));
+  rotate: var(--turn);
+}
+.chart[data-landed] .heap {
+  opacity: 1;
+  animation: thud 0.3s ease-out;
+}
+
+@keyframes nod {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg) translateY(1.5px); }
+}
+@keyframes blink {
+  0%, 95%, 100% { transform: none; }
+  97.5% { transform: scaleY(0.08); }
+}
+@keyframes clack {
+  to { transform: translateY(7px); }
+}
+@keyframes sweat {
+  0% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateY(22px); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(26px) scale(0.8, 1.15); }
+}
+@keyframes climb {
+  14% { transform: scale(1.12, 0.82); }
+  42% { transform: translateY(-34px) scale(0.92, 1.12); }
+  78% { transform: scale(1.08, 0.92); }
+}
+@keyframes party {
+  10% { transform: scale(1.14, 0.8); }
+  40% { transform: translateY(-46px) rotate(190deg); }
+  66% { transform: rotate(360deg) scale(1.12, 0.86); }
+  82% { transform: rotate(360deg) translateY(-12px); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes slip {
+  20% { transform: translateY(8px) rotate(-9deg); }
+  45% { transform: translateY(4px) rotate(8deg); }
+  70% { transform: rotate(-4deg); }
+}
+@keyframes think {
+  50% { transform: rotate(-9deg); }
+}
+@keyframes poke {
+  25% { transform: scale(1.2, 0.76); }
+  60% { transform: scale(0.92, 1.1); }
+}
+@keyframes sway {
+  from { rotate: calc(var(--sway) * -1deg); }
+  to { rotate: calc(var(--sway) * 1deg); }
+}
+@keyframes shove {
+  from { transform: translateX(calc(var(--from) * var(--u) * 230)); }
+}
+@keyframes thud {
+  from { transform: translateY(-26px); }
+  60% { transform: translateY(5px); }
+}
+@keyframes said {
+  from { opacity: 0; transform: scale(0.6) rotate(-4deg); }
+}
+@keyframes gone {
+  to { opacity: 0; }
+}
+
+/* Everything is simply where it belongs. The bubble still goes away */
+@media (prefers-reduced-motion: reduce) {
+  .figure,
+  .figure *,
+  .pile,
+  .new,
+  .chart[data-landed] .heap {
+    animation: none !important;
+  }
+  .figure *,
+  .sky,
+  .stars,
+  .world,
+  .climber,
+  .item {
+    transition: none !important;
+  }
+  .pupil {
+    transform: none;
+  }
+  .figure[data-mood='hurry'] .sweat {
+    opacity: 1;
+  }
+  .bubble {
+    animation: gone 1ms 2.6s forwards;
+  }
+  .bubble[data-stays] {
+    animation: none;
+  }
+}

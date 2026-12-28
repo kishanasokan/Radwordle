@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useAnatomyClock } from '@/hooks/useAnatomyClock';
+import { useAnatomyPet } from '@/hooks/useAnatomyPet';
 import { useSound } from '@/hooks/useSound';
 import { noteAnswer } from '@/lib/anatomy/feedback';
 import type { MatchTurn } from '@/lib/anatomy/friend';
@@ -11,14 +12,17 @@ import { friendName, LONGER_SECONDS, pointsOf, rightOf, type MatchState } from '
 import { getPicture } from '@/lib/anatomy/pictures';
 import { showMark } from '@/lib/anatomy/questions';
 import type { Answered } from '@/lib/anatomy/session';
+import { press, shake } from '@/lib/anatomy/feel';
 import { countAnswer, getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { HINTS, inSentence } from '@/lib/anatomy/wording';
 import type { AnatomyMark } from '@/types/anatomy';
 import AnatomyViewer, { type ViewerHandle } from './AnatomyViewer';
 import HighlightButton from './HighlightButton';
+import { bookOf, booksFor } from './pet/books';
+import Skeleton from './pet/Skeleton';
 import Question from './Question';
 import VersusBar from './VersusBar';
-import VersusSide, { blocksOf } from './VersusSide';
+import VersusSide from './VersusSide';
 import styles from './anatomy.module.css';
 
 /** The question on screen and the next two. */
@@ -79,6 +83,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
   /** When the picture of a structure was there to see. */
   const seen = useRef<{ round: number; at: number } | null>(null);
   const viewer = useRef<ViewerHandle>(null);
+  const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const focusInput = () => input.current?.focus({ preventScroll: true });
   useEffect(focusInput, []);
@@ -157,7 +162,10 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
     if (!isPlaying || clock.left === 0 || claimed === round) return;
     const ms = Date.now() - (seen.current?.round === round ? seen.current.at : startsAt);
     const { result, hint: reason, matched } = judgeAnswer(library, mark, text);
-    if (result === 'empty') return;
+    if (result === 'empty') {
+      shake(box.current);
+      return;
+    }
     if (result !== 'right') {
       const isWrong = result === 'wrong';
       const said = matched ?? text.trim();
@@ -188,12 +196,13 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
     : isChecking ? 'Checking…' : isHint ? hint.says : null;
   const look = isResult ? (winner === me ? 'right' : 'lost') : isChecking ? 'checking' : hint?.isWrong ? 'wrong' : 'close';
 
-  const goal = Math.floor(marks.length / 2) + 1;
-  const wonBy = (player: number) => winners.flatMap((one, i) => (one === player ? [structureOf(library, marks[i]).name] : []));
+  const wonBy = (player: number) => winners.flatMap((one, i) => (one === player ? [bookOf(structureOf(library, marks[i]))] : []));
   const [mine, theirs] = [wonBy(me), wonBy(3 - me)];
   const misses: MatchState['misses'] = me === 1 ? [Math.max(ownMisses, state.misses[0]), state.misses[1]] : [state.misses[0], Math.max(ownMisses, state.misses[1])];
   const points = pointsOf({ ...state, misses });
   const [myPoints, theirPoints] = [points[me - 1], points[2 - me]];
+  const pet = useAnatomyPet({ answers: round, points: myPoints, isRight: winner === me, rival: theirPoints, isHurried: isPlaying && clock.left <= 3 });
+  const friendPet = useAnatomyPet({ answers: round, points: theirPoints, isRight: false, rival: myPoints, isMute: true });
   const noteOf = (player: number) => `${rightOf(state)[player - 1]} right, ${misses[player - 1]} wrong`;
 
   return (
@@ -214,7 +223,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
         if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
       }}
     >
-      <VersusBar mine={myPoints} theirs={theirPoints} friend={friend} hasLeft={friend_left} isLow={isPlaying && clock.left <= 3} onLeave={onLeave}>
+      <VersusBar mine={myPoints} theirs={theirPoints} friend={friend} hasLeft={friend_left} isLow={isPlaying && clock.left <= 3} beat={isPlaying && clock.left > 0 && clock.left <= 3 ? clock.left : undefined} onLeave={onLeave}>
         {isResult || !clock.isRunning ? '–' : clock.left}
         <small>
           {shown + 1} of {marks.length}
@@ -231,7 +240,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
       )}
       <main className={styles.main}>
         <div className={styles.game}>
-          <VersusSide who="me" blocks={blocksOf(mine, myPoints)} rows={goal} note={noteOf(me)} />
+          <VersusSide who="me" pet={pet} books={booksFor(mine, myPoints)} otherPoints={theirPoints} friend={friend} note={noteOf(me)} />
           <div className={styles.stage} data-game="battle">
             <div className={styles.view} data-state={isResult || isHint ? look : undefined} onPointerUp={focusInput}>
               <AnatomyViewer key={shown} ref={viewer} picture={picture} showHighlight={showHighlight}>
@@ -249,6 +258,13 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
               )}
             </div>
             <section className={styles.panel} aria-label="Answer">
+              <div className={styles.saysRow}>
+                {/* Beside the question both, beside who got it only that one */}
+                {!isHint && (!isResult || winner !== 3 - me) && (
+                  <span className={styles.buddy}>
+                    <Skeleton mood={pet.mood} act={pet.act} beat={pet.beat} />
+                  </span>
+                )}
               <div className={styles.says} role="status">
                 {says ? (
                   <div key={`${round} ${hint?.count}`} data-state={look} className={`${styles.feedback} ${isHint ? styles.nudge : styles.pop}`}>
@@ -259,8 +275,16 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
                   <h1 className={`${styles.title} ${styles.ask}`}>{clock.left === 0 ? 'Time’s up!' : is_longer && clock.left <= LONGER_SECONDS ? 'Finish typing!' : <Question picture={picture} />}</h1>
                 )}
               </div>
+                {!isHint && (!isResult || winner === 3 - me) && (
+                  <span className={styles.buddy}>
+                    <Skeleton tone="blue" mood={friendPet.mood} act={friendPet.act} beat={friendPet.beat} />
+                  </span>
+                )}
+              </div>
               <form
+                ref={box}
                 className={styles.answer}
+                onKeyDown={(event) => event.key === 'Enter' && press(event.currentTarget)}
                 onSubmit={(event) => {
                   event.preventDefault();
                   void enter();
@@ -284,7 +308,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
               </form>
             </section>
           </div>
-          <VersusSide who="friend" friend={friend} blocks={blocksOf(theirs, theirPoints)} rows={goal} note={noteOf(3 - me)} />
+          <VersusSide who="friend" pet={friendPet} books={booksFor(theirs, theirPoints)} otherPoints={myPoints} friend={friend} note={noteOf(3 - me)} />
         </div>
       </main>
     </div>

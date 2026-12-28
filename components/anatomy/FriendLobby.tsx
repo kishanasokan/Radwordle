@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { MatchTurn } from '@/lib/anatomy/friend';
 import { cleanName, friendName, NAME_LENGTH, readFilters, type MatchState } from '@/lib/anatomy/match';
@@ -21,13 +21,29 @@ interface FriendLobbyProps {
 /** Where the two players wait for each other. The host sends the code or the link, and it starts once both are ready. */
 export default function FriendLobby({ match, isOffline, ask, onBack }: FriendLobbyProps) {
   const [isCopied, setIsCopied] = useState(false);
-  const [isAsking, setIsAsking] = useState(false);
   const [name, setName] = useState(() => getSettings().name ?? '');
   const { code, game, marks, seconds, me, players, friend_left, is_ready } = match;
   const isHost = me === 1;
   const filters = readFilters(match.filters);
   const link = `${window.location.origin}/a/${code}`;
-  const isReady = is_ready[me - 1];
+  /** Ready shows at once. The last press counts, also when it comes before the server has answered. */
+  const [wish, setWish] = useState<boolean | null>(null);
+  const wished = useRef(false);
+  const isAsking = useRef(false);
+  const isReady = wish ?? is_ready[me - 1];
+  const toggleReady = async () => {
+    wished.current = !(isAsking.current ? wished.current : isReady);
+    setWish(wished.current);
+    if (isAsking.current) return;
+    isAsking.current = true;
+    let sent: boolean;
+    do {
+      sent = wished.current;
+      await ask({ action: 'ready', code, isReady: sent });
+    } while (sent !== wished.current);
+    isAsking.current = false;
+    setWish(null);
+  };
   const isFriendReady = is_ready[2 - me];
   const isFriendHere = players === 2 && !friend_left;
   const friend = friendName(match);
@@ -114,12 +130,7 @@ export default function FriendLobby({ match, isOffline, ask, onBack }: FriendLob
               type="button"
               className={`${styles.button} ${isReady ? styles.isReady : ''} flex-1`}
               aria-pressed={isReady}
-              disabled={isAsking}
-              onClick={async () => {
-                setIsAsking(true);
-                await ask({ action: 'ready', code, isReady: !isReady });
-                setIsAsking(false);
-              }}
+              onClick={toggleReady}
             >
               {isReady && <Check size={22} strokeWidth={3} aria-hidden="true" />}
               {isReady ? 'You’re ready' : 'Ready'}

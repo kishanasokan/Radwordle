@@ -1,5 +1,6 @@
 import { Crown } from 'lucide-react';
 import { friendName, pointsOf, pointsText, rightOf, type MatchState } from '@/lib/anatomy/match';
+import Skeleton from './pet/Skeleton';
 import styles from './anatomy.module.css';
 
 /** How high the highest column gets, and the least, so that nobody's column is missing. */
@@ -21,6 +22,9 @@ export default function VersusChart({ match, myName }: { match: MatchState; myNa
       <li className={styles.column} data-who={who}>
         <span className={styles.crown} data-won={isWinner || undefined}>
           {isWinner && <Crown size={34} strokeWidth={2.4} fill="currentColor" role="img" aria-label="Winner" />}
+        </span>
+        <span className={styles.columnPet}>
+          <Skeleton tone={who === 'me' ? 'red' : 'blue'} mood={isWinner ? 'wow' : match.is_over && points[at] < points[1 - at] ? 'sad' : 'calm'} act={isWinner ? 'party' : 'wave'} />
         </span>
         <b className={styles.columnPoints}>{pointsText(points[at])}</b>
         <span className={styles.columnBar} style={{ height: Math.max(LOWEST, (Math.max(points[at], 0) / most) * HIGHEST), backgroundSize: `100% ${step}px` }} aria-hidden="true" />

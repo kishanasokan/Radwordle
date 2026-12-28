@@ -24,6 +24,7 @@ Status (each step's pull request ticks its own box):
 - [ ] A17 Kishan’s feedback: arrow first, smooth highlight, Learn more, and sets
 - [ ] A18 More close answers, and yellow messages that say too broad, too narrow or nearby
 - [ ] A19 Review mode, a way there after a miss, and the live site’s code from `main`
+- [ ] A26 The skeleton beside the games, and a faster feel
 - [ ] A15 Load the approved marks (Kishan approves)
 - [ ] A16 Real devices, then open (Kishan merges)
 
@@ -204,8 +205,8 @@ The look is settled in the clickable mockups, and the build follows them.
 | Anatomy menu | Learn with a gold border, Streak and Blitz beside it, Play a friend below. Then body system, scan type and difficulty as separate filled rows |
 | Review | The pickers on top, then the scan on black with the names beside it, and the list of structures on the right. On phones the list is below, and the scan stays in view while it scrolls |
 | All structures | One white panel per body system on soft red, with a metallic badge banner, a bar to the next badge and the names |
-| Learn, Streak and Blitz | Scan in the middle, answer under it, scoreboard on top. On desktop, this session’s answers fill the left side. The right side shows badges in Learn and a bar to beat your best in Streak and Blitz. Both sides are white panels, with blocks that stack up, pale at the bottom and darker as they climb. Kishan approved these game screens on December 25 |
-| Play a friend | You on the left in red, your friend on the right in dark, score on top. On desktop, each point adds a block to that player’s white column, with the structure’s name |
+| Learn, Streak and Blitz | Scan in the middle, answer under it, scoreboard on top. On desktop, this session’s answers fill the left side. The right side shows badges in Learn and a height chart to beat your best in Streak and Blitz (The skeleton, below). Both sides are white panels, with blocks that stack up, pale at the bottom and darker as they climb. Kishan approved these game screens on December 25 |
+| Play a friend | You on the left in red, your friend on the right in dark, score on top. On desktop, each player has a skeleton on a height chart, and each point adds a book with the structure’s name under them. A dashed line shows how tall the other one is |
 | Spacing | 12 px between answers, 48 px buttons with a 4 px edge |
 
 Three things the build has to handle:
@@ -213,6 +214,15 @@ Three things the build has to handle:
 - **This is the site’s first light page.** Shared buttons, panels and popups have white text built in, so they need light versions. The daily and Featured Case must look exactly the same afterwards.
 - **Red already means wrong.** Right and wrong answers keep the site’s green and dark red, always with a check or a cross.
 - **The Mode button replaces the Featured Case button** in the header. Its notifications and reminders stay.
+
+### The skeleton
+
+A short skeleton who wants to be tall. Each right answer puts something under him, and a height chart shows what he is now taller than, from a fridge to the Eiffel Tower. A miss in Streak brings it all down.
+- After two books, every second thing is odd: first from his desk, then from the hospital, then anything at all. The others are books with the names of the player's answers.
+- The best is a red line on the wall, at the height of his head on that run.
+- He never helps with an answer.
+- In a match he speaks at the start and when the lead changes, and the friend's never speaks.
+- He is a picture. Everything that he shows is also there as text.
 
 ## 5. The library
 
@@ -410,6 +420,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A23 | Fluoro as its own scan type | Angiograms and contrast studies are under Fluoro in the games, Play a friend and Review, and no longer under X-ray | Low |
 | A24 | Fair questions on large structures | The edge of a marked large structure shows from the start, naming anything at the arrow’s tip gets another try, and Blitz never offers it as a wrong choice | Medium |
 | A25 | Friend matches after the first real games | Room code, Ready, names, a point off for wrong answers, Blitz of 1 to 3 minutes, and the end as two columns | High |
+| A26 | The skeleton, and a faster feel | He grows with every right answer, falls with a miss, never helps with an answer and rarely speaks in a match. Every press shows its result in the next frame, also while an effect plays | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

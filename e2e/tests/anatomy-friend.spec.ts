@@ -199,6 +199,9 @@ test('a room code, names, and a Blitz of 1.5 minutes', async ({ browser }) => {
   await main(friend).getByRole('button', { name: /^Play a friend/ }).click();
   const join = friend.getByRole('button', { name: 'Join' });
   await expect(join).toBeDisabled();
+  await friend.getByLabel('Got a room code?').fill('ab2');
+  await friend.getByLabel('Got a room code?').press('Enter');
+  await expect(friend.getByText('A room code has 6 letters and numbers.')).toBeVisible();
   await friend.getByLabel('Got a room code?').fill(code.toLowerCase());
   await join.click();
   await expect(friend).toHaveURL(new RegExp(`/a/${code}$`));
@@ -211,6 +214,9 @@ test('a room code, names, and a Blitz of 1.5 minutes', async ({ browser }) => {
   await expect(host.getByRole('list', { name: 'Players' })).toContainText(/Bo.*Not ready/);
   // Changed their mind, and then ready again
   await host.getByRole('button', { name: 'You’re ready' }).click();
+  // Three quick presses are three presses, and the last one counts
+  await host.evaluate(() => [1, 2].forEach(() => Array.from(document.querySelectorAll('button')).find((button) => /ready$/i.test(button.innerText))!.click()));
+  await expect(friend.getByRole('list', { name: 'Players' })).toContainText(/Ana.*Not ready/);
   await start(host, friend);
   await expect(timer(host)).toHaveText(/^1:[12]\d$/);
   await expect(host.getByRole('banner')).toContainText('Bo');
@@ -236,7 +242,8 @@ for (const [width, height] of [[320, 568], [390, 844], [390, 460], [768, 1024], 
     test.slow();
     const [host, friend] = [await openPlayer(browser, { width, height }), await openPlayer(browser, { width, height })];
     const fits = async (page: Page, axis: 'x' | 'both') => {
-      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+      // The skeletons never stand still, so theirs don't count
+      await page.evaluate(() => Promise.all(document.getAnimations().filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity).map((animation) => animation.finished.catch(() => {}))));
       const [x, y] = await main(page).evaluate((element) => [element.scrollWidth - element.clientWidth, element.scrollHeight - element.clientHeight]);
       expect(x).toBe(0);
       if (axis === 'both') expect(y).toBe(0);

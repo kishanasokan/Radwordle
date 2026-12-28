@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { TIER_NAMES, type AllProgress } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { highlightUrl, imageUrl } from '@/lib/anatomy/pictures';
+import { feetText, headHeight, tallerThan } from '@/lib/anatomy/pet';
 import { isRight, type Answered } from '@/lib/anatomy/session';
 import { BODY_SYSTEMS, SYSTEM_NAMES, systemOf } from '@/lib/anatomy/systems';
 import { inSentence, SHARE_ADDRESS, type End } from '@/lib/anatomy/wording';
@@ -12,6 +13,7 @@ import type { AnatomyHighlight, AnatomyMark } from '@/types/anatomy';
 import HighlightLayer from './HighlightLayer';
 import LearnMore from './LearnMore';
 import Medal from './Medal';
+import Skeleton from './pet/Skeleton';
 import SeeInReview from './SeeInReview';
 import Meter, { progressText } from './Meter';
 import styles from './anatomy.module.css';
@@ -45,6 +47,8 @@ function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
 interface GameDoneProps {
   library: Library;
   end: End;
+  /** Streak and Blitz: how high the skeleton got. */
+  tower?: { count: number; isBest: boolean };
   /** In place of the score, with a friend. */
   chart?: ReactNode;
   log: Answered[];
@@ -59,7 +63,7 @@ interface GameDoneProps {
 }
 
 /** The end of a game: the score, what it added to the badges, what was missed, and where the scans come from. */
-export default function GameDone({ library, end, chart, log, progress, note, onAgain, onMenu, onReview }: GameDoneProps) {
+export default function GameDone({ library, end, tower, chart, log, progress, note, onAgain, onMenu, onReview }: GameDoneProps) {
   const [isCopied, setIsCopied] = useState(false);
   const wrong = log.filter((answered) => !isRight(answered));
   const gains = BODY_SYSTEMS.map((system) => ({
@@ -82,10 +86,22 @@ ${SHARE_ADDRESS}`;
           <h1 className={`${styles.title} text-[30px]`}>{end.title}</h1>
           {chart}
           <p className={chart && !end.says ? 'sr-only' : ''}>
-            <span className={`${styles.title} ${chart ? 'hidden' : 'block'} text-[92px] !leading-[0.9]`}>{end.score}</span>
+            <span className={`${styles.title} ${chart ? 'hidden' : 'flex'} items-end justify-center gap-4 text-[92px] !leading-[0.9]`}>
+              {tower && (
+                <span className={styles.endPet}>
+                  <Skeleton mood={tower.isBest ? 'wow' : 'calm'} act={tower.isBest ? 'party' : 'wave'} />
+                </span>
+              )}
+              {end.score}
+            </span>
             <span className="text-[#75545a]" role="status">
               {end.says}
             </span>
+            {tower && tower.count > 0 && (
+              <span className={`${styles.title} block pt-2 text-[18px]`}>
+                {feetText(headHeight(tower.count))}. {tallerThan(tower.count)}.
+              </span>
+            )}
           </p>
 
           {gains.length > 0 && (
