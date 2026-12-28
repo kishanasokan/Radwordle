@@ -11,13 +11,15 @@ interface VersusBarProps {
   friend: string;
   hasLeft: boolean;
   isLow: boolean;
+  /** The last seconds, one beat for each. */
+  beat?: number;
   onLeave: () => void;
   /** The clock, in the middle. */
   children: ReactNode;
 }
 
 /** You against your friend: red grows over the dark side as you get ahead. */
-export default function VersusBar({ mine, theirs, friend, hasLeft, isLow, onLeave, children }: VersusBarProps) {
+export default function VersusBar({ mine, theirs, friend, hasLeft, isLow, beat, onLeave, children }: VersusBarProps) {
   const share = Math.max(25, Math.min(75, 50 + (mine - theirs) * 5));
   return (
     <header className={`${styles.bar} ${styles.versus}`}>
@@ -32,7 +34,7 @@ export default function VersusBar({ mine, theirs, friend, hasLeft, isLow, onLeav
             {pointsText(mine)}
           </b>
         </span>
-        <span className={`${styles.versusClock} ${isLow ? styles.lowClock : ''}`} role="timer">
+        <span key={beat} className={`${styles.versusClock} ${isLow ? styles.lowClock : ''} ${beat ? styles.beat : ''}`} role="timer">
           {children}
         </span>
         <span className={styles.player}>

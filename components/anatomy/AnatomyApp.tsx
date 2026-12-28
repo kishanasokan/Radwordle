@@ -8,7 +8,7 @@ import { firstScan, reviewOf, type ReviewStart } from '@/lib/anatomy/review';
 import { getProgress } from '@/lib/anatomy/badges';
 import { sendTotals } from '@/lib/anatomy/feedback';
 import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
-import type { Session } from '@/lib/anatomy/session';
+import { scoreOf, type Session } from '@/lib/anatomy/session';
 import { getBest, getCounts, getSettings } from '@/lib/anatomy/storage';
 import { startAnatomySync, syncAnatomy } from '@/lib/anatomy/sync';
 import { START_FILTERS } from '@/lib/anatomy/systems';
@@ -83,7 +83,7 @@ export default function AnatomyApp({ source: { base, path, takenOut, plain, isFr
   };
   const level = () => (getSettings().filters ?? START_FILTERS).level;
   const seeInReview = (mark: AnatomyMark) => setReview(reviewOf(library!, mark, level()));
-  const header = <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} />} />;
+  const header = <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} onAnatomyMenu={toMenu} />} />;
 
   return (
     <div ref={page} data-mode="anatomy" className={`${styles.page} actual-size`}>
@@ -110,6 +110,7 @@ export default function AnatomyApp({ source: { base, path, takenOut, plain, isFr
             <GameDone
               library={library}
               end={endOfGame(screen.session, getBest(screen.start.game, screen.start.filters))}
+              tower={screen.start.game === 'learn' ? undefined : { count: scoreOf(screen.session), isBest: scoreOf(screen.session) > 0 && scoreOf(screen.session) === getBest(screen.start.game, screen.start.filters) }}
               log={screen.session.log}
               progress={getProgress(library, getCounts())}
               onAgain={() => begin({ ...screen.start, first: undefined })}

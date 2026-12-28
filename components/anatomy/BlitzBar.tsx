@@ -3,6 +3,8 @@ import SoundToggle from './SoundToggle';
 import styles from './anatomy.module.css';
 
 const LOW = 10;
+/** Each of the last seconds is a beat. */
+const LAST = 5;
 
 interface BlitzBarProps {
   score: number;
@@ -21,7 +23,7 @@ export default function BlitzBar({ score, left, seconds, onStop }: BlitzBarProps
           <X size={26} strokeWidth={2.6} />
         </button>
         <span className={styles.score} role="timer">
-          <span className={left <= LOW ? styles.low : ''}>
+          <span key={left <= LAST ? left : undefined} className={`${left <= LOW ? styles.low : ''} ${left <= LAST && left > 0 ? styles.beat : ''}`}>
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
           </span>
         </span>

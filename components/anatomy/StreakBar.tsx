@@ -31,7 +31,7 @@ export default function StreakBar({ session, best, onStop }: { session: Session;
             <span key={i} data-on={i < on || undefined} data-next={i === on || undefined} />
           ))}
         </span>
-        <span className={styles.soloBest}>{score > best ? 'New best!' : `Best ${best}`}</span>
+        <span className={`${styles.soloBest} ${best > 0 && score === best + 1 ? styles.slam : ''}`}>{score > best ? 'New best!' : `Best ${best}`}</span>
         <SoundToggle />
       </div>
     </header>

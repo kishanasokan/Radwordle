@@ -1,23 +1,22 @@
+import type { Pet } from '@/hooks/useAnatomyPet';
+import HeightChart, { type Book } from './pet/HeightChart';
 import styles from './anatomy.module.css';
 
 interface VersusSideProps {
   who: 'me' | 'friend';
-  /** One for each point, with the structure's name when it is known. */
-  blocks: string[];
-  rows: number;
+  pet: Pet;
+  books: Book[];
+  /** The other player's points, as a line on this one's chart. */
+  otherPoints: number;
   /** What the friend is called. */
-  friend?: string;
+  friend: string;
   note: string;
 }
 
-/** One block for each point: the newest names, because a wrong answer takes one off the bottom. */
-export const blocksOf = (names: string[], points: number) => (points > 0 ? names.slice(-points) : []);
-
-/** A player's points as a column of blocks, on wide screens. The newest is on top. */
-export default function VersusSide({ who, blocks, rows, friend = 'Friend', note }: VersusSideProps) {
-  // Always one empty row above, until the column is full
-  const shown = blocks.slice(-rows);
-  const name = who === 'me' ? 'You' : friend;
+/** A player's skeleton on a pile of their points, on wide screens. */
+export default function VersusSide({ who, pet, books, otherPoints, friend, note }: VersusSideProps) {
+  const isMe = who === 'me';
+  const name = isMe ? 'You' : friend;
   return (
     <aside className={styles.side} aria-label={name}>
       <h2 className={styles.title}>
@@ -26,13 +25,7 @@ export default function VersusSide({ who, blocks, rows, friend = 'Friend', note 
         </span>
         <span className={styles.friendName}>{name}</span>
       </h2>
-      <div className={styles.rows} aria-hidden="true">
-        {Array.from({ length: rows }, (_, i) => rows - 1 - i).map((i) => (
-          <div key={blocks.length - shown.length + i} data-who={i < shown.length ? who : undefined} className={`${styles.block} ${i === shown.length - 1 ? styles.drop : ''}`}>
-            {shown[i]}
-          </div>
-        ))}
-      </div>
+      <HeightChart pet={pet} tone={isMe ? 'red' : 'blue'} books={books} rival={{ name: isMe ? friend : 'You', points: otherPoints }} />
       <p className={styles.sideNote}>{note}</p>
     </aside>
   );

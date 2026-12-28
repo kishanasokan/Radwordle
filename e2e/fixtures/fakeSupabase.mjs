@@ -303,6 +303,8 @@ export function createFakeSupabase() {
 
   // How a browser asks a proxy for an https address.
   server.on('connect', (req, socket) => {
+    // A browser may hang up first, and that must not stop the site
+    socket.on('error', () => {});
     violations.push(`request to https://${req.url}`);
     socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
   });

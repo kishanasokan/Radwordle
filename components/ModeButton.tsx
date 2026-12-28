@@ -22,6 +22,8 @@ interface ModeButtonProps {
   dot?: string;
   /** The daily's streak, under its name. */
   streak?: number;
+  /** Back to Learn Anatomy's menu, from its other screens. They share one page, so the link alone does nothing. */
+  onAnatomyMenu?: () => void;
 }
 
 interface RowProps extends LinkProps {
@@ -57,7 +59,7 @@ function Row({ icon, label, isBeta, about, dot, isCurrent, className, ...link }:
   );
 }
 
-export default function ModeButton({ current, featured, dot, streak = 0 }: ModeButtonProps) {
+export default function ModeButton({ current, featured, dot, streak = 0, onAnatomyMenu }: ModeButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const { play } = useSound();
@@ -131,7 +133,13 @@ export default function ModeButton({ current, featured, dot, streak = 0 }: ModeB
             <Row
               href="/anatomy"
               isCurrent={current === 'anatomy'}
-              onClick={() => setIsOpen(false)}
+              onClick={(event) => {
+                setIsOpen(false);
+                // A new tab still opens as a link
+                if (!onAnatomyMenu || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onAnatomyMenu();
+              }}
               className="bg-[#cf2439] text-white"
               icon={<AnatomyIcon name="card" size={26} />}
               label="Learn Anatomy"

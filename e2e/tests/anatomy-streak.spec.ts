@@ -17,6 +17,7 @@ test('a run ends at the first wrong answer, and the best is kept for these filte
   for (let i = 0; i < 3; i++) await answerRight(page);
   await expect(header(page)).toContainText('New best!');
   await expect(page.getByRole('complementary', { name: 'Beat your best' })).toContainText('New best!');
+  await expect(page.getByRole('complementary', { name: 'Beat your best' })).toContainText('Taller than a fridge');
 
   // Saved already, in case the page closes
   expect(await anatomyData(page, 'bests')).toEqual({ 'streak.all.any.0': 3 });
@@ -36,6 +37,31 @@ test('a run ends at the first wrong answer, and the best is kept for these filte
   await expect(page.getByRole('button', { name: 'Streak Keep it going Best 3' })).toBeVisible();
   await page.getByRole('button', { name: 'Hard', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Streak Keep it going Best 0' })).toBeVisible();
+});
+
+test('Enter goes on at once, but not when it is pressed twice by accident', async ({ page }) => {
+  await openAnatomy(page);
+  await startGame(page, 'Streak');
+  await box(page).fill('xqzw jjk');
+  await box(page).press('Enter');
+  await box(page).press('Enter');
+  await expect(page.getByText(/It’s the/)).toBeVisible();
+  await page.waitForTimeout(350);
+  await expect(page.getByText(/It’s the/)).toBeVisible();
+  await box(page).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Streak over' })).toBeVisible({ timeout: 700 });
+});
+
+test('Learn Anatomy in the Mode menu goes from the score back to the menu', async ({ page }) => {
+  await openAnatomy(page);
+  await startGame(page, 'Streak');
+  await answerRight(page);
+  await page.getByRole('button', { name: 'Stop and go back' }).click();
+  await expect(page.getByText('in a row. Best 1')).toBeVisible();
+  await page.getByRole('button', { name: /^Mode/ }).click();
+  await page.getByRole('link', { name: 'Learn Anatomy' }).click();
+  await expect(page.getByRole('heading', { name: /^Learn Anatomy/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Modes' })).toHaveCount(0);
 });
 
 for (const width of [360, 1366]) test(`yellow never ends a run, however often, at ${width}px`, async ({ page }) => {

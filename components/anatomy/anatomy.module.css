@@ -30,6 +30,14 @@
 .page button:disabled {
   cursor: default;
 }
+/* Every button gives under the finger. The ones with an edge go down onto it
+   instead, and the ones on a scan have to stay where they point */
+.page button:not(.button, .mode, .dot, .sideName) {
+  transition: translate 80ms;
+}
+.page button:active:not(:disabled, [aria-disabled='true'], .button, .mode, .dot, .sideName) {
+  translate: 0 2px;
+}
 .page :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -200,7 +208,7 @@
 .flame {
   display: flex;
   color: #fbbf24;
-  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transition: transform 0.38s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .segments {
   display: flex;
@@ -211,7 +219,6 @@
   height: 18px;
   border-radius: 6px;
   background: #8f1c2b;
-  transition: background 0.2s;
 }
 .segments > [data-on] {
   background: #fbbf24;
@@ -443,8 +450,28 @@
   gap: 12px;
   min-width: 0;
 }
+/* Where there is no room for the sides, the skeletons stand beside the question */
+.saysRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.buddy {
+  flex-shrink: 0;
+  width: 38px;
+}
+@container page (min-width: 1060px) {
+  .buddy {
+    display: none;
+  }
+}
+.endPet {
+  width: 84px;
+}
 .says {
   display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   justify-content: center;
   min-height: 52px;
@@ -739,42 +766,6 @@
   color: #fff;
 }
 
-/* Blocks up to one more than the best score, pale at the bottom and darker as they climb */
-.block {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  padding: 0 10px;
-  overflow: hidden;
-  border: 2px dashed #e3c3c7;
-  border-radius: 12px;
-  color: #8b5a61;
-  font: 700 18px/1.1 var(--font-baloo-2);
-}
-.block[data-shade] {
-  border: 0;
-  box-shadow: inset 0 -4px 0 rgb(140 80 0 / 25%);
-  color: #4a3500;
-}
-.block[data-shade='0'] { background: #fdf4cf; }
-.block[data-shade='1'] { background: #fbeab0; }
-.block[data-shade='2'] { background: #f9df8c; }
-.block[data-shade='3'] { background: #f8d566; }
-.block[data-shade='4'] { background: #fbca41; }
-.block[data-shade='5'] { background: #fbbf24; }
-.block[data-who] {
-  border: 0;
-  background: var(--red);
-  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 20%);
-  color: #fff;
-  text-align: center;
-}
-.block[data-who='friend'] {
-  background: var(--ink);
-  box-shadow: inset 0 -4px 0 rgb(255 255 255 / 16%);
-}
 .avatar {
   display: flex;
   align-items: center;
@@ -788,7 +779,17 @@
   font-size: 19px;
 }
 .avatar[data-who='friend'] {
-  background: var(--ink);
+  background: #234e92;
+}
+/* How tall the skeleton is now */
+.height {
+  color: var(--quiet);
+  font: 700 17px/1.2 var(--font-baloo-2);
+}
+.height b {
+  display: block;
+  color: var(--red);
+  font-size: 22px;
 }
 .sideNote {
   font: 700 17px/1.2 var(--font-baloo-2);
@@ -1080,6 +1081,10 @@
 .crown[data-won] {
   animation: drop 0.4s 1s both;
 }
+.columnPet {
+  width: 74px;
+  margin-bottom: 6px;
+}
 .columnPoints {
   font: 800 54px/1 var(--font-baloo-2);
   font-variant-numeric: tabular-nums;
@@ -1093,7 +1098,7 @@
   animation: grow 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) both;
 }
 .column[data-who='friend'] .columnBar {
-  background-color: var(--ink);
+  background-color: #234e92;
 }
 .columnName {
   width: 100%;
@@ -1680,10 +1685,42 @@
 
 /* ── Movement ── */
 .pop {
-  animation: pop 0.32s cubic-bezier(0.3, 1.4, 0.5, 1);
+  animation: pop 0.38s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .nudge {
-  animation: nudge 0.28s ease;
+  animation: nudge 0.3s ease-in-out;
+}
+/* Only for a new best and a new badge */
+.slam {
+  animation: slam 0.42s cubic-bezier(0.3, 1.6, 0.5, 1), nudge 0.32s 0.42s ease-in-out;
+}
+.beat {
+  animation: second 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* The last seconds, along the edge of the page */
+.alarm {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  box-shadow: inset 0 0 0 8px #b01c2f;
+  opacity: 0;
+  pointer-events: none;
+  animation: alarm 1s ease-out;
+}
+.scraps {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  pointer-events: none;
+}
+.scraps > i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: scrap 0.9s cubic-bezier(0.15, 0.7, 0.3, 1);
 }
 .drop {
   animation: drop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -1692,11 +1729,10 @@
   animation: big 0.25s ease-out;
 }
 @keyframes pop {
-  0% { transform: scale(0.95); }
-  55% { transform: scale(1.025); }
+  from { transform: scale(0.92); }
 }
 @keyframes nudge {
-  25% { transform: translateX(-7px); }
+  25% { transform: translateX(-6px); }
   50% { transform: translateX(6px); }
   75% { transform: translateX(-3px); }
 }
@@ -1708,6 +1744,20 @@
 }
 @keyframes drop {
   from { transform: translateY(-28px) scale(0.9); opacity: 0; }
+}
+@keyframes slam {
+  from { opacity: 0; scale: 1.18; }
+}
+@keyframes second {
+  25% { scale: 1.18; }
+}
+@keyframes alarm {
+  from { opacity: 0.8; }
+}
+@keyframes scrap {
+  0% { opacity: 0; transform: scale(0.4); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)); }
 }
 @keyframes big {
   from { opacity: 0; scale: 1.5; }
@@ -2110,7 +2160,17 @@
   .columnBar,
   .big,
   .low,
-  .segments > [data-next] {
+  .segments > [data-next],
+  .slam,
+  .beat,
+  .alarm,
+  .scraps > i {
     animation: none;
+  }
+  .page button {
+    transition: none;
+  }
+  .page button:active:not(.button, .mode, .dot, .sideName) {
+    translate: none;
   }
 }
