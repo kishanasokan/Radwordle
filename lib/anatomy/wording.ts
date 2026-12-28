@@ -11,7 +11,7 @@ export const HINTS: Record<Hint, string> = {
   kind: 'Too broad. Right type, but which one is it?',
   unfinished: 'Be more specific. Part of the name is missing.',
   part: 'Too narrow. Name the larger structure it belongs to.',
-  inside: 'Right spot, but name the whole structure.',
+  inside: 'Too narrow. Right spot, but name the whole structure.',
   general: 'Too narrow. Use the more general name.',
   cousin: 'Close. Right group, wrong one.',
   sibling: 'Close. Same structure, different part.',
