@@ -8,13 +8,13 @@ import { mapLimit } from './mapLimit';
 export const RECIPE = 1;
 
 export const MAX_STACK = 150;
-const STACK_EDGE = 768;
+export const STACK_EDGE = 768;
 // Players zoom into single images.
-const SINGLE_EDGE = 1600;
+export const SINGLE_EDGE = 1600;
 const THUMB_EDGE = 160;
 const FRAME_EDGE = 240;
 const MAX_FRAMES = 16;
-const WEBP = { quality: 80 };
+export const WEBP = { quality: 80 };
 const BLACK = { r: 0, g: 0, b: 0 };
 // JPG noise makes a black border slightly uneven.
 const BLACK_LEVEL = 16;
@@ -35,7 +35,7 @@ interface Size {
   height: number;
 }
 
-interface Box {
+export interface Box {
   left: number;
   top: number;
   /** Not included. */
@@ -43,7 +43,7 @@ interface Box {
   bottom: number;
 }
 
-interface Pixels extends Size {
+export interface Pixels extends Size {
   data: Buffer;
   channels: 1 | 2 | 3 | 4;
 }
@@ -64,7 +64,7 @@ function nearest(positions: number[], wanted: number): number {
 }
 
 /** One image, turned upright, in plain colours, with see-through parts black. */
-async function readPixels(file: string): Promise<Pixels> {
+export async function readPixels(file: string): Promise<Pixels> {
   try {
     const { data, info } = await sharp(file, { failOn: 'error' })
       .autoOrient()
@@ -79,7 +79,7 @@ async function readPixels(file: string): Promise<Pixels> {
 }
 
 /** The part of an image inside its black border. Null when all of it is black. */
-function findContent({ data, width, height, channels }: Pixels): Box | null {
+export function findContent({ data, width, height, channels }: Pixels): Box | null {
   const isBlack = (x: number, y: number) => {
     const at = (y * width + x) * channels;
     for (let i = 0; i < channels; i++) if (data[at + i] > BLACK_LEVEL) return false;
@@ -112,7 +112,7 @@ const centre = (image: Size, canvas: Size) => ({
   top: Math.floor((canvas.height - image.height) / 2),
 });
 
-const fromPixels = ({ data, width, height, channels }: Pixels): Sharp => sharp(data, { raw: { width, height, channels } });
+export const fromPixels = ({ data, width, height, channels }: Pixels): Sharp => sharp(data, { raw: { width, height, channels } });
 
 /**
  * Turns the images of one picture into what the site shows (plan §5.2): one crop for the whole series, so

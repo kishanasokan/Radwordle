@@ -38,9 +38,9 @@ function subscribe(onChange: () => void) {
 /**
  * The way from the daily pages to the Featured Case (FEATURED_PLAN.md §6.9, §6.10).
  *
- * - `action`: the header's button (TopBar), with a dot until this week's case is finished.
+ * - `link`: for the Mode button's list, and any other link that leads there.
+ * - `dot`: what the yellow dot on the Mode button says, until this week's case is finished.
  * - `cardLink`: the results card's link (TextLink), with the same dot.
- * - `link`: for any other link that leads there.
  * - `isLeaving`: a wipe to it has begun (useWipeLink).
  *
  * Without a case there is nowhere to go, so then there are no links.
@@ -65,7 +65,7 @@ export function useFeaturedLink(newestCase: NewestCase | null | undefined) {
   return {
     link,
     cardLink: { ...link, dot },
-    action: { ...link, variant: 'purple' as const, label: 'Featured Case', shortLabel: 'Featured', dot },
+    dot,
     isLeaving,
   };
 }
