@@ -82,7 +82,7 @@ export default function AnatomyApp({ source: { base, path, takenOut, isFriendOff
   };
   const level = () => (getSettings().filters ?? START_FILTERS).level;
   const seeInReview = (mark: AnatomyMark) => setReview(reviewOf(library!, mark, level()));
-  const header = <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} />} />;
+  const header = <HeaderBar left={<SoundButton />} right={<ModeButton current="anatomy" featured={featured.link} dot={featured.dot} onAnatomyMenu={toMenu} />} />;
 
   return (
     <div ref={page} data-mode="anatomy" className={`${styles.page} actual-size`}>

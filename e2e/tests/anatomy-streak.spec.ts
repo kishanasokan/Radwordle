@@ -38,6 +38,18 @@ test('a run ends at the first wrong answer, and the best is kept for these filte
   await expect(page.getByRole('button', { name: 'Streak Keep it going Best 0' })).toBeVisible();
 });
 
+test('Learn Anatomy in the Mode menu goes from the score back to the menu', async ({ page }) => {
+  await openAnatomy(page);
+  await startGame(page, 'Streak');
+  await answerRight(page);
+  await page.getByRole('button', { name: 'Stop and go back' }).click();
+  await expect(page.getByText('in a row. Best 1')).toBeVisible();
+  await page.getByRole('button', { name: /^Mode/ }).click();
+  await page.getByRole('link', { name: 'Learn Anatomy' }).click();
+  await expect(page.getByRole('heading', { name: /^Learn Anatomy/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Modes' })).toHaveCount(0);
+});
+
 for (const width of [360, 1366]) test(`yellow never ends a run, however often, at ${width}px`, async ({ page }) => {
   test.slow();
   await page.setViewportSize({ width, height: 768 });
