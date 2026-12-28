@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { askMatch, learn, type Known, type MatchTurn } from '@/lib/anatomy/friend';
+import { getSettings } from '@/lib/anatomy/storage';
 import { LONGER_SECONDS, type MatchProblem, type Picked } from '@/lib/anatomy/match';
 
 /** How often the page asks. Friends wait for each other before and after, so that can be slower. */
@@ -45,7 +46,7 @@ export function useAnatomyMatch(code: string, getPicks: () => { picks: Picked[];
 
   const nextTurn = useEffectEvent((): MatchTurn => {
     const state = latest.current?.state;
-    if (!state) return { action: 'join', code };
+    if (!state) return { action: 'join', code, name: getSettings().name ?? '' };
     if (state.game === 'battle' || state.starts_in === null || state.is_over || state.is_done[state.me - 1]) return { action: 'look', code };
     const { picks, isDone } = getPicks();
     return { action: isDone ? 'done' : 'score', code, picks };

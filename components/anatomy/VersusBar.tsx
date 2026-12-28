@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { pointsText } from '@/lib/anatomy/match';
 import SoundToggle from './SoundToggle';
 import styles from './anatomy.module.css';
 
 interface VersusBarProps {
   mine: number;
   theirs: number;
+  /** What the friend is called. */
+  friend: string;
   hasLeft: boolean;
   isLow: boolean;
   onLeave: () => void;
@@ -14,7 +17,7 @@ interface VersusBarProps {
 }
 
 /** You against your friend: red grows over the dark side as you get ahead. */
-export default function VersusBar({ mine, theirs, hasLeft, isLow, onLeave, children }: VersusBarProps) {
+export default function VersusBar({ mine, theirs, friend, hasLeft, isLow, onLeave, children }: VersusBarProps) {
   const share = Math.max(25, Math.min(75, 50 + (mine - theirs) * 5));
   return (
     <header className={`${styles.bar} ${styles.versus}`}>
@@ -26,7 +29,7 @@ export default function VersusBar({ mine, theirs, hasLeft, isLow, onLeave, child
         <span className={styles.player}>
           <span>You</span>
           <b key={mine} className={mine > 0 ? styles.pop : ''}>
-            {mine}
+            {pointsText(mine)}
           </b>
         </span>
         <span className={`${styles.versusClock} ${isLow ? styles.lowClock : ''}`} role="timer">
@@ -34,9 +37,11 @@ export default function VersusBar({ mine, theirs, hasLeft, isLow, onLeave, child
         </span>
         <span className={styles.player}>
           <b key={theirs} className={theirs > 0 ? styles.pop : ''}>
-            {theirs}
+            {pointsText(theirs)}
           </b>
-          <span role="status">{hasLeft ? 'Friend left' : 'Friend'}</span>
+          <span role="status" className={styles.friendName}>
+            {hasLeft ? `${friend} left` : friend}
+          </span>
         </span>
         <SoundToggle />
       </div>

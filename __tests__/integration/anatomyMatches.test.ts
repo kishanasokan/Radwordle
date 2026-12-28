@@ -13,7 +13,7 @@ const LIBRARY = '0123456789ab'
 
 interface State {
   status: string; code: string; me: number; players: number; friend_left: boolean; starts_in: number | null
-  winners: number[]; scores: number[]; is_over: boolean; is_longer: boolean; next: string | null
+  names: string[]; is_ready: boolean[]; winners: number[]; scores: number[]; misses: number[]; is_over: boolean; is_longer: boolean; next: string | null
 }
 let db: Awaited<ReturnType<typeof openAnatomyDatabase>>
 let now: number
@@ -29,17 +29,19 @@ beforeEach(async () => {
 })
 
 const literal = (values: string[]) => `{${values.join()}}`
-const create = (game = 'battle', { seconds = game === 'battle' ? 5 : 60, count = game === 'battle' ? 5 : 80, address = 'home', site = SITE, player = HOST, after = null as string | null } = {}) =>
-  db.call<State>('match_create', site, player, key(address), game, seconds, literal(Array.from({ length: count }, (_, i) => `mark-${i}`)), 'all.any.1', LIBRARY, after)
-const join = (code: string, player = FRIEND) => db.call<State>('match_join', SITE, code, player)
-const turn = (code: string, player: string, action: string | null = null, round: number | null = null, ms: number | null = null, score: number | null = null) =>
-  db.call<State>('match_turn', SITE, code, player, action, round, ms, round === null ? null : `mark-${round - 1}`, score)
+const create = (game = 'battle', { seconds = game === 'battle' ? 5 : 60, count = game === 'battle' ? 5 : 80, address = 'home', site = SITE, player = HOST, after = null as string | null, name = '' } = {}) =>
+  db.call<State>('match_create', site, player, key(address), game, seconds, literal(Array.from({ length: count }, (_, i) => `mark-${i}`)), 'all.any.1', LIBRARY, after, name)
+const join = (code: string, player = FRIEND, name = '') => db.call<State>('match_join', SITE, code, player, name)
+const turn = (code: string, player: string, action: string | null = null, round: number | null = null, ms: number | null = null, score: number | null = null, misses: number | null = null, name: string | null = null) =>
+  db.call<State>('match_turn', SITE, code, player, action, round, ms, round === null ? null : `mark-${round - 1}`, score, misses, name)
+const ready = (code: string, player: string, isReady = true) => turn(code, player, 'ready', null, null, isReady ? 1 : 0)
 
 /** A match whose first structure is on screen now. */
-async function begin(game = 'battle') {
-  const { code } = await create(game)
+async function begin(game = 'battle', seconds?: number) {
+  const { code } = await create(game, { seconds })
   await join(code)
-  await turn(code, HOST, 'start')
+  await ready(code, HOST)
+  await ready(code, FRIEND)
   await wait(4000)
   return { code, claim: (player: string, round: number, ms: number) => turn(code, player, 'claim', round, ms), look: () => turn(code, HOST) }
 }
@@ -56,14 +58,35 @@ describe('before the start', () => {
     expect(await turn(made.code, key('third'))).toEqual({ status: 'none' })
   })
 
-  it('only the host starts it, once the friend is there, and only once', async () => {
+  it('starts once both are ready and there, and only once', async () => {
     const { code } = await create()
-    expect((await turn(code, HOST, 'start')).starts_in).toBeNull()
+    expect(await ready(code, HOST)).toMatchObject({ is_ready: [true, false], starts_in: null })
     await join(code)
-    expect((await turn(code, FRIEND, 'start')).starts_in).toBeNull()
-    expect((await turn(code, HOST, 'start')).starts_in).toBe(4000)
+    expect((await turn(code, HOST)).starts_in).toBeNull()
+    await ready(code, HOST, false)
+    expect(await ready(code, FRIEND)).toMatchObject({ is_ready: [false, true], starts_in: null })
+    expect((await ready(code, HOST)).starts_in).toBe(4000)
     await wait(1000)
-    expect((await turn(code, HOST, 'start')).starts_in).toBe(3000)
+    expect(await ready(code, FRIEND, false)).toMatchObject({ is_ready: [true, true], starts_in: 3000 })
+  })
+
+  it('waits for someone who was ready and went away', async () => {
+    const { code } = await create()
+    await join(code)
+    await ready(code, FRIEND)
+    await wait(15_001)
+    expect(await ready(code, HOST)).toMatchObject({ friend_left: true, starts_in: null })
+    expect((await turn(code, FRIEND)).starts_in).toBe(4000)
+  })
+
+  it('has a name for each player, which can change', async () => {
+    const { code, names } = await create('battle', { name: 'Ana' })
+    expect(names).toEqual(['Ana'])
+    expect((await join(code, FRIEND, 'Bo')).names).toEqual(['Ana', 'Bo'])
+    expect((await turn(code, HOST, 'name', null, null, null, null, 'Zoë 🦴')).names).toEqual(['Zoë 🦴', 'Bo'])
+    expect((await turn(code, FRIEND, 'name', null, null, null, null, '')).names).toEqual(['Zoë 🦴', ''])
+    await expect(turn(code, FRIEND, 'name', null, null, null, null, 'x'.repeat(17))).rejects.toThrow('check')
+    await expect(turn(code, FRIEND, 'name')).rejects.toThrow('check')
   })
 
   it('a link works for a day, and then the match is erased', async () => {
@@ -89,17 +112,20 @@ describe('before the start', () => {
     expect(await create()).toEqual({ status: 'off' })
     expect(await join(waiting.code)).toEqual({ status: 'off' })
     expect(await join(on.code)).toMatchObject({ status: 'ok', me: 2 })
-    expect(await turn(on.code, HOST, 'start')).toMatchObject({ status: 'ok', starts_in: 4000 })
+    await ready(on.code, HOST)
+    expect(await ready(on.code, FRIEND)).toMatchObject({ status: 'ok', starts_in: 4000 })
     await db.query('update anatomy_library set friends_on = true')
     expect((await create()).status).toBe('ok')
   })
 
   it('needs the key of the site, and settings that exist', async () => {
     await expect(create('battle', { site: key('x') })).rejects.toThrow('Only the site')
-    await expect(db.call('match_join', null, 'ABCDEF', FRIEND)).rejects.toThrow('Only the site')
-    await expect(db.call('match_turn', key('x'), 'ABCDEF', FRIEND, null, null, null, null, null)).rejects.toThrow('Only the site')
+    await expect(db.call('match_join', null, 'ABCDEF', FRIEND, '')).rejects.toThrow('Only the site')
+    await expect(db.call('match_turn', key('x'), 'ABCDEF', FRIEND, null, null, null, null, null, null, null)).rejects.toThrow('Only the site')
     await expect(create('battle', { seconds: 60 })).rejects.toThrow('check')
     await expect(create('battle', { count: 7 })).rejects.toThrow('check')
+    await expect(create('blitz', { seconds: 100 })).rejects.toThrow('check')
+    await expect(create('blitz', { count: 181 })).rejects.toThrow('check')
     await expect(create('chess')).rejects.toThrow('check')
   })
 })
@@ -153,7 +179,7 @@ describe('who was first in a Battle', () => {
     await wait(1000)
     for (const ms of [0, 499, 1300, -5]) await match.claim(FRIEND, 1, ms)
     for (const round of [0, 2, 5]) await match.claim(FRIEND, round, 900)
-    await db.call('match_turn', SITE, match.code, FRIEND, 'claim', 1, 900, 'mark-3', null)
+    await db.call('match_turn', SITE, match.code, FRIEND, 'claim', 1, 900, 'mark-3', null, null, null)
     await wait(400)
     expect((await match.look()).winners).toEqual([])
   })
@@ -162,7 +188,8 @@ describe('who was first in a Battle', () => {
     const { code } = await create()
     await join(code)
     await turn(code, FRIEND, 'claim', 1, 600)
-    await turn(code, HOST, 'start')
+    await ready(code, HOST)
+    await ready(code, FRIEND)
     await wait(3000)
     await turn(code, FRIEND, 'claim', 1, 600)
     await wait(1000)
@@ -241,26 +268,62 @@ describe('time', () => {
   })
 })
 
+describe('wrong answers', () => {
+  const miss = (code: string, player: string, misses: number) => turn(code, player, 'miss', null, null, null, misses)
+
+  it('count for each player in a Battle, and once when the message comes twice', async () => {
+    const { code } = await begin()
+    await wait(1000)
+    expect((await miss(code, HOST, 1)).misses).toEqual([1, 0])
+    await miss(code, HOST, 1)
+    await miss(code, HOST, 2)
+    await miss(code, HOST, 1)
+    expect((await miss(code, FRIEND, 1)).misses).toEqual([2, 1])
+  })
+
+  it('also count when the structure was over a moment before, but not before the start or after the end', async () => {
+    const { code } = await create()
+    await join(code)
+    expect((await miss(code, HOST, 1)).misses).toEqual([0, 0])
+    const match = await begin()
+    await wait(6000)
+    expect(await miss(match.code, HOST, 1)).toMatchObject({ winners: [0], misses: [1, 0] })
+    await wait(60_000)
+    expect(await miss(match.code, HOST, 2)).toMatchObject({ is_over: true, misses: [1, 0] })
+  })
+})
+
 describe('Blitz', () => {
-  it('counts for each player, and is over when both are done', async () => {
+  const says = (code: string, player: string, action: string, right: number, wrong = 0) => turn(code, player, action, null, null, right, wrong)
+
+  it('counts right and wrong for each player, and is over when both are done', async () => {
     const { code } = await begin('blitz')
     await wait(30_000)
-    await turn(code, HOST, 'score', null, null, 12)
-    expect((await turn(code, FRIEND, 'score', null, null, 9)).scores).toEqual([12, 9])
+    await says(code, HOST, 'score', 12, 3)
+    expect(await says(code, FRIEND, 'score', 9)).toMatchObject({ scores: [12, 9], misses: [3, 0] })
     // A message that was late
-    expect((await turn(code, HOST, 'score', null, null, 5)).scores).toEqual([12, 9])
+    expect(await says(code, HOST, 'score', 11, 2)).toMatchObject({ scores: [12, 9], misses: [3, 0] })
     await wait(30_500)
-    expect(await turn(code, HOST, 'done', null, null, 20)).toMatchObject({ scores: [20, 9], is_over: false })
-    expect(await turn(code, FRIEND, 'done', null, null, 21)).toMatchObject({ scores: [20, 21], is_over: true })
-    expect((await turn(code, HOST, 'done', null, null, 60)).scores).toEqual([20, 21])
+    expect(await says(code, HOST, 'done', 20, 4)).toMatchObject({ scores: [20, 9], misses: [4, 0], is_over: false })
+    expect(await says(code, FRIEND, 'done', 21)).toMatchObject({ scores: [20, 21], is_over: true })
+    expect((await says(code, HOST, 'done', 60)).scores).toEqual([20, 21])
   })
 
   it('ends without the friend, and takes no score that nobody could reach', async () => {
     const { code } = await begin('blitz')
     await wait(3000)
-    expect((await turn(code, HOST, 'score', null, null, 70)).scores).toEqual([10, 0])
+    expect((await says(code, HOST, 'score', 70)).scores).toEqual([10, 0])
+    expect((await says(code, HOST, 'score', 70, 11)).misses).toEqual([0, 0]) // more than it has structures
     await wait(67_001)
     expect(await turn(code, HOST)).toMatchObject({ is_over: true, friend_left: true })
+  })
+
+  it.each([60, 90, 120, 180])('can take %i seconds', async (seconds) => {
+    const { code } = await begin('blitz', seconds)
+    await wait(seconds * 1000 + 5000)
+    expect(await says(code, HOST, 'score', 40, 2)).toMatchObject({ scores: [40, 0], misses: [2, 0], is_over: false })
+    await wait(5001)
+    expect((await turn(code, HOST)).is_over).toBe(true)
   })
 })
 

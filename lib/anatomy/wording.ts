@@ -1,5 +1,5 @@
 import type { Hint } from './judge';
-import { pointsOf, type MatchState } from './match';
+import { friendName, pointsOf, pointsText, type MatchState } from './match';
 import { isUsedUp, scoreOf, type Answered, type Session } from './session';
 
 /** The yellow messages (ANATOMY_PLAN.md §3): too broad, too narrow, nearby, or the right idea in the wrong words. */
@@ -64,12 +64,15 @@ export function endOfMatch(match: MatchState): End {
   const [mine, theirs] = match.me === 1 ? points : [points[1], points[0]];
   const isOver = match.is_over;
   return {
-    title: !isOver ? 'Time’s up!' : mine > theirs ? 'You won!' : mine < theirs ? 'Your friend won' : 'It’s a tie',
+    title: !isOver ? 'Time’s up!' : mine > theirs ? 'You won!' : mine < theirs ? `${friendName(match) === 'Friend' ? 'Your friend' : friendName(match)} won` : 'It’s a tie',
     score: mine,
-    says: isOver ? `Your friend got ${theirs}` : 'Waiting for your friend’s last answers',
+    says: isOver ? '' : 'Waiting for your friend’s last answers',
     shareName: `${MATCH_NAMES[match.game]} with a friend`,
-    shareScore: `${mine} to ${theirs}`,
+    shareScore: `${pointsText(mine)} to ${pointsText(theirs)}`,
   };
 }
 
 export const MATCH_NAMES = { battle: 'Battle', blitz: 'Blitz' };
+
+/** The time of a Blitz: "1 minute", "1.5 minutes". */
+export const minutesText = (seconds: number) => `${seconds / 60} minute${seconds === 60 ? '' : 's'}`;

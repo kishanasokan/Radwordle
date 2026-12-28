@@ -7,7 +7,7 @@ import { useAnatomyGame, type GameStart } from '@/hooks/useAnatomyGame';
 import { useSound } from '@/hooks/useSound';
 import { getProgress, TIER_NAMES } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
-import { comboOf, isRight as isRightAnswer, scoreOf, type Session } from '@/lib/anatomy/session';
+import { comboOf, isRight as isRightAnswer, scoreOf, versusScoreOf, type Session } from '@/lib/anatomy/session';
 import { stopsOf } from '@/lib/anatomy/sets';
 import { getSettings, saveSettings } from '@/lib/anatomy/storage';
 import { SYSTEM_NAMES } from '@/lib/anatomy/systems';
@@ -27,7 +27,7 @@ import ReportFlag from './ReportFlag';
 import SeeInReview from './SeeInReview';
 import StreakBar from './StreakBar';
 import VersusBar from './VersusBar';
-import VersusSide from './VersusSide';
+import VersusSide, { blocksOf } from './VersusSide';
 import type { AnatomyMark } from '@/types/anatomy';
 import styles from './anatomy.module.css';
 
@@ -48,8 +48,12 @@ interface AnatomyGameProps {
   /** Blitz with a friend. */
   versus?: {
     startsAt: number;
+    seconds: number;
     /** How many the friend has right. */
     theirs: number;
+    theirPoints: number;
+    /** What the friend is called. */
+    friend: string;
     hasLeft: boolean;
     onAnswer: (session: Session) => void;
   };
@@ -65,7 +69,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, onReview, i
   const [showHighlight, setShowHighlight] = useState(() => getSettings().showHighlight ?? false);
   const { play } = useSound();
   const isBlitz = game === 'blitz';
-  const clock = useAnatomyClock({ isOn: isBlitz, startsAt: versus?.startsAt, onStep: (step) => play(step === 2 ? 'hint' : 'tap'), onEnd: () => onEnd(session) });
+  const clock = useAnatomyClock({ isOn: isBlitz, startsAt: versus?.startsAt, seconds: versus?.seconds, onStep: (step) => play(step === 2 ? 'hint' : 'tap'), onEnd: () => onEnd(session) });
   const [picked, setPicked] = useState<string | null>(null);
   const viewer = useRef<ViewerHandle>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -155,7 +159,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, onReview, i
       {game === 'learn' && <LearnBar session={session} onEnd={stop} />}
       {game === 'streak' && <StreakBar session={session} best={best} onStop={stop} />}
       {versus && (
-        <VersusBar mine={scoreOf(session)} theirs={versus.theirs} hasLeft={versus.hasLeft} isLow={clock.left <= 10} onLeave={onQuit}>
+        <VersusBar mine={versusScoreOf(session)} theirs={versus.theirPoints} friend={versus.friend} hasLeft={versus.hasLeft} isLow={clock.left <= 10} onLeave={onQuit}>
           {Math.floor(clock.left / 60)}:{String(clock.left % 60).padStart(2, '0')}
         </VersusBar>
       )}
@@ -170,7 +174,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, onReview, i
       <main className={styles.main}>
         <div className={styles.game}>
           {versus ? (
-            <VersusSide who="me" blocks={log.filter(isRightAnswer).map((answered) => structureOf(library, answered.mark).name)} rows={BLITZ_ROWS} note={`${scoreOf(session)} right`} />
+            <VersusSide who="me" blocks={blocksOf(log.filter(isRightAnswer).map((answered) => structureOf(library, answered.mark).name), versusScoreOf(session))} rows={BLITZ_ROWS} note={`${scoreOf(session)} right, ${log.length - scoreOf(session)} wrong`} />
           ) : (
             <aside className={styles.side} aria-label={title}>
               <h2 className={styles.title}>{title}</h2>
@@ -277,7 +281,7 @@ export default function AnatomyGame({ library, start, onEnd, onQuit, onReview, i
               <BadgeList progress={getProgress(library, counts)} glow={isRight ? structureOf(library, mark) : undefined} />
             </aside>
           ) : versus ? (
-            <VersusSide who="friend" blocks={Array(versus.theirs).fill('')} rows={BLITZ_ROWS} note={`${versus.theirs} right`} />
+            <VersusSide who="friend" friend={versus.friend} blocks={blocksOf(Array(versus.theirs).fill(''), versus.theirPoints)} rows={BLITZ_ROWS} note={`${versus.theirs} right, ${versus.theirs - versus.theirPoints} wrong`} />
           ) : (
             <aside className={styles.side} aria-label="Beat your best">
               <h2 className={styles.title}>Beat your best</h2>

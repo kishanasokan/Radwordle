@@ -7,7 +7,7 @@ import { useSound } from '@/hooks/useSound';
 import { noteAnswer } from '@/lib/anatomy/feedback';
 import type { MatchTurn } from '@/lib/anatomy/friend';
 import { judgeAnswer, structureOf, type Library } from '@/lib/anatomy/library';
-import { LONGER_SECONDS, type MatchState } from '@/lib/anatomy/match';
+import { friendName, LONGER_SECONDS, pointsOf, rightOf, type MatchState } from '@/lib/anatomy/match';
 import { getPicture } from '@/lib/anatomy/pictures';
 import { showMark } from '@/lib/anatomy/questions';
 import type { Answered } from '@/lib/anatomy/session';
@@ -18,7 +18,7 @@ import AnatomyViewer, { type ViewerHandle } from './AnatomyViewer';
 import HighlightButton from './HighlightButton';
 import Question from './Question';
 import VersusBar from './VersusBar';
-import VersusSide from './VersusSide';
+import VersusSide, { blocksOf } from './VersusSide';
 import styles from './anatomy.module.css';
 
 /** The question on screen and the next two. */
@@ -62,10 +62,16 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
   const shown = isResult ? round - 1 : round;
   const mark = marks[shown];
   const { name } = structureOf(library, mark);
+  const friend = friendName(state);
+  const friendSays = friend === 'Friend' ? 'Your friend' : friend;
   const picture = getPicture(library.base, library.scans.get(mark.scan)!, mark);
 
   const [text, setText] = useState('');
-  const [hint, setHint] = useState<{ round: number; says: string; count: number } | null>(null);
+  const [hint, setHint] = useState<{ round: number; says: string; isWrong: boolean; count: number } | null>(null);
+  /** This player's wrong answers, also those that the server doesn't have yet. */
+  const [ownMisses, setOwnMisses] = useState(state.misses[me - 1]);
+  /** What was wrong for the structure that is on. The same again doesn't cost another point. */
+  const [tried, setTried] = useState<string[]>([]);
   /** The structure whose right answer the server has or is getting. */
   const [claimed, setClaimed] = useState<number | null>(null);
   const [log, setLog] = useState<Answered[]>([]);
@@ -82,6 +88,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
   if (textShown !== shown) {
     setTextShown(shown);
     setText('');
+    setTried([]);
   }
 
   const noteSeen = useEffectEvent(() => {
@@ -109,7 +116,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
     const isNamed = isMine || claimed === shown;
     play(isMine ? 'correct' : 'wrong');
     saveSettings({ shown: showMark(getSettings().shown ?? [], mark.id) });
-    setLog([...log, isNamed ? { mark, result: 'right' } : { mark, result: 'wrong', note: winner === 0 ? 'Time’s up' : 'Your friend got it' }]);
+    setLog([...log, isNamed ? { mark, result: 'right' } : { mark, result: 'wrong', note: winner === 0 ? 'Time’s up' : `${friendSays} got it` }]);
     // Someone who was cut short by a faster friend, or saw no picture, didn't get it wrong
     if (!isNamed && (winner !== 0 || seen.current?.round !== shown)) return;
     countAnswer(mark.structure, isNamed);
@@ -136,6 +143,15 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
     return () => clearTimeout(timer);
   }, [isPlaying, is_longer, startsAt, state.seconds]);
 
+  /** Whether the server got it, after a few tries. */
+  const send = async (turn: MatchTurn) => {
+    for (let i = 0; i < TRIES; i++) {
+      if (await ask(turn)) return true;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
+    return false;
+  };
+
   const enter = async () => {
     focusInput();
     if (!isPlaying || clock.left === 0 || claimed === round) return;
@@ -143,17 +159,20 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
     const { result, hint: reason, matched } = judgeAnswer(library, mark, text);
     if (result === 'empty') return;
     if (result !== 'right') {
-      play('close');
-      setHint({ round, says: result === 'close' ? HINTS[reason!] : `Not ${inSentence(matched ?? text.trim())}. Keep trying!`, count: (hint?.count ?? 0) + 1 });
+      const isWrong = result === 'wrong';
+      const said = matched ?? text.trim();
+      const isNew = isWrong && !tried.includes(said.toLowerCase());
+      play(isWrong ? 'wrong' : 'close');
+      setHint({ round, says: !isWrong ? HINTS[reason!] : `Not ${inSentence(said)}. ${isNew ? '−1 point. ' : ''}Keep trying!`, isWrong, count: (hint?.count ?? 0) + 1 });
       input.current?.select();
+      if (!isNew) return;
+      setTried([...tried, said.toLowerCase()]);
+      setOwnMisses(ownMisses + 1);
+      await send({ action: 'miss', code, mark: mark.id, typed: text, misses: ownMisses + 1 });
       return;
     }
     setClaimed(round);
-    for (let i = 0; i < TRIES; i++) {
-      if (await ask({ action: 'claim', code, round: round + 1, mark: mark.id, ms: Math.round(ms), typed: text })) return;
-      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-    }
-    setClaimed(null);
+    if (!(await send({ action: 'claim', code, round: round + 1, mark: mark.id, ms: Math.round(ms), typed: text }))) setClaimed(null);
   };
 
   const toggleHighlight = () => {
@@ -165,14 +184,17 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
   const isChecking = !isResult && claimed === round;
   const isHint = !isResult && !isChecking && hint?.round === round;
   const says = isResult
-    ? winner === me ? `You got it first! ${name}` : `${winner === 0 ? 'Time’s up' : 'Your friend got it'}: ${inSentence(name)}`
+    ? winner === me ? `You got it first! ${name}` : `${winner === 0 ? 'Time’s up' : `${friendSays} got it`}: ${inSentence(name)}`
     : isChecking ? 'Checking…' : isHint ? hint.says : null;
-  const look = isResult ? (winner === me ? 'right' : 'lost') : isChecking ? 'checking' : 'close';
+  const look = isResult ? (winner === me ? 'right' : 'lost') : isChecking ? 'checking' : hint?.isWrong ? 'wrong' : 'close';
 
   const goal = Math.floor(marks.length / 2) + 1;
   const wonBy = (player: number) => winners.flatMap((one, i) => (one === player ? [structureOf(library, marks[i]).name] : []));
   const [mine, theirs] = [wonBy(me), wonBy(3 - me)];
-  const toWin = (points: number) => (points >= goal ? 'Winner!' : `${goal - points} more to win`);
+  const misses: MatchState['misses'] = me === 1 ? [Math.max(ownMisses, state.misses[0]), state.misses[1]] : [state.misses[0], Math.max(ownMisses, state.misses[1])];
+  const points = pointsOf({ ...state, misses });
+  const [myPoints, theirPoints] = [points[me - 1], points[2 - me]];
+  const noteOf = (player: number) => `${rightOf(state)[player - 1]} right, ${misses[player - 1]} wrong`;
 
   return (
     <div
@@ -192,7 +214,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
         if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
       }}
     >
-      <VersusBar mine={mine.length} theirs={theirs.length} hasLeft={friend_left} isLow={isPlaying && clock.left <= 3} onLeave={onLeave}>
+      <VersusBar mine={myPoints} theirs={theirPoints} friend={friend} hasLeft={friend_left} isLow={isPlaying && clock.left <= 3} onLeave={onLeave}>
         {isResult || !clock.isRunning ? '–' : clock.left}
         <small>
           {shown + 1} of {marks.length}
@@ -209,9 +231,9 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
       )}
       <main className={styles.main}>
         <div className={styles.game}>
-          <VersusSide who="me" blocks={mine} rows={goal} note={toWin(mine.length)} />
+          <VersusSide who="me" blocks={blocksOf(mine, myPoints)} rows={goal} note={noteOf(me)} />
           <div className={styles.stage} data-game="battle">
-            <div className={styles.view} data-state={isResult ? look : isHint ? 'close' : undefined} onPointerUp={focusInput}>
+            <div className={styles.view} data-state={isResult || isHint ? look : undefined} onPointerUp={focusInput}>
               <AnatomyViewer key={shown} ref={viewer} picture={picture} showHighlight={showHighlight}>
                 <HighlightButton picture={picture} isOn={showHighlight} onToggle={toggleHighlight} />
                 {isResult && (
@@ -262,7 +284,7 @@ export default function BattleGame({ library, state, startsAt, marks, isOffline,
               </form>
             </section>
           </div>
-          <VersusSide who="friend" blocks={theirs} rows={goal} note={toWin(theirs.length)} />
+          <VersusSide who="friend" friend={friend} blocks={blocksOf(theirs, theirPoints)} rows={goal} note={noteOf(3 - me)} />
         </div>
       </main>
     </div>

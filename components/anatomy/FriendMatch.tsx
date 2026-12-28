@@ -5,10 +5,10 @@ import { useAnatomyMatch } from '@/hooks/useAnatomyMatch';
 import { getProgress } from '@/lib/anatomy/badges';
 import { makeMatch } from '@/lib/anatomy/friend';
 import type { Library } from '@/lib/anatomy/library';
-import { NO_VERSION, readFilters, type Picked } from '@/lib/anatomy/match';
+import { friendName, NO_VERSION, pointsOf, readFilters, type Picked } from '@/lib/anatomy/match';
 import { getPicture } from '@/lib/anatomy/pictures';
 import type { Answered, Session } from '@/lib/anatomy/session';
-import { getCounts, savePicks } from '@/lib/anatomy/storage';
+import { getCounts, getSettings, savePicks } from '@/lib/anatomy/storage';
 import { START_FILTERS } from '@/lib/anatomy/systems';
 import { endOfMatch } from '@/lib/anatomy/wording';
 import type { AnatomyMark } from '@/types/anatomy';
@@ -16,10 +16,11 @@ import AnatomyGame from './AnatomyGame';
 import BattleGame from './BattleGame';
 import FriendLobby from './FriendLobby';
 import GameDone from './GameDone';
+import VersusChart from './VersusChart';
 import styles from './anatomy.module.css';
 
 const PROBLEMS = {
-  none: 'This link doesn’t work anymore. A link lasts 24 hours.',
+  none: 'There’s no match with this code or link. They work for 24 hours.',
   full: 'Two others are already playing this match.',
   off: 'Playing a friend is turned off for now. The other games still work.',
   old: 'This page is from before an update. Load it again to play.',
@@ -118,9 +119,10 @@ export default function FriendMatch({ library, code, header, onPlayed, onMatch, 
         <GameDone
           library={library}
           end={endOfMatch(state)}
+          chart={<VersusChart match={state} myName={getSettings().name ?? ''} />}
           log={log ?? []}
           progress={getProgress(library, getCounts())}
-          note={note ?? (state.next ? 'Your friend wants to play again' : null)}
+          note={note ?? (state.next ? `${friendName(state) === 'Friend' ? 'Your friend' : friendName(state)} wants to play again` : null)}
           onAgain={again}
           onMenu={onMenu}
           onReview={onReview}
@@ -133,7 +135,7 @@ export default function FriendMatch({ library, code, header, onPlayed, onMatch, 
     return (
       <>
         {header}
-        <FriendLobby match={state} isOffline={isOffline} onStart={() => ask({ action: 'start', code })} onBack={onMenu} />
+        <FriendLobby match={state} isOffline={isOffline} ask={ask} onBack={onMenu} />
       </>
     );
   }
@@ -147,7 +149,10 @@ export default function FriendMatch({ library, code, header, onPlayed, onMatch, 
       start={{ game: 'blitz', filters: START_FILTERS, match: { code, marks: marks! } }}
       versus={{
         startsAt: known.startsAt,
+        seconds: state.seconds,
         theirs: state.scores[2 - state.me],
+        theirPoints: pointsOf(state)[2 - state.me],
+        friend: friendName(state),
         hasLeft: state.friend_left,
         onAnswer: (session) => {
           answers.current.picks = picksOf(session);
