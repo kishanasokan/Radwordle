@@ -7,6 +7,8 @@ import Panel from '@/components/ui/Panel';
 import StatRow from '@/components/ui/StatRow';
 import { useSyncFailed } from '@/hooks/useConnection';
 import { useDisplayProgress } from '@/hooks/useDisplayStatistics';
+import { getCounts } from '@/lib/anatomy/storage';
+import { syncAnatomy } from '@/lib/anatomy/sync';
 import { syncAgain, syncNow } from '@/lib/sync/client';
 import type { SyncAccount, SyncDevice } from '@/lib/sync/saved';
 import type { Connection } from '@/lib/sync/state';
@@ -61,9 +63,11 @@ export default function Connected({ connection, onAction }: ConnectedProps) {
   const { daily, archive, featured } = useDisplayProgress();
   const { accounts, devices } = connection.saved;
   const [now, setNow] = useState(() => Date.now());
+  const rightInAnatomy = Object.values(getCounts()).reduce((sum, [, right]) => sum + right, 0);
 
   useEffect(() => {
     void syncNow();
+    void syncAnatomy();
     const timer = setInterval(() => setNow(Date.now()), CLOCK_MS);
     return () => clearInterval(timer);
   }, []);
@@ -83,6 +87,11 @@ export default function Connected({ connection, onAction }: ConnectedProps) {
           ]}
         />
         <OtherGames archive={archive} featured={featured} />
+        {rightInAnatomy > 0 && (
+          <p className="text-center text-[15px] leading-[1.4] text-muted">
+            Learn Anatomy: {rightInAnatomy.toLocaleString('en-US')} right {rightInAnatomy === 1 ? 'answer' : 'answers'}
+          </p>
+        )}
       </Panel>
 
       <Section title={accounts.length > 1 ? 'Your Google accounts' : 'Your Google account'}>
