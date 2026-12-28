@@ -21,13 +21,6 @@ interface DailyStackViewerProps {
   imageBase?: string;
 }
 
-/** One word for what the button goes back to. */
-function getResetLabel({ marks }: DailyStack, areMarksShown: boolean) {
-  if (!areMarksShown) return 'Start';
-  if (marks.every(({ type }) => type === 'circle')) return marks.length > 1 ? 'Circles' : 'Circle';
-  return marks.length > 1 ? 'Arrows' : 'Arrow';
-}
-
 /**
  * The daily's picture when it is a scan to scroll through. It opens on the image with the finding,
  * and a button returns there. When the marks appear, after the first guess, it goes back by itself so
@@ -48,7 +41,6 @@ export default function DailyStackViewer({ stack, ring, showMarks, isFullScreen,
     slice,
     onSliceChange: setSlice,
     resetSlice: stack.start,
-    resetLabel: getResetLabel(stack, areMarksShown),
     imageBase,
     overlay: areMarksShown && slice === stack.start && <StackMarks stack={stack} />,
   };

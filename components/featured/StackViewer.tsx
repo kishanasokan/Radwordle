@@ -39,14 +39,12 @@ interface StackViewerProps extends ViewerProps {
   onSliceChange: (slice: number) => void;
   /** Adds a button that returns to this image, counted from 0. It shows while another one is on screen. */
   resetSlice?: number;
-  /** What that button says. */
-  resetLabel?: string;
   /** Drawn on the picture, and zoomed with it. */
   overlay?: ReactNode;
 }
 
 /** A stack of images that scrolls like the viewer at a reading station. */
-export default function StackViewer({ series, slice, onSliceChange, resetSlice, resetLabel, overlay, imageBase, onExpand, ...frame }: StackViewerProps) {
+export default function StackViewer({ series, slice, onSliceChange, resetSlice, overlay, imageBase, onExpand, ...frame }: StackViewerProps) {
   const { label, storage_prefix: prefix, slice_count: count, width, height } = series;
   const loader = useMemo(
     () => getSliceLoader(Array.from({ length: count }, (_, i) => sliceUrl(prefix, i, imageBase))),
@@ -152,7 +150,7 @@ export default function StackViewer({ series, slice, onSliceChange, resetSlice, 
           className="absolute left-2 top-2 flex min-h-11 cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border-2 border-line bg-panel/90 px-3 text-[13px] font-semibold hover:bg-hover"
         >
           <RotateCcw size={15} aria-hidden="true" />
-          {resetLabel}
+          Reset
         </button>
       )}
       {loader.failed && (

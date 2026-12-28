@@ -8,7 +8,7 @@ const WITHOUT_MARKS = '/archive/25';
 
 const scan = (page: Page) => page.getByRole('img', { name: /^Scan, image/ }).last();
 const marks = (page: Page) => page.getByTestId('stack-marks');
-const back = (page: Page, name = 'Start') => page.getByRole('button', { name, exact: true }).last();
+const back = (page: Page) => page.getByRole('button', { name: 'Reset', exact: true }).last();
 
 async function expectImage(page: Page, number: number) {
   await expect(scan(page)).toHaveAccessibleName(`Scan, image ${number} of 24. Use arrow keys to change slice.`);
@@ -54,7 +54,7 @@ for (const { name, size } of [
       await scan(page).press('ArrowDown');
       await expectImage(page, 16);
       await expect(marks(page)).toHaveCount(0);
-      await back(page, 'Arrows').click();
+      await back(page).click();
       await expect(marks(page)).toHaveCount(1);
     });
 
