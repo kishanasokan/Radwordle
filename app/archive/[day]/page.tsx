@@ -3,8 +3,8 @@ import { redirect } from 'next/navigation';
 // Cache archive pages for 1 hour - puzzle data doesn't change for past days
 export const revalidate = 3600;
 
-import { getPuzzleForDay, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
-import { getNewestCase } from '@/lib/featured';
+import { getPuzzleForDay, getDailyStack, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
+import { getImageBase, getNewestCase } from '@/lib/featured';
 import { getDayNumber } from '@/lib/gameLogic';
 import GamePage from '@/components/GamePage';
 
@@ -34,13 +34,14 @@ export default async function ArchiveDayPage({ params }: ArchiveDayPageProps) {
 
   let puzzle;
   let hints;
+  let stack;
   let conditions;
   let error: Error | null = null;
 
   try {
     puzzle = await getPuzzleForDay(dayNumber);
     hints = getHintsFromPuzzle(puzzle);
-    conditions = await getAllConditions();
+    [conditions, stack] = await Promise.all([getAllConditions(), getDailyStack(puzzle.puzzle_number)]);
   } catch (err) {
     error = err instanceof Error ? err : new Error('Unknown error occurred');
   }
@@ -70,6 +71,8 @@ export default async function ArchiveDayPage({ params }: ArchiveDayPageProps) {
       dayNumber={dayNumber}
       isArchive={true}
       newestCase={await getNewestCase()}
+      stack={stack}
+      imageBase={getImageBase()}
     />
   );
 }

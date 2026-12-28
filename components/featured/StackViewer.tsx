@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { FeaturedSeries } from '@/types/featured';
 import Button from '@/components/ui/Button';
 import { sliceUrl } from '@/lib/featuredImages';
@@ -33,14 +33,18 @@ function subscribeToWidth(listener: () => void) {
 }
 
 interface StackViewerProps extends ViewerProps {
-  series: FeaturedSeries;
+  series: Pick<FeaturedSeries, 'label' | 'storage_prefix' | 'slice_count' | 'width' | 'height'>;
   /** The image on screen, counted from 0. The page keeps it, so it can remember one per picture. */
   slice: number;
   onSliceChange: (slice: number) => void;
+  /** Adds a button that returns to this image, counted from 0. It shows while another one is on screen. */
+  resetSlice?: number;
+  /** Drawn on the picture, and zoomed with it. */
+  overlay?: ReactNode;
 }
 
 /** A stack of images that scrolls like the viewer at a reading station. */
-export default function StackViewer({ series, slice, onSliceChange, imageBase, onExpand, ...frame }: StackViewerProps) {
+export default function StackViewer({ series, slice, onSliceChange, resetSlice, overlay, imageBase, onExpand, ...frame }: StackViewerProps) {
   const { label, storage_prefix: prefix, slice_count: count, width, height } = series;
   const loader = useMemo(
     () => getSliceLoader(Array.from({ length: count }, (_, i) => sliceUrl(prefix, i, imageBase))),
@@ -138,6 +142,17 @@ export default function StackViewer({ series, slice, onSliceChange, imageBase, o
           </ViewerButton>
         </>
       )}
+      {resetSlice !== undefined && slice !== resetSlice && (
+        <button
+          type="button"
+          onClick={() => jump(resetSlice)}
+          className="absolute left-2 top-2 flex min-h-11 cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border-2 border-line bg-panel/90 px-3 text-[13px] font-semibold hover:bg-hover"
+        >
+          <RotateCcw size={15} aria-hidden="true" />
+          Reset
+          <span className="sr-only"> to the first image shown</span>
+        </button>
+      )}
       {loader.failed && (
         <div role="alert" className="absolute inset-x-0 top-12 mx-auto flex w-fit items-center gap-3 rounded-xl border-2 border-line bg-panel px-4 py-2 text-[14px]">
           Some images didn’t load
@@ -148,7 +163,7 @@ export default function StackViewer({ series, slice, onSliceChange, imageBase, o
       )}
       {loader.loaded < count && !loader.failed && (
         <div role="progressbar" aria-label="Loading images" aria-valuemin={0} aria-valuemax={count} aria-valuenow={loader.loaded} className="absolute inset-x-0 bottom-0 h-[3px] pointer-events-none">
-          <div className="h-full origin-left bg-[#c4a6f5]" style={{ transform: `scaleX(${loader.loaded / count})` }} />
+          <div className="h-full origin-left bg-[var(--viewer-accent,#c4a6f5)]" style={{ transform: `scaleX(${loader.loaded / count})` }} />
         </div>
       )}
     </>
@@ -158,7 +173,7 @@ export default function StackViewer({ series, slice, onSliceChange, imageBase, o
     <ViewerFrame
       {...frame}
       label={label}
-      description={`${label}, image ${slice + 1} of ${count}. Use arrow keys to change slice.`}
+      description={`${label || 'Scan'}, image ${slice + 1} of ${count}. Use arrow keys to change slice.`}
       picture={series}
       count={count}
       onMove={move}
@@ -173,6 +188,7 @@ export default function StackViewer({ series, slice, onSliceChange, imageBase, o
       controls={controls}
     >
       <canvas ref={canvas} width={width} height={height} className="h-full w-full object-contain" />
+      {overlay}
     </ViewerFrame>
   );
 }

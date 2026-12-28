@@ -1,5 +1,5 @@
-import { getTodaysPuzzle, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
-import { getCaseIntro, getNewestCase } from '@/lib/featured';
+import { getTodaysPuzzle, getDailyStack, getHintsFromPuzzle, getAllConditions } from '@/lib/supabase';
+import { getCaseIntro, getImageBase, getNewestCase } from '@/lib/featured';
 import { getDayNumber } from '@/lib/gameLogic';
 import GamePage from '@/components/GamePage';
 
@@ -10,6 +10,7 @@ export default async function Home() {
   let dayNumber: number;
   let puzzle;
   let hints;
+  let stack;
   let conditions;
   let error: Error | null = null;
 
@@ -17,7 +18,7 @@ export default async function Home() {
     dayNumber = getDayNumber();
     puzzle = await getTodaysPuzzle();
     hints = getHintsFromPuzzle(puzzle);
-    conditions = await getAllConditions();
+    [conditions, stack] = await Promise.all([getAllConditions(), getDailyStack(puzzle.puzzle_number)]);
   } catch (err) {
     error = err instanceof Error ? err : new Error('Unknown error occurred');
   }
@@ -59,6 +60,8 @@ export default async function Home() {
       isArchive={false}
       newestCase={newestCase}
       caseIntro={caseIntro}
+      stack={stack}
+      imageBase={getImageBase()}
     />
   );
 }
