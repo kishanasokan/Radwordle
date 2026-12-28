@@ -58,6 +58,8 @@ const AGAIN_AFTER = 10;
 export const isTyped = ({ game }: Session) => TYPED.includes(game);
 export const isRight = ({ result }: Answered) => result !== 'wrong';
 export const scoreOf = ({ log }: Session) => log.filter(isRight).length;
+/** With a friend, each wrong answer takes a point away. */
+export const versusScoreOf = (session: Session) => scoreOf(session) - (session.log.length - scoreOf(session));
 
 /** Right answers since the last wrong one. */
 export const comboOf = ({ log }: Session) => log.length - 1 - log.findLastIndex((answered) => !isRight(answered));

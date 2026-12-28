@@ -127,7 +127,7 @@ A player sees a scan with an arrow at one structure and names it. On a CT or MRI
 | Wrong answer | Red, shows the answer, Enter goes on | Ends the run | Shows the answer, moves on | Keep trying |
 | On top | One square per structure: green right, red wrong, yellow if it was close first and then right | Flame, run and best | Clock and score | You against your friend |
 
-Blitz can also be played with a friend: the same structures, and the most right in 60 seconds wins.
+Blitz can also be played with a friend: the same structures, and the most points wins. The host picks 1, 1.5, 2 or 3 minutes.
 
 **Sets.** All structures lists small sets first, such as Shoulder, and single names behind “Single structures”. A set starts Learn on the scan that has the most of its structures and scrolls from one to the next, so a player sees how they lie next to each other. Dots on the scroll bar show where they are. Other scans follow only for structures the first one lacks. A missed one comes back once before the scan changes, and the set ends after its last structure. A set shows only when a scan has at least three of its structures under the filters. It can cross body systems.
 
@@ -323,11 +323,11 @@ The Featured Case rules apply again: test on a local copy, confirm a fresh backu
 
 It works with a link and needs no account. The site has nothing live today, so this is the largest new part and is built last.
 
-1. The host picks Battle or Blitz, the body system, the scan type and the difficulty. For Battle they also pick 5, 10, 15 or 20 structures and 5, 7 or 10 seconds for each. Then they send the link.
-2. The friend opens it. Only two players fit in a match, shown as You and Friend. There are no typed names, so there is nothing to moderate.
+1. The host picks Battle or Blitz, the body system, the scan type and the difficulty. For Battle they also pick 5, 10, 15 or 20 structures and 5, 7 or 10 seconds for each. For Blitz they pick 1, 1.5, 2 or 3 minutes. Then they send the link or the room code.
+2. The friend opens the link, or types the code under Play a friend. Only two players fit in a match. Each can add a name of up to 16 characters, which only the other player sees, and which is erased with the match. When both press Ready, it starts.
 3. Both devices load the pictures before the start, so a slow connection doesn’t cost anyone a structure.
-4. **Battle:** both see the same structure at the same moment. The first to type it gets the point, both see who got it, and the next one starts 2 seconds later. Wrong and close answers cost nothing.
-5. **Blitz:** both get the same structures with the same choices. The most right after 60 seconds wins.
+4. **Battle:** both see the same structure at the same moment. The first to type it gets the point, both see who got it, and the next one starts 2 seconds later. Each wrong answer takes a point away, also below 0. The same wrong answer twice costs one point, and a close, too broad or too narrow one costs nothing.
+5. **Blitz:** both get the same structures with the same choices. Each right answer gives a point and each wrong one takes one away. The most points when the time is up wins.
 
 ### Who was really first
 
@@ -355,6 +355,8 @@ The player’s own screen says “Checking” until the server confirms the poin
 
 ### How the screens work
 
+- The end shows both players’ points as two columns that grow side by side, with how many were right and wrong below, and a crown for the winner.
+- It starts only when both are ready and both are there, so someone who was ready and went to another app doesn’t miss the start.
 - The host picks everything first and then gets the link, because a match can't change once it is made. The address of the page becomes the link, so loading the page again comes back to the match.
 - A match keeps its filters, so the friend sees what they will play. **Play again** puts both in the same new match, whoever presses it first.
 - A phone opens its keyboard only after a tap, so the countdown asks for one.
@@ -407,6 +409,7 @@ The library steps need no site code and run in parallel. Until the final highlig
 | A22 | Normal and Hard instead of three levels | Locked structures show up nowhere, and Kishan has approved which ones are Hard | High |
 | A23 | Fluoro as its own scan type | Angiograms and contrast studies are under Fluoro in the games, Play a friend and Review, and no longer under X-ray | Low |
 | A24 | Fair questions on large structures | The edge of a marked large structure shows from the start, naming anything at the arrow’s tip gets another try, and Blitz never offers it as a wrong choice | Medium |
+| A25 | Friend matches after the first real games | Room code, Ready, names, a point off for wrong answers, Blitz of 1 to 3 minutes, and the end as two columns | High |
 | A15 | Load the approved marks | Kishan approves the live upload, and the old tables are unchanged | Extra high |
 | A16 | Test on real devices, then open | Kishan has played it on their phone and merges it | Extra high |
 

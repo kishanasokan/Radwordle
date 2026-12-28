@@ -49,9 +49,10 @@ const ask = async (body: MatchRequest) => {
 }
 /** Both are in, and the first structure is on. */
 async function begin(game: 'battle' | 'blitz') {
-  const { code } = await ask({ action: 'create', player: HOST, game, seconds: game === 'battle' ? 10 : 60, marks: MARKS.map(({ id }) => id), filters: 'all.any.1' })
-  await ask({ action: 'join', player: FRIEND, code })
-  await ask({ action: 'start', player: HOST, code })
+  const { code } = await ask({ action: 'create', player: HOST, game, seconds: game === 'battle' ? 10 : 60, marks: MARKS.map(({ id }) => id), filters: 'all.any.1', name: 'Ana' })
+  await ask({ action: 'join', player: FRIEND, code, name: ' Bo\u202e \n x' })
+  await ask({ action: 'ready', player: HOST, code, isReady: true })
+  await ask({ action: 'ready', player: FRIEND, code, isReady: true })
   await db.setNow(Date.now() + 6000)
   return code
 }
@@ -77,6 +78,19 @@ describe('a friend match', () => {
     expect((await ask({ action: 'look', player: HOST, code })).winners).toEqual([])
   })
 
+  it('takes names, cleaned up', async () => {
+    const code = await begin('battle')
+    expect((await ask({ action: 'look', player: HOST, code })).names).toEqual(['Ana', 'Bo x'])
+    expect((await ask({ action: 'name', player: HOST, code, name: 'A very long name for a player' })).names[0]).toBe('A very long name')
+  })
+
+  it('counts a wrong answer in a Battle, but not a close or a right one', async () => {
+    const code = await begin('battle')
+    const miss = { action: 'miss', player: HOST, code, mark: MARKS[0].id, typed: 'xqzw', misses: 1 }
+    expect((await send(miss)).body.misses).toEqual([1, 0])
+    for (const change of [{ typed: nameOf(MARKS[0].structure) }, { typed: '' }, { mark: 'unknown' }, { misses: 'many' }]) expect((await send({ ...miss, ...change })).status).toBe(400)
+  })
+
   it('checks a match that is on with the library it began with', async () => {
     const code = await begin('battle')
     // Since then the site has a library without this structure's name
@@ -94,7 +108,7 @@ describe('a friend match', () => {
     const code = await begin('blitz')
     const right = MARKS.slice(0, 3).map(({ id, structure }) => [id, structure] as [string, string])
     const picks = [...right, right[0], [MARKS[3].id, MARKS[0].structure], ['unknown', 'x']] as [string, string][]
-    expect((await ask({ action: 'score', player: HOST, code, picks })).scores).toEqual([3, 0])
+    expect(await ask({ action: 'score', player: HOST, code, picks })).toMatchObject({ scores: [3, 0], misses: [1, 0] })
   })
 
   it('refuses other sites, strangers and anything else', async () => {

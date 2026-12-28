@@ -27,24 +27,28 @@ const structureAt = (page: Page, round: number) => {
   return inventedLibrary.structures.find(({ id }) => id === structure)!;
 };
 
+const readyButton = (page: Page) => page.getByRole('button', { name: 'Ready', exact: true });
+
 /** The host sets up a match, and the friend opens the link. Returns its path. */
 async function meet(host: Page, friend: Page, game: 'Battle' | 'Blitz', picks: string[] = []) {
   await openAnatomy(host);
   await main(host).getByRole('button', { name: /^Play a friend/ }).click();
   await main(host).getByRole('button', { name: new RegExp(`^${game}`) }).click();
   for (const name of picks) await main(host).getByRole('group', { name: 'Structures' }).getByRole('button', { name, exact: true }).click();
-  await main(host).getByRole('button', { name: 'Get a link' }).click();
+  await main(host).getByRole('button', { name: 'Create a room' }).click();
   await expect(host).toHaveURL(/\/a\/[2-9A-Z]{6}$/);
-  await expect(host.getByRole('button', { name: 'Start' })).toBeDisabled();
+  await expect(readyButton(host)).toBeVisible();
   const path = new URL(host.url()).pathname;
   await expect(main(host)).toContainText(path);
   await friend.goto(path);
-  await expect(friend.getByText('Your friend starts the match.')).toBeVisible();
+  await expect(readyButton(friend)).toBeVisible();
   return path;
 }
 
 async function start(host: Page, friend: Page) {
-  await host.getByRole('button', { name: 'Start' }).click();
+  await readyButton(host).click();
+  await expect(host.getByRole('button', { name: 'You’re ready' })).toBeVisible();
+  await readyButton(friend).click();
   await Promise.all([host, friend].map(async (page) => {
     const countdown = page.locator('[class*="countdown"]');
     await expect(countdown).toContainText(/Ready|Set|Go!/);
@@ -65,7 +69,11 @@ test('a Battle: the first to name it scores, on both screens', async ({ browser 
   const first = structureAt(host, 0);
   await box(host).fill('xqzw jjk');
   await box(host).press('Enter');
-  await expect(host.getByText(/Keep trying!/)).toBeVisible();
+  await expect(host.getByText(/−1 point\. Keep trying!/)).toBeVisible();
+  await expect(host.getByRole('banner')).toContainText('You−1');
+  // The same again doesn't cost more
+  await box(host).press('Enter');
+  await expect(host.getByText(/Keep trying!/)).not.toContainText('−1');
   await box(host).fill(first.name);
   await box(host).press('Enter');
   await expect(host.getByText(`You got it first! ${first.name}`)).toBeVisible();
@@ -103,9 +111,11 @@ test('a Battle: the first to name it scores, on both screens', async ({ browser 
   await box(friend).press('Enter');
 
   await expect(friend.getByRole('heading', { name: 'You won!' })).toBeVisible();
-  await expect(friend.getByText('Your friend got 1')).toBeVisible();
+  const points = (page: Page) => page.getByRole('list', { name: 'Points' }).getByRole('listitem');
+  await expect(points(friend)).toContainText([/3.*You.*3 right, 0 wrong/, /0.*Friend.*1 right, 1 wrong/]);
+  await expect(friend.getByRole('img', { name: 'Winner' })).toHaveCount(1);
   await expect(host.getByRole('heading', { name: 'Your friend won' })).toBeVisible();
-  await expect(host.getByText('Your friend got 3')).toBeVisible();
+  await expect(points(host)).toContainText([/0.*You/, /3.*Friend/]);
   await expect(host.getByText('Time’s up', { exact: true })).toBeVisible();
   // One right, and one that ran out. Those the friend was faster at don't count
   expect(Object.values(await anatomyData(host, 'counts')).sort()).toEqual([[1, 0], [1, 1]]);
@@ -113,11 +123,11 @@ test('a Battle: the first to name it scores, on both screens', async ({ browser 
 
   // Again, in the same pair
   await friend.getByRole('button', { name: 'Play again' }).click();
-  await expect(friend.getByRole('button', { name: 'Start' })).toBeDisabled();
+  await expect(readyButton(friend)).toBeVisible();
   await expect(host.getByText('Your friend wants to play again')).toBeVisible({ timeout: 8000 });
   await host.getByRole('button', { name: 'Play again' }).click();
-  await expect(host.getByText('Your friend starts the match.')).toBeVisible();
-  await expect(friend.getByRole('button', { name: 'Start' })).toBeEnabled();
+  await expect(readyButton(host)).toBeVisible();
+  await expect(friend.getByText('Not ready')).toHaveCount(2);
 });
 
 test('a Blitz: the same structures and choices, and the most right wins', async ({ browser }) => {
@@ -144,7 +154,7 @@ test('a Blitz: the same structures and choices, and the most right wins', async 
   expect(await names(host)).toEqual(await names(friend));
   await take(host, 1);
   await take(friend, 1);
-  await expect(friend.getByRole('banner')).toContainText(/You1.*2Friend/);
+  await expect(friend.getByRole('banner')).toContainText(/You0.*2Friend/);
 
   // Back after the page was loaded again, at the same structure
   await host.reload();
@@ -152,10 +162,9 @@ test('a Blitz: the same structures and choices, and the most right wins', async 
   await take(host, 2);
 
   for (const page of [host, friend]) await page.clock.fastForward(60_000);
-  await expect(host.getByText('Your friend got 1')).toBeVisible();
   await expect(host.getByRole('heading', { name: 'You won!' })).toBeVisible();
   await expect(friend.getByRole('heading', { name: 'Your friend won' })).toBeVisible();
-  await expect(friend.getByText('Your friend got 3')).toBeVisible();
+  await expect(friend.getByRole('list', { name: 'Points' })).toContainText(/0[^]*You[^]*1 right, 1 wrong[^]*3[^]*Friend[^]*3 right, 0 wrong/);
 });
 
 test('a link that is used or wrong says so, and a friend who leaves is seen', async ({ browser }) => {
@@ -165,7 +174,7 @@ test('a link that is used or wrong says so, and a friend who leaves is seen', as
   await third.goto(path.toLowerCase());
   await expect(third.getByText('Two others are already playing this match.')).toBeVisible();
   await third.goto('/a/ZZZZZZ');
-  await expect(third.getByText('This link doesn’t work anymore. A link lasts 24 hours.')).toBeVisible();
+  await expect(third.getByText('There’s no match with this code or link. They work for 24 hours.')).toBeVisible();
   await third.getByRole('button', { name: 'Anatomy menu' }).click();
   await expect(third).toHaveURL(/\/anatomy$/);
 
@@ -173,6 +182,41 @@ test('a link that is used or wrong says so, and a friend who leaves is seen', as
   await friend.getByRole('button', { name: 'Leave the match' }).click();
   await expect(friend.getByRole('heading', { name: /^Learn Anatomy/ })).toBeVisible();
   await expect(host.getByText('Friend left')).toBeVisible({ timeout: 25_000 });
+});
+
+test('a room code, names, and a Blitz of 1.5 minutes', async ({ browser }) => {
+  test.slow();
+  const [host, friend] = [await openPlayer(browser), await openPlayer(browser, { width: 390, height: 844 })];
+  await openAnatomy(host);
+  await main(host).getByRole('button', { name: /^Play a friend/ }).click();
+  await main(host).getByRole('button', { name: /^Blitz/ }).click();
+  await main(host).getByRole('group', { name: 'Minutes' }).getByRole('button', { name: '1.5' }).click();
+  await main(host).getByRole('button', { name: 'Create a room' }).click();
+  await expect(main(host)).toContainText('1.5 minutes');
+  const code = new URL(host.url()).pathname.slice(3);
+
+  await openAnatomy(friend);
+  await main(friend).getByRole('button', { name: /^Play a friend/ }).click();
+  const join = friend.getByRole('button', { name: 'Join' });
+  await expect(join).toBeDisabled();
+  await friend.getByLabel('Got a room code?').fill(code.toLowerCase());
+  await join.click();
+  await expect(friend).toHaveURL(new RegExp(`/a/${code}$`));
+
+  await friend.getByLabel('Your name').fill('  Bo ');
+  await friend.getByLabel('Your name').press('Enter');
+  await host.getByLabel('Your name').fill('Ana');
+  await readyButton(host).click(); // saves the name too
+  await expect(friend.getByRole('list', { name: 'Players' })).toContainText(/Ana.*Ready/);
+  await expect(host.getByRole('list', { name: 'Players' })).toContainText(/Bo.*Not ready/);
+  // Changed their mind, and then ready again
+  await host.getByRole('button', { name: 'You’re ready' }).click();
+  await start(host, friend);
+  await expect(timer(host)).toHaveText(/^1:[12]\d$/);
+  await expect(host.getByRole('banner')).toContainText('Bo');
+  await expect(friend.getByRole('banner')).toContainText('Ana');
+  // Kept for the next match
+  expect((await anatomyData(friend, 'settings')).name).toBe('Bo');
 });
 
 test('a lost connection says so, and the match goes on afterwards', async ({ browser }) => {

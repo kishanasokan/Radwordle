@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { TIER_NAMES, type AllProgress } from '@/lib/anatomy/badges';
 import { structureOf, type Library } from '@/lib/anatomy/library';
 import { highlightUrl, imageUrl } from '@/lib/anatomy/pictures';
@@ -45,6 +45,8 @@ function Thumb({ library, mark }: { library: Library; mark: AnatomyMark }) {
 interface GameDoneProps {
   library: Library;
   end: End;
+  /** In place of the score, with a friend. */
+  chart?: ReactNode;
   log: Answered[];
   /** With the counts of this game in it. */
   progress: AllProgress;
@@ -57,7 +59,7 @@ interface GameDoneProps {
 }
 
 /** The end of a game: the score, what it added to the badges, what was missed, and where the scans come from. */
-export default function GameDone({ library, end, log, progress, note, onAgain, onMenu, onReview }: GameDoneProps) {
+export default function GameDone({ library, end, chart, log, progress, note, onAgain, onMenu, onReview }: GameDoneProps) {
   const [isCopied, setIsCopied] = useState(false);
   const wrong = log.filter((answered) => !isRight(answered));
   const gains = BODY_SYSTEMS.map((system) => ({
@@ -78,8 +80,9 @@ ${SHARE_ADDRESS}`;
       <div className={styles.done}>
         <section className={`${styles.card} animate-rise`}>
           <h1 className={`${styles.title} text-[30px]`}>{end.title}</h1>
-          <p>
-            <span className={`${styles.title} block text-[92px] !leading-[0.9]`}>{end.score}</span>
+          {chart}
+          <p className={chart && !end.says ? 'sr-only' : ''}>
+            <span className={`${styles.title} ${chart ? 'hidden' : 'block'} text-[92px] !leading-[0.9]`}>{end.score}</span>
             <span className="text-[#75545a]" role="status">
               {end.says}
             </span>
