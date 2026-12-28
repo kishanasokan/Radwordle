@@ -962,6 +962,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 600;
+  font-size: 14px;
 }
 .linkRow .button {
   min-height: 44px;
@@ -970,18 +971,144 @@
 .linkRow .light {
   background: #fff;
 }
-.players {
-  display: grid;
-  grid-template-columns: 1fr auto;
+.code {
+  display: block;
+  font: 800 30px/1.1 var(--font-baloo-2);
+  letter-spacing: 0.12em;
 }
-.players > * {
-  padding: 10px 0;
+.joinRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px 8px;
+  border-radius: 16px;
+  background: #fbe4e6;
 }
-.players > dt {
+.joinRow label {
+  font: 800 18px/1.1 var(--font-baloo-2);
+}
+.joinRow input,
+.players input {
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 17px;
   font-weight: 700;
 }
-.players > :nth-child(n + 3) {
-  border-top: 2px solid var(--line);
+.joinRow input {
+  flex: 1 1 130px;
+  max-width: 240px;
+  margin-bottom: 4px;
+  letter-spacing: 0.12em;
+}
+.joinRow input::placeholder,
+.players input::placeholder {
+  color: #8f6d73;
+  font-weight: 500;
+}
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.players li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 16px 6px 8px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+.players li[data-ready] {
+  border-color: #5a9d86;
+  background: #dcece5;
+}
+.players form {
+  flex: 1;
+  min-width: 0;
+}
+.players input {
+  width: 100%;
+  max-width: 260px;
+}
+.players strong {
+  min-width: 0;
+  padding-left: 8px;
+  overflow-wrap: anywhere;
+}
+.players li > span {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+.button.isReady {
+  background: #407763;
+  box-shadow: 0 4px 0 #2b5244;
+}
+.friendName {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The end of a match: two columns that grow side by side */
+.columns {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+}
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 190px;
+}
+.crown {
+  height: 36px;
+  color: #efb01f;
+}
+.crown[data-won] {
+  animation: drop 0.4s 1s both;
+}
+.columnPoints {
+  font: 800 54px/1 var(--font-baloo-2);
+  font-variant-numeric: tabular-nums;
+}
+.columnBar {
+  width: 100%;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(to top, #fff 3px, transparent 3px) bottom / 100% 20px var(--red);
+  transform-origin: bottom;
+  transition: height 0.5s;
+  animation: grow 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+.column[data-who='friend'] .columnBar {
+  background-color: var(--ink);
+}
+.columnName {
+  width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  font: 800 19px/1.2 var(--font-baloo-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.columnNote {
+  color: var(--quiet);
+  font-size: 14px;
+}
+@keyframes grow {
+  from { transform: scaleY(0); }
 }
 
 /* ── The menu ── */
@@ -1979,6 +2106,8 @@
   .pop,
   .nudge,
   .drop,
+  .crown[data-won],
+  .columnBar,
   .big,
   .low,
   .segments > [data-next] {

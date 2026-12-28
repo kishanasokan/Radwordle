@@ -117,7 +117,7 @@ export default function AnatomyApp({ source: { base, path, takenOut, plain, isFr
               onReview={seeInReview}
             />
           ) : library && screen.name === 'friend' ? (
-            <FriendSetup library={library} startFilters={getSettings().filters ?? START_FILTERS} onMade={toMatch} onBack={toMenu} />
+            <FriendSetup library={library} startFilters={getSettings().filters ?? START_FILTERS} onMade={toMatch} onJoin={toMatch} onBack={toMenu} />
           ) : library ? (
             <AnatomyMenu library={library} startFilters={getSettings().filters ?? START_FILTERS} onStart={begin} onFriend={isFriendOff ? undefined : () => setScreen({ name: 'friend', code: null })} onReview={(from) => setReview({ scan: firstScan(library)!, level: from })} />
           ) : (

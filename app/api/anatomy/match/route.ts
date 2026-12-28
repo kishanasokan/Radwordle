@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
-import { loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
-import { NO_VERSION, type MatchAnswer } from '@/lib/anatomy/match';
+import { judgeAnswer, loadLibrary, type Library, type LibrarySource } from '@/lib/anatomy/library';
+import { cleanName, NO_VERSION, type MatchAnswer } from '@/lib/anatomy/match';
 import { BadRequest, callAsSite, hashAddress, hashPlayer, siteRoute } from '@/lib/anatomy/server/site';
 import { findLibrary } from '@/lib/anatomy/source';
 import { IMAGE_BASE } from '@/lib/featuredImages';
@@ -44,11 +44,13 @@ async function getPlayed(request: NextRequest, version: unknown): Promise<Librar
 
 const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-/** How many of the picks are right. One for each mark. */
-function countRight(library: Library, picks: unknown): number {
+/** How many of the picks are right and wrong. One for each mark. */
+function countPicks(library: Library, picks: unknown) {
   if (!Array.isArray(picks) || !picks.every(isStrings)) throw new BadRequest();
   const byMark = new Map(picks.map(([mark, structure]) => [mark, structure]));
-  return library.marks.filter(({ id, structure }) => byMark.get(id) === structure).length;
+  const picked = library.marks.filter(({ id }) => byMark.has(id));
+  const right = picked.filter(({ id, structure }) => byMark.get(id) === structure).length;
+  return { p_score: right, p_misses: picked.length - right };
 }
 
 /** Everything about a friend match (ANATOMY_PLAN.md §8). The database keeps the time and gives the points. */
@@ -56,6 +58,7 @@ export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
   const { action, player, code } = body;
   if (typeof player !== 'string' || !/^[\w-]{20,60}$/.test(player)) throw new BadRequest();
   const p_player = hashPlayer(player);
+  const p_name = typeof body.name === 'string' ? cleanName(body.name) : '';
 
   if (action === 'create') {
     const library = await getNewest(request);
@@ -69,19 +72,22 @@ export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
       p_marks: body.marks,
       p_filters: body.filters,
       p_library: library.version ?? NO_VERSION,
+      p_name,
       ...(typeof body.after === 'string' && { p_after: body.after }),
     });
   }
 
   if (typeof code !== 'string') throw new BadRequest();
-  if (action === 'join') return callAsSite('anatomy_match_join', { p_code: code, p_player });
+  if (action === 'join') return callAsSite('anatomy_match_join', { p_code: code, p_player, p_name });
   const turn = (args: Record<string, unknown> = {}) => callAsSite<MatchAnswer>('anatomy_match_turn', { p_code: code, p_player, ...args });
 
   switch (action) {
     case 'look':
       return turn();
-    case 'start':
-      return turn({ p_action: 'start' });
+    case 'ready':
+      return turn({ p_action: 'ready', p_score: body.isReady === false ? 0 : 1 });
+    case 'name':
+      return turn({ p_action: 'name', p_name });
     case 'typing':
       return turn({ p_action: 'typing', p_round: body.round });
     case 'claim': {
@@ -94,9 +100,17 @@ export const POST = siteRoute(async (body, request): Promise<MatchAnswer> => {
       await new Promise((resolve) => setTimeout(resolve, DECIDED_MS));
       return turn();
     }
+    case 'miss': {
+      const library = await getPlayed(request, body.library);
+      const mark = library.marks.find(({ id }) => id === body.mark);
+      // Close answers cost nothing
+      const isWrong = mark && typeof body.typed === 'string' && judgeAnswer(library, mark, body.typed.slice(0, TYPED_LENGTH)).result === 'wrong';
+      if (!isWrong || !Number.isInteger(body.misses)) throw new BadRequest();
+      return turn({ p_action: 'miss', p_misses: body.misses });
+    }
     case 'score':
     case 'done':
-      return turn({ p_action: action, p_score: countRight(await getPlayed(request, body.library), body.picks) });
+      return turn({ p_action: action, ...countPicks(await getPlayed(request, body.library), body.picks) });
     default:
       throw new BadRequest();
   }

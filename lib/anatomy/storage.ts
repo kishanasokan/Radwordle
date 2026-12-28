@@ -1,5 +1,5 @@
 import { getConnection } from '@/lib/sync/state';
-import type { Picked } from './match';
+import { cleanName, type Picked } from './match';
 import type { DeviceProgress } from './saved';
 import type { Game } from './session';
 import type { Filters } from './systems';
@@ -153,16 +153,19 @@ export interface Settings {
   showHighlight: boolean;
   /** The same in Review mode, where it is on until someone turns it off. */
   showInReview: boolean;
+  /** What friends see in a match. */
+  name: string;
   /** The marks that came up in this round, oldest first (`drawMark`). */
   shown: string[];
 }
 
 export function getSettings(): Partial<Settings> {
-  const { filters, showHighlight, showInReview, shown } = read(SETTINGS_KEY);
+  const { filters, showHighlight, showInReview, shown, name } = read(SETTINGS_KEY);
   return {
     ...(isRecord(filters) && typeof filters.system === 'string' && typeof filters.scan === 'string' && [0, 1].includes(filters.level as number) && { filters: filters as unknown as Filters }),
     ...(typeof showHighlight === 'boolean' && { showHighlight }),
     ...(typeof showInReview === 'boolean' && { showInReview }),
+    ...(typeof name === 'string' && { name: cleanName(name) }),
     ...(Array.isArray(shown) && { shown: shown.filter((id): id is string => typeof id === 'string') }),
   };
 }

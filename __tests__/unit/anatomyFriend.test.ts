@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest'
 import { learn } from '@/lib/anatomy/friend'
 import { findMarks, prepareLibrary, structureOf } from '@/lib/anatomy/library'
-import { filterText, readFilters, type MatchState } from '@/lib/anatomy/match'
+import { cleanName, filterText, friendName, pointsText, readCode, readFilters, type MatchState } from '@/lib/anatomy/match'
 import { drawMatch } from '@/lib/anatomy/questions'
-import { choose, isUsedUp, nextQuestion, scoreOf, shownIn, startMatchSession } from '@/lib/anatomy/session'
+import { choose, isUsedUp, nextQuestion, scoreOf, shownIn, startMatchSession, versusScoreOf } from '@/lib/anatomy/session'
 import { START_FILTERS } from '@/lib/anatomy/systems'
 import { endOfMatch } from '@/lib/anatomy/wording'
 import { inventedLibrary } from '../fixtures/anatomy/inventedLibrary'
@@ -13,7 +13,7 @@ const library = prepareLibrary(inventedLibrary, { base: '', path: '' })
 const pool = findMarks(library, START_FILTERS)
 const match = (change: Partial<MatchState> = {}): MatchState => ({
   status: 'ok', code: 'ABCDEF', game: 'battle', seconds: 7, marks: [], filters: 'all.any.1', library: '', me: 1, players: 2, friend_left: false,
-  starts_in: 1000, is_longer: false, winners: [], scores: [0, 0], is_done: [false, false], is_over: false, next: null, ...change,
+  starts_in: 1000, is_longer: false, names: ['', ''], is_ready: [true, true], winners: [], scores: [0, 0], misses: [0, 0], is_done: [false, false], is_over: false, next: null, ...change,
 })
 
 describe('the marks of a match', () => {
@@ -44,6 +44,7 @@ describe('Blitz with a friend', () => {
       if (!isUsedUp(mine)) [mine, theirs] = [nextQuestion(library, mine), nextQuestion(library, theirs)]
     }
     expect([scoreOf(mine), scoreOf(theirs)]).toEqual([12, 0])
+    expect([versusScoreOf(mine), versusScoreOf(theirs)]).toEqual([12, -12])
     expect(same).toBeLessThan(4)
   })
 
@@ -75,10 +76,20 @@ describe('what the page knows of a match', () => {
     expect(learn(longer, match({ winners: [1, 2, 0] }), 0, 20).state.is_longer).toBe(false)
   })
 
+  it('before the start, an answer to an older question changes nothing', () => {
+    const known = learn(null, match({ starts_in: null, is_ready: [true, false] }), 100, 150)
+    expect(learn(known, match({ starts_in: null, is_ready: [false, false] }), 50, 200)).toBe(known)
+    expect(learn(known, match({ starts_in: 4000 }), 50, 200).startsAt).toBe(4125)
+  })
+
   it('says who won, from each side', () => {
     const over = match({ winners: [1, 2, 1, 0, 1], is_over: true })
-    expect(endOfMatch(over)).toMatchObject({ title: 'You won!', score: 3, says: 'Your friend got 1', shareScore: '3 to 1' })
-    expect(endOfMatch({ ...over, me: 2 })).toMatchObject({ title: 'Your friend won', score: 1, says: 'Your friend got 3' })
+    expect(endOfMatch(over)).toMatchObject({ title: 'You won!', score: 3, says: '', shareScore: '3 to 1' })
+    expect(endOfMatch({ ...over, me: 2 })).toMatchObject({ title: 'Your friend won', score: 1 })
+    expect(endOfMatch({ ...over, names: ['Ana', 'Bo'], me: 2 }).title).toBe('Ana won')
+    // A wrong answer takes a point away, also below 0
+    expect(endOfMatch({ ...over, misses: [3, 0] })).toMatchObject({ title: 'Your friend won', score: 0, shareScore: '0 to 1' })
+    expect(endOfMatch({ ...over, misses: [5, 0] }).shareScore).toBe('−2 to 1')
     expect(endOfMatch(match({ game: 'blitz', scores: [4, 4], is_over: true })).title).toBe('It’s a tie')
   })
 })
@@ -87,4 +98,17 @@ it('filters survive as text, and nonsense is no filter', () => {
   const filters = { system: 'bone', scan: 'any', level: 1 } as const
   expect(readFilters(filterText(filters))).toEqual(filters)
   for (const text of ['', 'x.any.1', 'all.x.1', 'all.any.2', 'toString.any.1']) expect(readFilters(text)).toBeNull()
+})
+
+it('reads a room code from what was typed or pasted', () => {
+  for (const text of ['ABC234', ' abc 234 ', 'abc-234', 'https://radiordle.org/a/ABC234', 'radiordle.org/a/abc234?x=1', 'ABC234XYZ']) expect(readCode(text)).toBe('ABC234')
+  expect(readCode('io01')).toBe('')
+})
+
+it('names are one short line, and a friend without one is a friend', () => {
+  expect(cleanName('  Ana \n\u200b Bo  ')).toBe('Ana Bo')
+  expect(cleanName('abcdefghijklmno pq')).toBe('abcdefghijklmno')
+  expect(friendName(match({ names: ['Ana', 'Bo'], me: 2 }))).toBe('Ana')
+  expect(friendName(match({ names: ['Ana'] }))).toBe('Friend')
+  expect(pointsText(-3)).toBe('−3')
 })
