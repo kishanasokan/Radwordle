@@ -7,9 +7,6 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 )
 
-const RATE_LIMIT_MAX = 3
-const RATE_LIMIT_WINDOW_HOURS = 24
-
 const VALID_CATEGORIES = ['bug', 'suggestion', 'content', 'other']
 
 function hashFingerprint(ip: string): string {
@@ -68,46 +65,26 @@ export async function POST(request: NextRequest) {
     const ip = getClientIP(request)
     const fingerprint = hashFingerprint(ip)
 
-    // Check rate limit
-    const windowStart = new Date()
-    windowStart.setHours(windowStart.getHours() - RATE_LIMIT_WINDOW_HOURS)
+    // The database counts and saves in one step. Its limits are in send_feedback()
+    const { data: outcome, error } = await supabase.rpc('send_feedback', {
+      p_category: category,
+      p_message: message.trim(),
+      p_page_context: pageContext || null,
+      p_fingerprint: fingerprint,
+    })
 
-    const { count, error: countError } = await supabase
-      .from('feedback')
-      .select('*', { count: 'exact', head: true })
-      .eq('fingerprint', fingerprint)
-      .gte('created_at', windowStart.toISOString())
-
-    if (countError) {
-      console.error('Rate limit check error:', countError)
-      return NextResponse.json(
-        { error: 'Failed to check rate limit' },
-        { status: 500 }
-      )
-    }
-
-    if (count !== null && count >= RATE_LIMIT_MAX) {
-      return NextResponse.json(
-        { error: 'Rate limit exceeded. Please try again later.' },
-        { status: 429 }
-      )
-    }
-
-    // Insert feedback
-    const { error: insertError } = await supabase
-      .from('feedback')
-      .insert({
-        category,
-        message: message.trim(),
-        page_context: pageContext || null,
-        fingerprint,
-      })
-
-    if (insertError) {
-      console.error('Feedback insert error:', insertError)
+    if (error) {
+      console.error('Feedback error:', error)
       return NextResponse.json(
         { error: 'Failed to submit feedback' },
         { status: 500 }
+      )
+    }
+
+    if (outcome === 'limit') {
+      return NextResponse.json(
+        { error: 'Too many messages for now. Please try again tomorrow.' },
+        { status: 429 }
       )
     }
 

@@ -9,7 +9,7 @@
  * What counts as "created here" is a plain CREATE in the same file. CREATE ... IF NOT EXISTS and
  * CREATE OR REPLACE don't count, because the thing may already exist. Two exceptions:
  * - ALTER TABLE is allowed on any featured_* table.
- * - conditions, the guess list, may receive new rows.
+ * - conditions, the guess list, and feedback, the players' messages, may receive new rows.
  *
  * It reads function bodies too. When it can't tell what a command would change, it fails.
  */
@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const TABLES_THAT_MAY_GET_ROWS = new Set(['conditions']);
+const TABLES_THAT_MAY_GET_ROWS = new Set(['conditions', 'feedback']);
 const OUR_PREFIX = 'featured_';
 
 /** Splits SQL into words, symbols and strings, without comments. Function bodies are split as well. */

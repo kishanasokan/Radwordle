@@ -1,18 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { mockSelect, mockInsert, mockFrom } = vi.hoisted(() => {
-  const mockSelect = vi.fn()
-  const mockInsert = vi.fn()
-  const mockFrom = vi.fn()
+const { mockRpc } = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co'
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'fake-key'
-  return { mockSelect, mockInsert, mockFrom }
+  return { mockRpc: vi.fn() }
 })
 
 vi.mock('@supabase/supabase-js', () => ({
-  createClient: vi.fn(() => ({
-    from: mockFrom,
-  })),
+  createClient: vi.fn(() => ({ rpc: mockRpc })),
 }))
 
 import { POST } from '@/app/api/feedback/route'
@@ -31,22 +26,7 @@ function createRequest(body: unknown, headers: Record<string, string> = {}): Nex
 
 beforeEach(() => {
   vi.clearAllMocks()
-
-  // Default mock: rate limit check returns 0 count, insert succeeds
-  const selectChain = {
-    eq: vi.fn().mockReturnThis(),
-    gte: vi.fn().mockResolvedValue({ count: 0, error: null }),
-  }
-  mockSelect.mockReturnValue(selectChain)
-
-  mockInsert.mockResolvedValue({ error: null })
-
-  mockFrom.mockImplementation(() => {
-    return {
-      select: mockSelect,
-      insert: mockInsert,
-    }
-  })
+  mockRpc.mockResolvedValue({ data: 'saved', error: null })
 })
 
 describe('POST /api/feedback', () => {
@@ -118,11 +98,7 @@ describe('POST /api/feedback', () => {
   })
 
   it('returns 429 when rate limited', async () => {
-    const selectChain = {
-      eq: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockResolvedValue({ count: 3, error: null }),
-    }
-    mockSelect.mockReturnValue(selectChain)
+    mockRpc.mockResolvedValue({ data: 'limit', error: null })
 
     const req = createRequest({
       category: 'bug',
@@ -131,10 +107,11 @@ describe('POST /api/feedback', () => {
     const res = await POST(req)
 
     expect(res.status).toBe(429)
+    expect((await res.json()).error).toContain('try again tomorrow')
   })
 
-  it('returns 500 when supabase insert fails', async () => {
-    mockInsert.mockResolvedValue({ error: { code: 'ERR', message: 'DB error' } })
+  it('returns 500 when the database fails', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: 'ERR', message: 'DB error' } })
 
     const req = createRequest({
       category: 'suggestion',
@@ -149,15 +126,6 @@ describe('POST /api/feedback', () => {
 
   it('accepts all valid categories', async () => {
     for (const category of ['bug', 'suggestion', 'content', 'other']) {
-      vi.clearAllMocks()
-      const selectChain = {
-        eq: vi.fn().mockReturnThis(),
-        gte: vi.fn().mockResolvedValue({ count: 0, error: null }),
-      }
-      mockSelect.mockReturnValue(selectChain)
-      mockInsert.mockResolvedValue({ error: null })
-      mockFrom.mockReturnValue({ select: mockSelect, insert: mockInsert })
-
       const req = createRequest({
         category,
         message: 'Valid message with enough characters here',
@@ -167,18 +135,25 @@ describe('POST /api/feedback', () => {
     }
   })
 
-  it('extracts client IP from x-forwarded-for header', async () => {
-    const req = createRequest(
-      {
-        category: 'bug',
-        message: 'Valid message with enough characters here',
-      },
-      { 'x-forwarded-for': '1.2.3.4, 5.6.7.8' }
-    )
-    await POST(req)
+  it('sends the trimmed message with the visitor scrambled', async () => {
+    const send = async (address: string) => {
+      const res = await POST(createRequest(
+        { category: 'bug', message: '  Valid message with enough characters  ', pageContext: 'about' },
+        { 'x-forwarded-for': address },
+      ))
+      expect(res.status).toBe(200)
+      return mockRpc.mock.lastCall!
+    }
 
-    // Verify insert was called (we can't easily check the fingerprint hash,
-    // but we verify it doesn't crash with the header)
-    expect(mockInsert).toHaveBeenCalled()
+    const [name, sent] = await send('1.2.3.4, 5.6.7.8')
+    expect(name).toBe('send_feedback')
+    expect(sent).toEqual({
+      p_category: 'bug',
+      p_message: 'Valid message with enough characters',
+      p_page_context: 'about',
+      p_fingerprint: expect.stringMatching(/^[0-9a-f]{16}$/),
+    })
+    expect((await send('1.2.3.4'))[1].p_fingerprint).toBe(sent.p_fingerprint)
+    expect((await send('9.9.9.9'))[1].p_fingerprint).not.toBe(sent.p_fingerprint)
   })
 })
