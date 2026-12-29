@@ -7,9 +7,10 @@
  *   node scripts/check-migrations.mjs [folder]
  *
  * What counts as "created here" is a plain CREATE in the same file. CREATE ... IF NOT EXISTS and
- * CREATE OR REPLACE don't count, because the thing may already exist. Two exceptions:
+ * CREATE OR REPLACE don't count, because the thing may already exist. Three exceptions:
  * - ALTER TABLE is allowed on any featured_* table.
  * - conditions, the guess list, may receive new rows.
+ * - The indexes in INDEXES_ON_LIVE_TABLES, each approved by name.
  *
  * It reads function bodies too. When it can't tell what a command would change, it fails.
  */
@@ -19,6 +20,8 @@ import { fileURLToPath } from 'node:url';
 
 const TABLES_THAT_MAY_GET_ROWS = new Set(['conditions']);
 const OUR_PREFIX = 'featured_';
+/** Index name to table. An index changes no data, but it slows down saving, so each one is listed here. */
+const INDEXES_ON_LIVE_TABLES = new Map([['idx_results_guess_count', 'game_results']]);
 
 /** Splits SQL into words, symbols and strings, without comments. Function bodies are split as well. */
 function tokenize(sql, line = 1) {
@@ -198,7 +201,9 @@ export function checkMigration(sql) {
       const { kind, replaces, name, reader } = create;
       if (replaces) require(first, 'CREATE OR REPLACE', [name], (n) => n.startsWith(OUR_PREFIX));
       if (kind === 'index' || kind === 'policy') {
-        require(first, `CREATE ${kind.toUpperCase()} on`, [reader.skipPast('on').skip('only').name()]);
+        // A unique index can refuse rows, so it is never one of the approved ones
+        const isApproved = (table) => kind === 'index' && command[1]?.text !== 'unique' && INDEXES_ON_LIVE_TABLES.get(name) === table;
+        require(first, `CREATE ${kind.toUpperCase()} on`, [reader.skipPast('on').skip('only').name()], isApproved);
         continue;
       }
       if (kind === 'trigger') {
