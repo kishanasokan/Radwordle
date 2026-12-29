@@ -394,10 +394,21 @@ export interface GlobalStats {
 }
 
 /**
- * Fetches how many guesses all players' wins took.
- * Used to compare individual performance against the community.
+ * How many guesses all players' wins took, for the Stats popup.
+ * Up to about an hour old: it comes from /api/global-stats, which keeps its answer.
  */
 export async function getGlobalStats(): Promise<GlobalStats | null> {
+  try {
+    const response = await fetch('/api/global-stats');
+    return response.ok ? await response.json() : null;
+  } catch (error) {
+    console.error('Error fetching global stats:', error);
+    return null;
+  }
+}
+
+/** Counts them in the database. It reads every game ever played, so only /api/global-stats calls it. */
+export async function countGlobalStats(): Promise<GlobalStats | null> {
   try {
     // Not game_stats_overall: it groups every player, which often passes the 3 second limit on requests
     const { data: distribution, error: distError } = await supabase
@@ -417,7 +428,7 @@ export async function getGlobalStats(): Promise<GlobalStats | null> {
 
     return { guessDistribution };
   } catch (error) {
-    console.error('Error fetching global stats:', error);
+    console.error('Error counting global stats:', error);
     return null;
   }
 }
