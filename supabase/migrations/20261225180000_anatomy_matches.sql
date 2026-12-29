@@ -141,6 +141,7 @@ create function anatomy_match_turn(p_site_key text, p_code text, p_player text, 
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   m public.anatomy_matches;
+  v_before public.anatomy_matches;
   v_me int;
   v_passed int;
   v_ms int;
@@ -150,7 +151,7 @@ begin
   select * into m from public.anatomy_matches where code = p_code and created_at > now() - interval '1 day' for update;
   v_me := array_position(m.players, p_player);
   if v_me is null then return '{"status": "none"}'; end if;
-  m.seen_at[v_me] := now();
+  v_before := m;
   m := public.anatomy_match_catch_up(m);
   v_passed := extract(epoch from now() - m.round_at) * 1000;
 
@@ -186,8 +187,13 @@ begin
     m.round_at := now() + interval '4 seconds';
   end if;
 
-  update public.anatomy_matches set seen_at = m.seen_at, names = m.names, is_ready = m.is_ready, round_at = m.round_at, is_longer = m.is_longer, claim_by = m.claim_by, claim_ms = m.claim_ms,
-    claim_at = m.claim_at, winners = m.winners, scores = m.scores, misses = m.misses, is_done = m.is_done where code = p_code;
+  -- Most turns only ask, every second or two, and change nothing. Then the row is written every 5 seconds at most,
+  -- which is enough to know who is still there
+  if m is distinct from v_before or m.seen_at[v_me] <= now() - interval '5 seconds' then
+    m.seen_at[v_me] := now();
+    update public.anatomy_matches set seen_at = m.seen_at, names = m.names, is_ready = m.is_ready, round_at = m.round_at, is_longer = m.is_longer, claim_by = m.claim_by, claim_ms = m.claim_ms,
+      claim_at = m.claim_at, winners = m.winners, scores = m.scores, misses = m.misses, is_done = m.is_done where code = p_code;
+  end if;
   return public.anatomy_match_state(m, v_me);
 end $$;
 

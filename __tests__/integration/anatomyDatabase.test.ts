@@ -170,6 +170,18 @@ describe('progress', () => {
     }
   })
 
+  it('is only written when something is new', async () => {
+    const laptop = await connect(newAccount())
+    const version = async () => (await db.query<{ ctid: string }>(`select ctid::text from anatomy_progress where player_hash = '${laptop.hash}'`))[0].ctid
+    await laptop.save({ liver: [4, 3] }, { 'streak.all.any.1': 7 })
+    const before = await version()
+    const same = await laptop.save({ liver: [4, 3] }, { 'streak.all.any.1': 7 })
+    expect(same.devices).toMatchObject([{ counts: { liver: [4, 3] }, bests: { 'streak.all.any.1': 7 } }])
+    expect(await version()).toBe(before)
+    await laptop.save({ liver: [5, 3] }, { 'streak.all.any.1': 7 })
+    expect(await version()).not.toBe(before)
+  })
+
   it('isn’t counted twice when the same device connects again', async () => {
     const account = newAccount()
     const phone = await connect(account)
