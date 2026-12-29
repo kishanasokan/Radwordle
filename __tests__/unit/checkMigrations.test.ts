@@ -25,6 +25,7 @@ describe('check-migrations', () => {
     'create function sync_f(a int) returns void language sql as $$ select 1 from sync_a for update $$; revoke execute on function sync_f(int) from public;',
     'grant select, insert, update, delete on sync_a, public.sync_b to service_role;',
     'drop table sync_b; truncate sync_a;',
+    'create index concurrently idx_results_guess_count on public.game_results (guess_count, won);',
     '-- update conditions set name = 1\n/* drop table /* nested */ puzzles; */ select 1;',
     "comment on table sync_a is 'never delete from puzzles; it''s live';",
   ])('accepts %s', (sql) => {
@@ -51,6 +52,9 @@ describe('check-migrations', () => {
     ['create policy p on game_results for delete using (true);', 'CREATE POLICY on game_results'],
     ['create rule r as on insert to game_results do instead nothing;', 'CREATE RULE on game_results'],
     ['create index concurrently on game_results (player_hash);', 'CREATE INDEX on game_results'],
+    ['create index idx_other on game_results (guess_count);', 'CREATE INDEX on game_results'],
+    ['create index idx_results_guess_count on puzzles (answer);', 'CREATE INDEX on puzzles'],
+    ['create unique index idx_results_guess_count on game_results (guess_count);', 'CREATE INDEX on game_results'],
     ['create table sync_c (p uuid references puzzles);', 'A foreign key to puzzles'],
     ['alter table sync_a add foreign key (id) references puzzles;', 'A foreign key to puzzles'],
     ['insert into game_results (won) values (true);', 'INSERT INTO game_results'],
