@@ -8,6 +8,18 @@ It is never merged. It is the top Anatomy step (`anatomy/19-review-mode` or late
 
 test.radiordle.org shows the branch `claude/project-thread-qqdxeo`, which follows `anatomy/test-site`. To update the address, merge `anatomy/test-site` into that branch. Before Anatomy it was at `0f73b5c`, the weekly challenge's test site.
 
+### To do in the database (left by Tanmay, December 29, 2026)
+
+Both change the live database, so each needs a fresh backup and Kishan's yes first. Delete each point once it is done. The site works without them.
+
+1. **Two functions of the test site are still the old ones**, which write on every request: `rehearsal.anatomy_keep` and `rehearsal.anatomy_match_turn`. Take the new ones from `supabase/migrations/20261225120000_anatomy_tables.sql` and `20261225180000_anatomy_matches.sql` (PR #135), change `create function` to `create or replace function rehearsal.` and every `public.` in them to `rehearsal.`, and run only those two. On December 29 the old ones matched the old migration that way, line for line. Replacing keeps their access rights. Don't run the whole files: the tables are there already.
+2. **The index in PR #136** on `game_results`, which makes the count of all guesses faster. That PR says how to run it.
+
+When adding database code, keep in mind that the test site reads the live `game_results`, about 356,000 rows:
+- Don't count or list the whole table for each visitor. Keep the answer, as `app/api/global-stats` does.
+- A function that a page calls again and again should write only when something changed.
+- `anon` requests are stopped after 3 seconds.
+
 ## Project Overview
 
 RadWordle is a medical diagnosis guessing game where players identify radiological conditions from X-ray images. Similar to Wordle, players have 6 guesses with progressive hints revealed after each incorrect guess.
