@@ -266,6 +266,23 @@ describe('time', () => {
     expect(await turn(match.code, FRIEND)).toMatchObject({ me: 2, winners: [2, 0], friend_left: false })
     expect((await match.look()).friend_left).toBe(false)
   })
+
+  it('asking every second only writes every 5 seconds, and a player who asks never seems gone', async () => {
+    const match = await begin('blitz')
+    const version = async () => (await db.query<{ ctid: string }>('select ctid::text from anatomy_matches'))[0].ctid
+    let [before, writes] = [await version(), 0]
+    for (let second = 0; second < 30; second++) {
+      await wait(1000)
+      expect((await match.look()).friend_left).toBe(false)
+      expect((await turn(match.code, FRIEND)).friend_left).toBe(false)
+      const after = await version()
+      if (after !== before) writes++
+      before = after
+    }
+    expect(writes).toBeLessThanOrEqual(12)
+    await turn(match.code, HOST, 'score', null, null, 3, 1)
+    expect(await version()).not.toBe(before)
+  })
 })
 
 describe('wrong answers', () => {
