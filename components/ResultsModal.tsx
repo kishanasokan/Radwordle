@@ -6,7 +6,7 @@ import { readFinishedDays } from '@/lib/archive';
 import { getChosenSystem, getDaySystems, getUnfinishedDays } from '@/lib/archiveSystems';
 import { checkAnswer, getDayNumber, MAX_GUESSES } from '@/lib/gameLogic';
 import { puzzleOf } from '@/lib/organSystems';
-import { calculatePuzzlePercentile, getGlobalStats, getPuzzleGuessDistribution, type GlobalStats } from '@/lib/supabase';
+import { calculatePuzzlePercentile, getPuzzleGuessDistribution } from '@/lib/supabase';
 import { useDisplayStatistics } from '@/hooks/useDisplayStatistics';
 import type { FeaturedCardLinkProps } from '@/hooks/useFeaturedLink';
 import { useSound } from '@/hooks/useSound';
@@ -118,23 +118,15 @@ export default function ResultsModal({
   onCopied,
 }: ResultsModalProps) {
   const stats = useDisplayStatistics();
-  const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
-  const [percentileBeat, setPercentileBeat] = useState<number | null>(null);
+  // undefined until the database has answered, null when there is nothing to compare with
+  const [percentileBeat, setPercentileBeat] = useState<number | null>();
 
   // Fetch puzzle-specific guess distribution and calculate percentile for this puzzle
   useEffect(() => {
-    // Only tells "Loading" from "Not enough data yet"
-    getGlobalStats().then((global) => {
-      setGlobalStats(global);
-    });
-
     // Percentile: compare user's guess count on THIS puzzle vs this puzzle's distribution
     if (isWon) {
       getPuzzleGuessDistribution(puzzleNumber).then((result) => {
-        if (result) {
-          const percentile = calculatePuzzlePercentile(guessCount, result.distribution, result.totalAttempts);
-          setPercentileBeat(percentile);
-        }
+        setPercentileBeat(result && calculatePuzzlePercentile(guessCount, result.distribution, result.totalAttempts));
       });
     }
   }, [puzzleNumber, guessCount, isWon]);
@@ -247,9 +239,9 @@ export default function ResultsModal({
         {isWon && (
           <HowYouCompare
             stats={stats}
-            percentileBeat={percentileBeat}
+            percentileBeat={percentileBeat ?? null}
             basis="on this puzzle"
-            placeholder={globalStats === null ? 'Loading stats...' : 'Not enough data yet'}
+            placeholder={percentileBeat === undefined ? 'Loading stats...' : 'Not enough data yet'}
           />
         )}
 

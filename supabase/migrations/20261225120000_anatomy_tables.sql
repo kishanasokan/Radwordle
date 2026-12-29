@@ -94,6 +94,9 @@ language sql set search_path = '' as $$
   on conflict (profile_id, player_hash) do update
     set counts = public.anatomy_highest_counts(a.counts, excluded.counts),
         bests = public.anatomy_highest_bests(a.bests, excluded.bests), updated_at = now()
+    -- A page sends all it has each time it is opened, often with nothing new
+    where a.counts is distinct from public.anatomy_highest_counts(a.counts, excluded.counts)
+       or a.bests is distinct from public.anatomy_highest_bests(a.bests, excluded.bests)
 $$;
 
 -- When two profiles were combined, this moves what the other one had. p_profile is locked by sync_open.
