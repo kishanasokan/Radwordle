@@ -107,6 +107,23 @@ describe('ResultsModal', () => {
     expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
   })
 
+  it("compares with this puzzle's players only, and never asks for the totals of all puzzles", async () => {
+    render(<ResultsModal {...props} />)
+    expect(await screen.findByText(/^You beat/)).toBeInTheDocument()
+    cleanup()
+    render(<ResultsModal {...lost} />)
+    expect(mockGetGlobalStats).not.toHaveBeenCalled()
+  })
+
+  it('says it is loading until the comparison is answered, and stops when there is none', async () => {
+    let answer: (result: null) => void = () => {}
+    mockGetPuzzleGuessDistribution.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    render(<ResultsModal {...props} />)
+    expect(screen.getByText('Loading stats...')).toBeInTheDocument()
+    answer(null)
+    expect(await screen.findByText('Not enough data yet')).toBeInTheDocument()
+  })
+
   it('a loss has no comparison, as before', () => {
     render(<ResultsModal {...lost} />)
     expect(screen.getByRole('heading', { name: /Game Over/ })).toBeInTheDocument()
