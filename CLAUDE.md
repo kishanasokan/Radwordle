@@ -243,7 +243,8 @@ When a game ends (win or loss), `GameClient.tsx` calls `submitGameResult()` with
 
 ### Global Stats Functions (`lib/supabase.ts`)
 
-- `getGlobalStats()` - Fetches the overall guess distribution. Doesn't use `game_stats_overall`, which often passes the 3 second request limit
+- `getGlobalStats()` - The overall guess distribution, from `/api/global-stats`. Vercel keeps that answer for an hour, because counting reads every game ever played
+- `countGlobalStats()` - The count itself, only for that route. Doesn't use `game_stats_overall`, which often passes the 3 second request limit
 - `calculatePercentileBeat()` - Compares user's avg guesses to global distribution, returns percentage of players beaten
 
 ### StatsModal "How You Compare" Section
@@ -357,6 +358,7 @@ __tests__/
       feedback.test.ts                 # POST /api/feedback
       player-stats.test.ts             # GET /api/player-stats
       featured-stats.test.ts           # GET /api/featured-stats
+      global-stats.test.ts             # GET /api/global-stats: kept for an hour, failures never
       set-player-id.test.ts            # POST/GET /api/set-player-id
       sync.test.ts                     # Every route under /api/sync
       syncGoogle.test.ts               # The Google routes: every way a sign-in can fail, a second account, combining, nothing readable kept

@@ -12,7 +12,7 @@ vi.mock('@supabase/supabase-js', () => ({
   })),
 }))
 
-import { getHintsFromPuzzle, calculatePercentileBeat, calculatePuzzlePercentile, getGlobalStats } from '@/lib/supabase'
+import { getHintsFromPuzzle, calculatePercentileBeat, calculatePuzzlePercentile, countGlobalStats } from '@/lib/supabase'
 import type { Puzzle } from '@/lib/supabase'
 
 function makePuzzle(overrides: Partial<Puzzle> = {}): Puzzle {
@@ -210,13 +210,13 @@ describe('calculatePuzzlePercentile', () => {
   })
 })
 
-describe('getGlobalStats', () => {
+describe('countGlobalStats', () => {
   it('reads the guess distribution and not the slow overall view', async () => {
     mockFrom.mockReturnValue({
       select: async () => ({ data: [{ guess_count: 1, wins: 20 }, { guess_count: 2, wins: 30 }], error: null }),
     })
 
-    expect(await getGlobalStats()).toEqual({ guessDistribution: { 1: 20, 2: 30 } })
+    expect(await countGlobalStats()).toEqual({ guessDistribution: { 1: 20, 2: 30 } })
     expect(mockFrom.mock.calls).toEqual([['game_stats_guess_distribution']])
   })
 })
