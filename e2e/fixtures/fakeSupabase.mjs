@@ -75,6 +75,28 @@ const hint = (day, n) =>
 // This archive day has nothing but its answer: no citation, no text about it and no Learn More link.
 const BARE_DAY = 22;
 
+// These archive days have a scan to scroll through: one with an arrow and a dotted circle, one with no marks.
+// The images are those of an invented Featured Case.
+const STACK_DAY = 24;
+const BARE_STACK_DAY = 25;
+const dailyStacks = [STACK_DAY, BARE_STACK_DAY].map((day) => ({
+  puzzle_number: day + 1,
+  stack: {
+    prefix: 'featured/c902-sample/01-mri-t1/v1',
+    count: 24,
+    start: 14,
+    width: 768,
+    height: 768,
+    marks:
+      day === STACK_DAY
+        ? [
+            { type: 'arrow', x: 0.6, y: 0.36, rotation: 0 },
+            { type: 'circle', x: 0.5, y: 0.5, width: 0.3, height: 0.4 },
+          ]
+        : [],
+  },
+}));
+
 // As many names as the real list has, for measuring speed (scripts/speed).
 const EXTRA_NAMES = process.env.FAKE_LONG_LIST
   ? Array.from({ length: 890 }, (_, i) => `Invented ${FINDINGS[i % FINDINGS.length]} of type ${i + 1}`)
@@ -150,6 +172,7 @@ const TABLES = {
     puzzle_id: p.id,
     is_manual: false,
   })),
+  daily_stacks: dailyStacks,
   game_results: [],
   game_stats_overall: [{ total_games: 100, total_wins: 75, win_rate: 75, avg_guesses: 2.5, unique_players: 50 }],
   game_stats_by_puzzle: puzzles.map((p) => ({

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ZoomIn } from 'lucide-react';
 import { Puzzle, Hint, Condition } from '@/lib/supabase';
+import DailyStackViewer from './DailyStackViewer';
 import GameClient from './GameClient';
 import GuessBubbles from './GuessBubbles';
 import PageBackground from './PageBackground';
@@ -21,6 +22,7 @@ import { useFeaturedPrompts } from '@/hooks/useFeaturedPrompts';
 import { usePhoneKeyboard } from '@/hooks/usePhoneKeyboard';
 import { useSound } from '@/hooks/useSound';
 import { useSyncedGame } from '@/hooks/useSyncedGame';
+import type { DailyStack } from '@/lib/dailyStack';
 import { GameState, Statistics } from '@/lib/localStorage';
 import { getDisplayStatistics } from '@/lib/sync/display';
 import type { CaseIntro, NewestCase } from '@/types/featured';
@@ -35,9 +37,13 @@ interface GamePageProps {
   newestCase?: NewestCase | null;
   /** This week's case, for the popups that tell daily players about it. */
   caseIntro?: CaseIntro | null;
+  /** The scan to scroll through. Without one the page shows the puzzle's image. */
+  stack?: DailyStack | null;
+  /** Where the images of a scan are, when not at the site's own address. */
+  imageBase?: string;
 }
 
-export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive, newestCase, caseIntro }: GamePageProps) {
+export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchive, newestCase, caseIntro, stack, imageBase }: GamePageProps) {
   const featured = useFeaturedLink(newestCase);
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [showStats, setShowStats] = useState(false);
@@ -197,49 +203,62 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
                 'sm:shrink-0 sm:w-[max(320px,min(100%,100vh-400px))] sm:self-center lg:w-auto lg:self-auto lg:row-span-3'
               }
             >
-              <div
-                className={`relative w-full max-sm:h-full sm:aspect-square bg-black rounded-[18px] overflow-hidden border-3 ${imageBorderColor} cursor-pointer`}
-                onClick={() => { if (Date.now() - zoomClosedAt.current > 300) openZoom(); }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoom(); } }}
-                aria-label="Click to zoom image"
-              >
-                {puzzle.image_url ? (
-                  <Image
-                    src={puzzle.image_url}
-                    alt={`Puzzle ${puzzle.puzzle_number}`}
-                    fill
-                    className="object-contain"
-                    priority
-                    sizes="(max-width: 639px) 100vw, 660px"
+              {stack ? (
+                <div className="w-full max-sm:h-full sm:aspect-square">
+                  <DailyStackViewer
+                    stack={stack}
+                    ring={firstGuessResult}
+                    showMarks={guessCount >= 1}
+                    isFullScreen={showZoom}
+                    onFullScreenChange={(isOpen) => (isOpen ? openZoom() : handleZoomClose())}
+                    imageBase={imageBase}
                   />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-white">
-                    <p>No image available</p>
-                  </div>
-                )}
-                {/* Annotated image overlay — requested when the guess box is first
-                    focused (or the game already has a guess), fades in after first guess */}
-                {annotatedImageUrl && (guessBoxFocused || showAnnotated) && (
-                  <div className={`absolute inset-0 bg-black transition-opacity duration-300 ${showAnnotated ? 'opacity-100' : 'opacity-0'}`}>
+                </div>
+              ) : (
+                <div
+                  className={`relative w-full max-sm:h-full sm:aspect-square bg-black rounded-[18px] overflow-hidden border-3 ${imageBorderColor} cursor-pointer`}
+                  onClick={() => { if (Date.now() - zoomClosedAt.current > 300) openZoom(); }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZoom(); } }}
+                  aria-label="Click to zoom image"
+                >
+                  {puzzle.image_url ? (
                     <Image
-                      src={annotatedImageUrl}
-                      alt={`Puzzle ${puzzle.puzzle_number} annotated`}
+                      src={puzzle.image_url}
+                      alt={`Puzzle ${puzzle.puzzle_number}`}
                       fill
-                      loading="eager"
                       className="object-contain"
+                      priority
                       sizes="(max-width: 639px) 100vw, 660px"
                     />
-                  </div>
-                )}
-                {/* Zoom indicator icon */}
-                {puzzle.image_url && (
-                  <div className="absolute bottom-[11px] right-[11px] flex items-center justify-center w-[34px] h-[34px] rounded-[10px] bg-[rgba(10,14,28,0.8)] text-white pointer-events-none">
-                    <ZoomIn size={19} />
-                  </div>
-                )}
-              </div>
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-white">
+                      <p>No image available</p>
+                    </div>
+                  )}
+                  {/* Annotated image overlay — requested when the guess box is first
+                      focused (or the game already has a guess), fades in after first guess */}
+                  {annotatedImageUrl && (guessBoxFocused || showAnnotated) && (
+                    <div className={`absolute inset-0 bg-black transition-opacity duration-300 ${showAnnotated ? 'opacity-100' : 'opacity-0'}`}>
+                      <Image
+                        src={annotatedImageUrl}
+                        alt={`Puzzle ${puzzle.puzzle_number} annotated`}
+                        fill
+                        loading="eager"
+                        className="object-contain"
+                        sizes="(max-width: 639px) 100vw, 660px"
+                      />
+                    </div>
+                  )}
+                  {/* Zoom indicator icon */}
+                  {puzzle.image_url && (
+                    <div className="absolute bottom-[11px] right-[11px] flex items-center justify-center w-[34px] h-[34px] rounded-[10px] bg-[rgba(10,14,28,0.8)] text-white pointer-events-none">
+                      <ZoomIn size={19} />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Question. On phones it is centered and the sound button sits at the end of its line, outside the
@@ -313,7 +332,7 @@ export default function GamePage({ puzzle, hints, conditions, dayNumber, isArchi
       />
 
       {/* Image Zoom Modal — key forces fresh remount on each open */}
-      {showZoom && activeImageUrl && (
+      {showZoom && !stack && activeImageUrl && (
         <ImageZoomModal
           key={zoomKey}
           onClose={handleZoomClose}

@@ -39,7 +39,8 @@ export interface ViewerProps {
 }
 
 interface ViewerFrameProps extends Omit<ViewerProps, 'imageBase'> {
-  label: string;
+  /** Its name in the corner. Without one the corner stays empty. */
+  label?: string;
   /** What a screen reader says for the picture. */
   description: string;
   picture: Size;
@@ -123,9 +124,11 @@ export default function ViewerFrame({
         </div>
       </div>
 
-      <span className="absolute left-2 top-2 max-w-[65%] truncate rounded-md bg-black/60 px-1.5 py-1 font-mono text-[12px] font-semibold leading-none pointer-events-none">
-        {label}
-      </span>
+      {label && (
+        <span className="absolute left-2 top-2 max-w-[65%] truncate rounded-md bg-black/60 px-1.5 py-1 font-mono text-[12px] font-semibold leading-none pointer-events-none">
+          {label}
+        </span>
+      )}
       {controls}
       {onExpand && (
         <ViewerButton label="Open full screen" onClick={onExpand} className="right-0.5 bottom-0.5">

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { readDailyStack, type DailyStack } from './dailyStack';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -92,6 +93,13 @@ export async function getPuzzleByNumber(puzzleNumber: number): Promise<Puzzle> {
   }
 
   return data;
+}
+
+/** The scan of a puzzle, or null for a puzzle with one image. Also null when it can't be loaded: the page then shows image_url. */
+export async function getDailyStack(puzzleNumber: number): Promise<DailyStack | null> {
+  const { data, error } = await supabase.from('daily_stacks').select('stack').eq('puzzle_number', puzzleNumber).maybeSingle();
+  if (error) console.error('Error getting the scan of a puzzle:', error);
+  return readDailyStack(data?.stack);
 }
 
 export function getHintsFromPuzzle(puzzle: Puzzle): Hint[] {
